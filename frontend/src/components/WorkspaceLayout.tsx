@@ -122,7 +122,7 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [collapseState, setCollapseState] = useState<{ locationKey: string; items: Record<string, boolean> }>({ locationKey: '', items: {} })
   const helpTrigger = useRef<HTMLButtonElement>(null)
   const helpClose = useRef<HTMLButtonElement>(null)
   const accountWrap = useRef<HTMLDivElement>(null)
@@ -158,6 +158,8 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
   }
 
   const helpItems = helpByPage[title] ?? helpByRole[role].items
+  const locationKey = `${location.pathname}:${new URLSearchParams(location.search).get('project') ?? ''}`
+  const collapsed = collapseState.locationKey === locationKey ? collapseState.items : {}
 
   return (
     <div className="workspace-shell">
@@ -182,11 +184,11 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
                   aria-expanded={expanded}
                   aria-label={`${expanded ? 'Collapse' : 'Expand'} ${item.label}`}
                   className="nav-toggle"
-                  onClick={() => setCollapsed((current) => ({ ...current, [item.to]: !current[item.to] }))}
+                  onClick={() => setCollapseState({ locationKey, items: { ...collapsed, [item.to]: !collapsed[item.to] } })}
                   type="button"
                 >{expanded ? <ChevronDown size={17} /> : <ChevronRight size={17} />}</button>}
               </div>
-              {hasChildren && expanded && <NavNodes nodes={item.subItems!} currentUrl={`${location.pathname}${location.search}`} />}
+              {hasChildren && expanded && <NavNodes key={locationKey} nodes={item.subItems!} currentUrl={`${location.pathname}${location.search}`} />}
             </div>
           })}
         </nav>

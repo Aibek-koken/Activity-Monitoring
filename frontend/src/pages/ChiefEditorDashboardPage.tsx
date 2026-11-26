@@ -270,7 +270,6 @@ export function ChiefEditorDashboardPage() {
               </section>}
 
               {selectedProjectId && queue && <section className="review-queue" aria-labelledby="review-queue-title">
-                <button className="button button--ghost button--compact" onClick={() => setParams({})} type="button"><ChevronLeft size={16} /> All projects</button>
                 <div className="review-queue-filters">
                   <label className="field-group" htmlFor="review-search">Search activities
                     <input id="review-search" onChange={(event) => setReviewSearchDraft(event.target.value)} placeholder="Number or name" type="search" value={reviewSearchDraft} />
