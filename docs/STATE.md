@@ -54,6 +54,8 @@ The first Sprint 5 staffing slice is integrated: Project Managers can view trans
 
 ## Last Session
 
+- 2026-11-26: Updated the local user-story workbook in `outputs/sprint5-user-stories-2026-11-26/`. Merged US-24–US-26 into US-24 (11 combined planning points), kept US-27 separate, and left US-28–US-30 as the other three Sprint 5 stories. Moved US-31–US-36 to Sprint 6 (Week 9) in the main sheet and aligned the plan/source-note/integration tabs. Marked US-13–US-23 and S4-A–S4-F green to match completed earlier stories. Verified the five/six story split, all requested fills, unchanged other story/QA tabs and embedded image, and valid XLSX ZIP structure. No product code changed.
+
 - 2026-11-26: Audited Sprint 5 against `SPRINT_5_TEAM_HANDOFF.md`, the current manager dashboard/API/service, V9, and integration tests. Only the initial staffing slice is implemented: a manager-scoped list of translators and current assignments, an approximate availability label based on open assignments in that manager's projects, and responsible-translator replacement. US-28–US-30 remain partial against their full criteria; US-24–US-27 and US-31–US-35 are not implemented. No product code changed in this documentation review.
 
 - 2026-11-26: Moved the sidebar show/hide button out of the top bar. On desktop it floats just to the right of the sidebar card and, when hidden, remains at the left edge below the header; on mobile it sits in the card's upper-right corner and has a clear restore position when hidden. The EasyLang brand stays in the top bar. Verified live Chrome at 1440px, 800px, 390px, and 320px with no horizontal overflow; full frontend 74/74 tests, lint, and build passed. No backend changes; the unrelated untracked `tt.py` remains untouched.
