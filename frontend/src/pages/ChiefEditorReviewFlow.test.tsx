@@ -126,11 +126,31 @@ function renderAt(path: string) {
 describe('Chief Editor review flow', () => {
   beforeEach(() => {
     window.history.pushState({}, '', '/')
+    localStorage.removeItem('easylang:navigation-hidden')
   })
 
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
+    localStorage.removeItem('easylang:navigation-hidden')
+  })
+
+  it('moves the brand to the header and keeps navigation hidden until reopened', async () => {
+    installFetch()
+    renderAt('/chief-editor')
+
+    const navigation = await screen.findByRole('navigation', { name: 'Workspace navigation' })
+    expect(await within(navigation).findByRole('link', { name: 'Central Asia Legal Portal' }, { timeout: 10000 })).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: 'Hide navigation' }).closest('header')!).getByLabelText('EasyLang Activity Monitoring')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide navigation' }))
+    expect(navigation).not.toBeVisible()
+    expect(screen.getByRole('button', { name: 'Show navigation' })).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(screen.getByRole('button', { name: /Central Asia Legal Portal/ }))
+    expect(await screen.findByRole('heading', { name: 'Open versions' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show navigation' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show navigation' }))
+    expect(within(screen.getByRole('navigation', { name: 'Workspace navigation' })).getByText('Central Asia Legal Portal')).toHaveAttribute('aria-current', 'page')
   })
 
   it('shows assigned projects, the open review queue, and one compact workload summary', async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ChevronDown, ChevronRight, CircleHelp, FileText, Folder, LogOut, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, CircleHelp, FileText, Folder, LogOut, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { roleLabels } from '../lib/roles'
@@ -122,6 +122,7 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [navigationHidden, setNavigationHidden] = useState(() => localStorage.getItem('easylang:navigation-hidden') === 'true')
   const [collapseState, setCollapseState] = useState<{ locationKey: string; items: Record<string, boolean> }>({ locationKey: '', items: {} })
   const helpTrigger = useRef<HTMLButtonElement>(null)
   const helpClose = useRef<HTMLButtonElement>(null)
@@ -157,14 +158,32 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
     }
   }
 
+  const toggleNavigation = () => {
+    const nextHidden = !navigationHidden
+    localStorage.setItem('easylang:navigation-hidden', String(nextHidden))
+    setNavigationHidden(nextHidden)
+  }
+
   const helpItems = helpByPage[title] ?? helpByRole[role].items
   const locationKey = `${location.pathname}:${new URLSearchParams(location.search).get('project') ?? ''}`
   const collapsed = collapseState.locationKey === locationKey ? collapseState.items : {}
 
   return (
-    <div className="workspace-shell">
+    <div className={`workspace-shell${navigationHidden ? ' workspace-shell--nav-hidden' : ''}`}>
       <header className="workspace-topbar">
-        <strong>{title}</strong>
+        <div className="workspace-topbar__identity">
+          <BrandMark compact />
+          <button
+            aria-controls="workspace-navigation"
+            aria-expanded={!navigationHidden}
+            aria-label={navigationHidden ? 'Show navigation' : 'Hide navigation'}
+            className="workspace-navigation-toggle"
+            onClick={toggleNavigation}
+            title={navigationHidden ? 'Show navigation' : 'Hide navigation'}
+            type="button"
+          >{navigationHidden ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}</button>
+        </div>
+        <strong className="workspace-topbar__title">{title}</strong>
         <div className="workspace-topbar__actions">
           <button className="workspace-help-button" ref={helpTrigger} type="button" onClick={() => setHelpOpen(true)}><CircleHelp size={18} aria-hidden="true" /><span>Help</span></button>
           {(role === 'TRANSLATOR' || role === 'PROJECT_MANAGER') && <TranslatorNotificationCenter />}
@@ -179,8 +198,7 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
           <button aria-busy={isLoggingOut} aria-label="Sign out" className="workspace-signout" disabled={isLoggingOut} type="button" onClick={() => void handleLogout()}><LogOut size={17} aria-hidden="true" /><span>{isLoggingOut ? 'Signing out…' : 'Sign out'}</span></button>
         </div>
       </header>
-      <aside className="workspace-sidebar">
-        <div className="workspace-sidebar__header"><BrandMark compact /></div>
+      <aside className="workspace-sidebar" hidden={navigationHidden} id="workspace-navigation">
         <nav aria-label="Workspace navigation" className="workspace-sidebar__nav">
           <p className="workspace-sidebar__role">{roleLabels[role]}</p>
           {navItems.map((item) => {
