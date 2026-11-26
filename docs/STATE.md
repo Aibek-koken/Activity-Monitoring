@@ -54,6 +54,8 @@ Sprint 5 now has five stories in the workbook: combined US-24, US-27, and US-28â
 
 ## Last Session
 
+- 2026-11-26: Attached the navigation show/hide button to the same sticky container as the floating sidebar for every role, removing its separate fixed positioning while the sidebar is visible. The hidden-state restore button remains at the left edge below the header. Verified the live manager page before/after a 900px scroll at 1440px, 390px, and 320px: the button-to-card offset stayed 14px/11px, hiding and restoring worked, and no viewport had horizontal overflow. Frontend 77/77 tests, lint, and build passed. No backend or database changes.
+
 - 2026-11-26: Restarted the local PostgreSQL container and Spring Boot/Vite in persistent `tmux` sessions (`easylang-backend`, `easylang-frontend`), verified database health, API `UP`, frontend HTTP 200 and the Vite API proxy HTTP 200, then opened the manager project page at `http://localhost:5173/project-manager/projects`. No product code or data changed.
 
 - 2026-11-26: Audited GitHub branches after fetching `origin`. The remote `su1tanbekovb-patch-1` branch ends at `d41f5f7`, an empty commit after Aidos's `903c44d` manager staffing dashboard; the branch is an ancestor of remote `main`, 5 commits behind and 0 ahead. Its staffing code was integrated by merge `e5ffd7a`. The docs branch was merged through PR #1; no open PRs were found. Local `main` contained 13 unpublished commits before this audit entry, including Sprint 5 US-24/US-27, the workbook and UI navigation. No merge, push, or product code change was made.
