@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertCircle, ClipboardCheck, LayoutDashboard, RefreshCw, UsersRound } from 'lucide-react'
+import { AlertCircle, RefreshCw, UsersRound } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
+import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { ApiError, projectManagerApi, type ManagerAssignment, type ManagerTranslator } from '../lib/api'
 
 function replacementError(error: unknown) {
@@ -23,6 +24,7 @@ function dashboardError(error: unknown) {
 }
 
 export function ProjectManagerDashboardPage() {
+  const { projects: managerProjects } = useManagerProjects()
   const [translators, setTranslators] = useState<ManagerTranslator[]>([])
   const [assignments, setAssignments] = useState<ManagerAssignment[]>([])
   const [selectedProject, setSelectedProject] = useState('')
@@ -103,10 +105,7 @@ export function ProjectManagerDashboardPage() {
     <WorkspaceLayout
       role="PROJECT_MANAGER"
       title="Translator staffing"
-      navItems={[
-        { end: true, icon: <LayoutDashboard size={18} aria-hidden="true" />, label: 'Staffing', to: '/project-manager' },
-        { icon: <ClipboardCheck size={18} aria-hidden="true" />, label: 'Edit requests', to: '/project-manager/requests' },
-      ]}
+      navItems={managerNavigation(managerProjects)}
     >
       <div className="workspace-content">
         <section className="workspace-hero">

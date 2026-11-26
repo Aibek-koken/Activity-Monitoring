@@ -11,6 +11,9 @@ import { ProjectManagerDashboardPage } from './pages/ProjectManagerDashboardPage
 import { ChiefEditorDashboardPage } from './pages/ChiefEditorDashboardPage'
 import { ChiefEditorReviewDetailPage } from './pages/ChiefEditorReviewDetailPage'
 import { ProjectManagerRequestsPage } from './pages/ProjectManagerRequestsPage'
+import { ManagerProjectsPage } from './pages/ManagerProjectsPage'
+import { ManagerProjectDetailPage } from './pages/ManagerProjectDetailPage'
+import { ManagerActivityDetailPage } from './pages/ManagerActivityDetailPage'
 
 export function App() {
   return (
@@ -34,6 +37,9 @@ export function App() {
           </Route>
           <Route element={<ProtectedRoute allowedRole="PROJECT_MANAGER" />}>
             <Route path="/project-manager" element={<ProjectManagerDashboardPage />} />
+            <Route path="/project-manager/projects" element={<ManagerProjectsPage />} />
+            <Route path="/project-manager/projects/:projectId" element={<ManagerProjectDetailPage />} />
+            <Route path="/project-manager/projects/:projectId/activities/:activityId" element={<ManagerActivityDetailPage />} />
             <Route path="/project-manager/requests" element={<ProjectManagerRequestsPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />

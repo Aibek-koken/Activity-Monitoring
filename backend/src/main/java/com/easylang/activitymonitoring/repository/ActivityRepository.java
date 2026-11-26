@@ -10,6 +10,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
+    List<Activity> findByProjectIdOrderByCreatedDateDescActivityNumberAsc(Long projectId);
+
+    long countByProjectId(Long projectId);
+
+    long countByProjectIdAndStatus(Long projectId, com.easylang.activitymonitoring.model.ActivityStatus status);
+
+    boolean existsByActivityNumberIgnoreCase(String activityNumber);
     Optional<Activity> findByActivityNumber(String activityNumber);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

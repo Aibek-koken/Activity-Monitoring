@@ -400,7 +400,64 @@ export interface ManagerAssignment {
   }>
 }
 
+export interface ManagerActivity {
+  id: number
+  number: string
+  name: string
+  status: string
+  createdDate: string
+  startDate: string | null
+  dueDate: string | null
+  responsibleTranslatorId: number | null
+  responsibleTranslatorName: string | null
+}
+
+export interface ManagerProject {
+  id: number
+  name: string
+  createdDate: string
+  status: 'NO_ACTIVITIES' | 'ACTIVE' | 'COMPLETED'
+  activities: ManagerActivity[]
+}
+
+export interface ManagerTranslatorOption {
+  id: number
+  name: string
+  initials: string
+  activeResponsibleCount: number
+}
+
 export const projectManagerApi = {
+  projects(): Promise<{ projects: ManagerProject[] }> {
+    return request('/v1/project-manager/projects')
+  },
+  project(projectId: number): Promise<ManagerProject> {
+    return request(`/v1/project-manager/projects/${projectId}`)
+  },
+  async createProject(name: string): Promise<ManagerProject> {
+    const token = await csrf()
+    return request('/v1/project-manager/projects', {
+      method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify({ name }),
+    })
+  },
+  async createActivity(projectId: number, payload: { number: string; name: string; startDate: string; dueDate: string }): Promise<ManagerActivity> {
+    const token = await csrf()
+    return request(`/v1/project-manager/projects/${projectId}/activities`, {
+      method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),
+    })
+  },
+  activity(projectId: number, activityId: number): Promise<ManagerActivity> {
+    return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}`)
+  },
+  translators(): Promise<ManagerTranslatorOption[]> {
+    return request('/v1/project-manager/translators')
+  },
+  async assignResponsible(projectId: number, activityId: number, translatorId: number): Promise<ManagerActivity> {
+    const token = await csrf()
+    return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}/responsible`, {
+      method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify({ translatorId }),
+    })
+  },
   dashboard(): Promise<{ translators: ManagerTranslator[]; assignments: ManagerAssignment[] }> {
     return request('/v1/project-manager/dashboard')
   },

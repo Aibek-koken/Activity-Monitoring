@@ -52,6 +52,8 @@ const helpByRole: Record<Role, { heading: string; items: string[] }> = {
   PROJECT_MANAGER: {
     heading: 'Project Manager guide',
     items: [
+      'Projects shows your projects and activities. Create a project, add an activity, then assign its responsible translator.',
+      'The left tree lets you move between a project and its activities.',
       'Staffing shows translator availability and activity assignments.',
       'Edit requests contains requests to change existing daily records. Review the reason before deciding.',
       'Use the left navigation to switch sections and Back to staffing to return from edit requests.',
@@ -60,6 +62,9 @@ const helpByRole: Record<Role, { heading: string; items: string[] }> = {
 }
 
 const helpByPage: Record<string, string[]> = {
+  Projects: ['Create a project, then open it to add activities.', 'Project status is based on its activities. The left tree lists every project and activity you manage.'],
+  'Project details': ['Create an activity with a number, name, start date and due date.', 'Open the activity to assign a responsible translator.'],
+  'Activity assignment': ['A draft activity has no responsible translator yet. Select an active translator to start the assignment.', 'The left tree shows the project and its activities; Back to project returns to the activity list.'],
   'Assigned activities': [
     'Search by activity number or name. Responsible and Assisting show your assignment role.',
     'Open a row to record daily work, review remaining pages, and submit a version when ready.',
@@ -92,8 +97,12 @@ const helpByPage: Record<string, string[]> = {
   ],
 }
 
-function NavNodes({ nodes, currentUrl }: { nodes: WorkspaceNavNode[]; currentUrl: string }) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+function NavNodes({ nodes, currentUrl, collapseOthers = false }: { nodes: WorkspaceNavNode[]; currentUrl: string; collapseOthers?: boolean }) {
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => collapseOthers ? Object.fromEntries(
+    nodes.filter((node) => node.children?.length && node.to !== currentUrl
+      && !node.children.some((child) => child.current || child.to === currentUrl))
+      .map((node) => [node.label, true]),
+  ) : {})
   return <ul className="nav-sublist">
     {nodes.map((node, index) => {
       const isCurrent = node.current ?? (node.to ? currentUrl === node.to : node.kind !== 'folder' && !node.children?.length)
@@ -109,7 +118,7 @@ function NavNodes({ nodes, currentUrl }: { nodes: WorkspaceNavNode[]; currentUrl
           )}
           {hasChildren && <button aria-expanded={expanded} aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.label}`} className="nav-toggle nav-toggle--nested" onClick={() => setCollapsed((current) => ({ ...current, [node.label]: !current[node.label] }))} type="button">{expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button>}
         </div>
-        {hasChildren && expanded ? <NavNodes nodes={node.children!} currentUrl={currentUrl} /> : null}
+        {hasChildren && expanded ? <NavNodes nodes={node.children!} currentUrl={currentUrl} collapseOthers={collapseOthers} /> : null}
       </li>
     })}
   </ul>
@@ -127,6 +136,21 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
   const helpTrigger = useRef<HTMLButtonElement>(null)
   const helpClose = useRef<HTMLButtonElement>(null)
   const accountWrap = useRef<HTMLDivElement>(null)
+  const managerTreeKey = role === 'PROJECT_MANAGER'
+    ? navItems[0]?.subItems?.map((project) => `${project.to}:${project.children?.length ?? 0}`).join('|')
+    : ''
+
+  useEffect(() => {
+    if (role !== 'PROJECT_MANAGER') return
+    const container = document.querySelector<HTMLElement>('.nav-group--project-tree > .nav-sublist')
+      ?? document.querySelector<HTMLElement>('.workspace-sidebar__nav')
+    const current = container?.querySelector<HTMLElement>('.nav-subrow--current')
+    if (!container || !current) return
+    const outer = container.getBoundingClientRect()
+    const inner = current.getBoundingClientRect()
+    if (inner.top < outer.top) container.scrollTop -= outer.top - inner.top + 8
+    else if (inner.bottom > outer.bottom) container.scrollTop += inner.bottom - outer.bottom + 8
+  }, [location.pathname, managerTreeKey, role])
 
   useEffect(() => {
     if (!helpOpen) return
@@ -207,7 +231,7 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
               || (!item.end && location.pathname.startsWith(`${itemPath}/`))
             const hasChildren = Boolean(item.subItems?.length)
             const expanded = !collapsed[item.to]
-            return <div className="nav-group" key={item.to}>
+            return <div className={`nav-group${role === 'PROJECT_MANAGER' && item.to === '/project-manager/projects' ? ' nav-group--project-tree' : ''}`} key={item.to}>
               <div className={`nav-root${isActive ? ' nav-root--active' : ''}`}>
                 <Link
                   aria-current={isActive && (!hasChildren || (location.pathname === itemPath && !location.search)) ? 'page' : undefined}
@@ -222,7 +246,7 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
                   type="button"
                 >{expanded ? <ChevronDown size={17} /> : <ChevronRight size={17} />}</button>}
               </div>
-              {hasChildren && expanded && <NavNodes key={locationKey} nodes={item.subItems!} currentUrl={`${location.pathname}${location.search}`} />}
+              {hasChildren && expanded && <NavNodes key={`${locationKey}:${managerTreeKey}`} nodes={item.subItems!} currentUrl={`${location.pathname}${location.search}`} collapseOthers={role === 'PROJECT_MANAGER'} />}
             </div>
           })}
         </nav>

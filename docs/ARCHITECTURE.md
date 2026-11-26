@@ -7,7 +7,7 @@ Last updated: 2026-11-26
 - `backend/` is a Spring Boot 3 API. Entry point: `ActivityMonitoringApplication`.
 - `frontend/` is a React + TypeScript Vite app. Entry points: `frontend/src/main.tsx` and `frontend/src/App.tsx`.
 - `compose.yaml` runs local PostgreSQL on host port `55432`.
-- `backend/src/main/resources/db/migration/` contains Flyway migrations: V1 creates users, V2 adds projects/activities/assignments/work records, V3 renames the translated-volume column, V4 adds weekly estimates, project editor assignments, reviews, and notifications, V5 adds immutable Review document metadata/decisions, V5.1/V5.2 add Sprint 4 rework, V6 adds notification history and record edit requests, V7 adds explicit correction page numbers, and V8 demotes duplicate responsible Chief Editor assignments. Applied migrations are immutable.
+- `backend/src/main/resources/db/migration/` contains Flyway migrations: V1 creates users, V2 adds projects/activities/assignments/work records, V3 renames the translated-volume column, V4 adds weekly estimates, project editor assignments, reviews, and notifications, V5 adds immutable Review document metadata/decisions, V5.1/V5.2 add Sprint 4 rework, V6 adds notification history and record edit requests, V7 adds explicit correction page numbers, V8 demotes duplicate responsible Chief Editor assignments, V9 enforces one responsible translator per activity, and V10 adds planned activity dates and draft status. Applied migrations are immutable.
 - `docs/` contains handoff, architecture, design, API, status, and run notes.
 
 ## Backend Structure
@@ -33,7 +33,7 @@ Controllers call services; services use repositories; repositories work with mod
 - `auth/` owns in-memory session state and protected routing.
 - `lib/api.ts` is the HTTP boundary; it sends cookies and CSRF headers.
 - `lib/roles.ts` maps backend roles to labels and routes.
-- `pages/` contains landing/login, translator list/detail, Chief Editor queue/detail, Project Manager staffing and edit requests, and 404.
+- `pages/` contains landing/login, translator list/detail, Chief Editor queue/detail, Project Manager project/activity creation and assignment, staffing and edit requests, and 404.
 - `types/activity.ts`, `types/reminder.ts`, and `types/review.ts` define translator and Chief Editor API shapes; `lib/activity-format.ts` and `lib/validation.ts` support display and form validation.
 - `styles.css` holds shared product styling; `landing.css` holds landing-page styling.
 
@@ -94,7 +94,12 @@ The Chief Editor review page combines a PDF.js viewer, a mark list, expected tim
 
 `frontend/src/components/PdfReviewViewer.tsx` loads the PDF only when a review document is shown and fits the initial zoom to the available width, including mobile. `ReviewMarkedDocumentDialog` lets the responsible translator read the same marks without mutating them.
 
+## Project Manager project flow
+
+`ManagerProjectService` owns the Sprint 5 project foundation. It scopes every project and activity read/write to the signed-in Project Manager, derives the project status from activities, validates new project/activity input, and creates activities in `DRAFT` with planned dates. First responsible assignment locks the activity and translator, checks the five-active-responsible limit, saves the single responsible assignment, then moves the activity to `ASSIGNED`. `ManagerProjectController` maps the routes and Spring Security requires the manager role and CSRF for writes. `ManagerNavigation` renders Projects → project → activity across manager pages; the existing staffing and edit-request routes remain available.
+
 ## Notification and daily record approval flow
+
 
 Flyway V6 adds soft deletion to notifications and a `work_record_edit_requests` table. `NotificationHistoryService` owns paginated history, read state, unread counts, and explicit soft deletion. `WorkRecordEditService` owns requests, manager decisions, and one-time consumption of an approval before `TranslatorActivityService` updates a record. Controllers only map HTTP requests; Spring Security enforces translator and manager routes, while services check record ownership and project manager identity. Notifications use a distinct dedupe key per request transition.
 

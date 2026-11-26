@@ -38,6 +38,12 @@ public class Activity {
     @Column(name = "created_date", nullable = false)
     private LocalDate createdDate;
 
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "due_date")
+    private LocalDate dueDate;
+
     protected Activity() {
     }
 
@@ -118,5 +124,21 @@ public class Activity {
 
     public LocalDate getCreatedDate() {
         return createdDate;
+    }
+
+    public LocalDate getStartDate() { return startDate; }
+
+    public LocalDate getDueDate() { return dueDate; }
+
+    public void setPlannedDates(LocalDate startDate, LocalDate dueDate) {
+        this.startDate = startDate;
+        this.dueDate = dueDate;
+    }
+
+    public void assignResponsible() {
+        if (status != ActivityStatus.DRAFT) {
+            throw new IllegalStateException("Only a draft activity can receive its first responsible translator");
+        }
+        status = ActivityStatus.ASSIGNED;
     }
 }

@@ -208,16 +208,25 @@ The existing work-record `PUT` requires an `editRequestId` for an approved reque
 
 Chief Editor `GET /chief-editor/reviews` also accepts `projectId`, `kind` (`WEEKLY` or `FINAL`), and `q` to filter the open queue. A correction decision can send `correctionPageNumbers: [1, 2, 5]`; the server sorts and deduplicates the list, derives its count, and returns both fields in review history. The legacy `correctionPages` count remains accepted for older clients.
 
-## Project Manager staffing
+## Project Manager projects and staffing
 
 These endpoints require the `PROJECT_MANAGER` role. The server scopes activity data and replacement authority to projects owned by the signed-in manager; the replacement request also requires CSRF.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| GET | `/project-manager/projects` | List only the signed-in manager's projects, derived statuses, and activity tree |
+| POST | `/project-manager/projects` | Create a project with `{ "name": "..." }`; manager and creation date come from the session/server |
+| GET | `/project-manager/projects/{projectId}` | Read one owned project with its activities |
+| POST | `/project-manager/projects/{projectId}/activities` | Create a draft activity with `number`, `name`, `startDate`, `dueDate` |
+| GET | `/project-manager/projects/{projectId}/activities/{activityId}` | Read an owned activity |
+| GET | `/project-manager/translators` | List active translator choices with active responsible counts |
+| POST | `/project-manager/projects/{projectId}/activities/{activityId}/responsible` | First responsible assignment with `{ "translatorId": 123 }` |
 | GET | `/project-manager/dashboard` | Return active translators and staffing rows for the manager's projects |
 | PUT | `/project-manager/activities/{activityId}/responsible-translator` | Replace the responsible translator using `{ "translatorId": 123 }` |
 
-The dashboard returns `{ "translators": [...], "assignments": [...] }`. Each translator includes `available` and `openActivities`; each assignment includes its activity, project, status, and assigned translators. Replacement rejects a missing or inactive translator, another translator with active work in this manager's projects, and activities outside the manager's projects. V9 enforces one responsible translator per activity. The broader 5 responsible / 10 assisting quota is not implemented yet.
+Project status is derived: `NO_ACTIVITIES`, `ACTIVE`, or `COMPLETED` when every activity is completed. A new activity requires a unique number, nonblank name, and start/due dates in order; it remains `DRAFT` until its first responsible translator is assigned. V10 adds nullable planned dates for legacy activities and the draft status. First assignment is limited to five active responsible activities per translator, checked on the backend under an activity and translator lock. Owned resources addressed by another manager return 404. All writes require CSRF.
+
+The staffing dashboard returns `{ "translators": [...], "assignments": [...] }`. Each translator includes `available` and `openActivities`; each assignment includes its activity, project, status, and assigned translators. Replacement rejects a missing or inactive translator, another translator with active work in this manager's projects, and activities outside the manager's projects. V9 enforces one responsible translator per activity. The broader 5 responsible / 10 assisting quota is not implemented for replacement or assisting assignments yet.
 
 ## Errors
 

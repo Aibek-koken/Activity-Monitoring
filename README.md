@@ -89,7 +89,7 @@ Run the Sprint 4 PostgreSQL/security/cross-role browser flow in its own disposab
 | Sprint 2 | Complete locally | Translator assignments, activity details, daily work records, history and filters |
 | Sprint 3 | Complete locally | Weekly estimates, daily/weekly reminders, Finish, and submission with Review cycle 1 |
 | Sprint 4 | Complete locally | Weekly/final versions, in-app PDF marks, correction pages/rework, editor capacity and approval |
-| Sprint 5 | Partial | Manager staffing dashboard and responsible-translator replacement; project creation and risk monitoring remain planned |
+| Sprint 5 | Partial | Manager project/activity creation, first responsible assignment, staffing dashboard and replacement; advanced availability/workload rules remain planned |
 | Sprint 6 | Planned | Integrated alpha workflow and demonstration |
 
 See [Sprint 2 status](docs/SPRINT_2_STATUS.md), the [Sprint 2 process report](docs/SPRINT_2_PROCESS_REPORT.md), [Sprint 3 status](docs/SPRINT_3_STATUS.md), and [Sprint 4 status](docs/SPRINT_4_STATUS.md) for delivered behavior and verification. The current system is described in [architecture](docs/ARCHITECTURE.md), the [API contract](docs/API.md), the [design notes](docs/DESIGN.md), the [run guide](docs/run.md), and [STATE.md](docs/STATE.md).

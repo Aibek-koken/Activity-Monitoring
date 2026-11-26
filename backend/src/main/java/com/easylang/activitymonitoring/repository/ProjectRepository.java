@@ -8,6 +8,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ProjectRepository extends JpaRepository<Project, Long> {
+    List<Project> findByProjectManagerIdOrderByProjectNameAsc(Long managerId);
+
+    boolean existsByProjectNameIgnoreCase(String projectName);
     Optional<Project> findByProjectName(String projectName);
 
     List<Project> findByProjectNameStartingWith(String prefix);
