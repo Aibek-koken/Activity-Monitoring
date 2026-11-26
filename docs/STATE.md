@@ -54,6 +54,8 @@ Sprint 5 now has five stories in the workbook: combined US-24, US-27, and US-28�
 
 ## Last Session
 
+- 2026-11-26: Prepared a Sprint 5 presentation walkthrough against the current manager pages and handoff criteria. The walkthrough distinguishes fully delivered combined US-24/US-27 from the partial staffing implementations of US-28–US-30; no product code or data changed.
+
 - 2026-11-26: Reserved 16px beside the Project Manager's scrollable project tree and made its scrollbar thin with the existing border color. Project names and expand controls now end before the scrollbar on desktop and mobile. Verified the live manager page at 1440px and 375px: the tree scrolls, the measured row-to-edge gap is 16px, and neither viewport has horizontal overflow. Frontend production build passed. No backend or data changes.
 
 - 2026-11-26: Implemented the combined Sprint 5 US-24 and separate US-27 in `main`: manager-owned project list/create/detail, draft activity create/detail with start/due dates, first responsible assignment with five-active-responsible quota, V10, role/owner checks, and a shared Projects → project → activity sidebar across manager pages. Updated the Sprint 5 workbook's five story rows to blue. Verified 85 backend tests (6 PostgreSQL-profile skips), 77 frontend tests, lint/build, live PostgreSQL V10, and desktop/mobile Chrome navigation without horizontal overflow. Advanced US-28–US-30 criteria are still partial; US-31–US-36 are Sprint 6. No production credentials changed.
