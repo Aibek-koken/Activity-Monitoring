@@ -54,6 +54,8 @@ The first Sprint 5 staffing slice is integrated: Project Managers can view trans
 
 ## Last Session
 
+- 2026-11-26: Centered workspace page content against the entire viewport on desktop widths 1280px and above by balancing the left sidebar with an equal right grid column. Project lists, review pages, translator details, and manager content now share the same centered axis; narrower layouts retain safe space for the sidebar, and mobile remains stacked. Adapted denser forms/workbenches at intermediate widths. Live Chrome checks at 1800, 1440, 1280, and mobile showed centered content where intended, no page or content horizontal overflow, and all three roles remained usable. No backend or schema changes; the unrelated untracked `tt.py` was untouched.
+
 - 2026-11-26: Corrected the workspace shell after the user clarified the header was cut off: the top bar now spans the entire viewport, and the floating left navigation begins below it for every role. Reworked the shared grid and DOM order without changing the navigation features. Live Chrome geometry showed the header at x=0–1440, sidebar top 74px below the 58px header on desktop, and header-first layout on mobile; no horizontal overflow. Frontend 73/73 tests, lint, and build passed. The unrelated untracked `tt.py` remains untouched.
 
 - 2026-11-26: Corrected the desktop workspace shell seam shown in the user’s Chief Editor screenshot. The floating left navigation previously ended exactly at the main top bar’s left edge (0px gap); a 16px grid gap now separates the two surfaces. Verified the project page in live Chrome at 1440px with a 16px measured gap and no horizontal overflow. Kept the unrelated untracked `tt.py` untouched.
