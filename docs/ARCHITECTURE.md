@@ -29,6 +29,7 @@ Controllers call services; services use repositories; repositories work with mod
 ## Frontend Structure
 
 - `App.tsx` defines routes: `/`, `/login`, `/translator`, `/translator/activities/:activityId`, `/chief-editor`, `/chief-editor/reviews/:reviewId`, `/project-manager`, `/project-manager/requests`, and `*`.
+- `WorkspaceLayout` renders the shared role navigation and optional route-specific child items. Detail pages supply their current activity, project, or review cycle; the sidebar owns parent navigation instead of content-level breadcrumbs.
 - `auth/` owns in-memory session state and protected routing.
 - `lib/api.ts` is the HTTP boundary; it sends cookies and CSRF headers.
 - `lib/roles.ts` maps backend roles to labels and routes.

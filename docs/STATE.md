@@ -54,6 +54,8 @@ The first Sprint 5 staffing slice is integrated: Project Managers can view trans
 
 ## Last Session
 
+- 2026-11-26: Moved workspace location and parent navigation into the shared left sidebar. Translator detail shows Activities → activity and preserves list filters when returning. Chief Editor project and review pages show Projects → project → review cycle; the project link returns to that project's queue. Project Manager routes keep their active Staffing/Edit requests entries. Removed duplicate content breadcrumbs and kept the navigation visible on narrow screens. Verified frontend 73/73 tests, lint, build, and live Chrome flows for translator, editor, and manager; the mobile translator page had no horizontal overflow. No backend code or schema changed.
+
 - 2026-11-26: Restarted the stopped local PostgreSQL container, Spring Boot API, and Vite frontend. The backend and frontend run in `tmux` sessions named `easylang-backend` and `easylang-frontend`. Verified API health `UP`, site HTTP 200, and the Vite API proxy HTTP 200 at `http://localhost:5173/`. The `main` worktree was clean before this documentation update; no product code changed.
 
 - 2026-11-26: Rechecked the clean, synchronized `main` and both additional worktrees after the merge. The Kilo worktree is clean; the detached Sprint 4 runner worktree is an older November 11 snapshot, and all 89 changed paths there already exist in the newer `main`. Started the existing PostgreSQL container and the backend/frontend in persistent `tmux` sessions (`easylang-backend`, `easylang-frontend`). The live database advanced to Flyway V9, backend health returned `UP`, and the landing/login page plus the Vite API proxy returned HTTP 200 at `http://localhost:5173/`. No product code changed.

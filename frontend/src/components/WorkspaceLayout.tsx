@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { LogOut } from 'lucide-react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { roleLabels } from '../lib/roles'
 import type { Role } from '../types/auth'
@@ -12,6 +12,7 @@ interface WorkspaceNavItem {
   label: string
   icon: ReactNode
   end?: boolean
+  subItems?: Array<{ label: string; to?: string }>
 }
 
 interface WorkspaceLayoutProps {
@@ -23,6 +24,7 @@ interface WorkspaceLayoutProps {
 
 export function WorkspaceLayout({ role, title, navItems, children }: WorkspaceLayoutProps) {
   const { user, logout } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
@@ -46,18 +48,35 @@ export function WorkspaceLayout({ role, title, navItems, children }: WorkspaceLa
           <span>Workspace</span>
           <strong>{roleLabels[role]}</strong>
         </div>
-        <nav aria-label="Workspace navigation">
-          {navItems.map((item) => (
-            <NavLink
-              className={({ isActive }) => `nav-item${isActive ? ' nav-item--active' : ''}`}
-              end={item.end}
-              key={item.to}
-              to={item.to}
-            >
-              {item.icon}
-              {item.label}
-            </NavLink>
-          ))}
+        <nav aria-label="Workspace navigation" className="workspace-sidebar__nav">
+          {navItems.map((item) => {
+            const itemPath = item.to.split(/[?#]/)[0]
+            const isActive = location.pathname === itemPath
+              || (!item.end && location.pathname.startsWith(`${itemPath}/`))
+            return <div className="nav-group" key={item.to}>
+              <Link
+                aria-current={isActive && !item.subItems?.length ? 'page' : undefined}
+                className={`nav-item${isActive ? ' nav-item--active' : ''}`}
+                to={item.to}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </Link>
+              {isActive && item.subItems && item.subItems.length > 0 && (
+                <ol className="nav-sublist">
+                  {item.subItems.map((subItem, index) => (
+                    <li key={`${subItem.label}-${index}`}>
+                      {subItem.to ? (
+                        <Link className="nav-subitem" to={subItem.to} title={subItem.label}>{subItem.label}</Link>
+                      ) : (
+                        <span aria-current="page" className="nav-subitem nav-subitem--current" title={subItem.label}>{subItem.label}</span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          })}
         </nav>
         <div className="workspace-sidebar__footer">
           <div className="user-chip">

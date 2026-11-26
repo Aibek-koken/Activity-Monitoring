@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import type { ChiefEditorReview } from '../types/review'
@@ -138,6 +138,9 @@ describe('Chief Editor review flow', () => {
     expect(await screen.findByText('Central Asia Legal Portal', {}, { timeout: 10000 })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Central Asia Legal Portal/ }))
     expect(await screen.findByRole('heading', { name: 'Open versions' }, { timeout: 10000 })).toBeInTheDocument()
+    const navigation = screen.getByRole('navigation', { name: 'Workspace navigation' })
+    expect(within(navigation).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/chief-editor')
+    expect(within(navigation).getByText('Central Asia Legal Portal')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByText('Privacy policy translation')).toBeInTheDocument()
     expect(screen.getByText('2 open versions')).toBeInTheDocument()
     expect(screen.getByText('3 h 30 min estimated')).toBeInTheDocument()
@@ -164,6 +167,14 @@ describe('Chief Editor review flow', () => {
     expect(screen.getByRole('button', { name: 'Approve version' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Return for correction' })).toBeInTheDocument()
     expect(screen.queryByText(/preview/i)).not.toBeInTheDocument()
+    const navigation = screen.getByRole('navigation', { name: 'Workspace navigation' })
+    expect(within(navigation).getByRole('link', { name: 'Central Asia Legal Portal' })).toHaveAttribute(
+      'href', '/chief-editor?project=21',
+    )
+    expect(within(navigation).getByText('EL-2026-001 · Cycle 2')).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(within(navigation).getByRole('link', { name: 'Central Asia Legal Portal' }))
+    expect(await screen.findByRole('heading', { name: 'Open versions' })).toBeInTheDocument()
+    expect(window.location.search).toBe('?project=21')
   })
 
   it('saves hours and minutes with CSRF and refreshes the visible value', async () => {

@@ -21,7 +21,7 @@ import type { AssignedProject, ReviewQueue, ReviewWorkload } from '../types/revi
 const reviewNav = [{
   end: false,
   icon: <ClipboardCheck size={18} aria-hidden="true" />,
-  label: 'Review queue',
+  label: 'Projects',
   to: '/chief-editor',
 }]
 
@@ -137,7 +137,14 @@ export function ChiefEditorDashboardPage() {
   const completeForecast = workload?.completeForecast ?? false
 
   return (
-    <WorkspaceLayout navItems={reviewNav} role="CHIEF_EDITOR" title="Review queue">
+    <WorkspaceLayout
+      navItems={selectedProjectId ? reviewNav.map((item) => ({
+        ...item,
+        subItems: [{ label: projects.find((project) => project.id === selectedProjectId)?.projectName ?? 'Project reviews' }],
+      })) : reviewNav}
+      role="CHIEF_EDITOR"
+      title="Review queue"
+    >
       <div className="workspace-content chief-editor-workspace">
         {decisionNotice && <p className="form-success" role="status">{decisionNotice}</p>}
         <header className="chief-editor-heading">

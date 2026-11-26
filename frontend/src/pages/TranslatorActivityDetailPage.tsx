@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type FormEvent } from 'react'
 import { AlertCircle, ChevronDown, ClipboardList, Download, Eye, FileUp, FolderOpen, Highlighter, Languages, Pencil, Plus, RefreshCw, Save } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Breadcrumbs } from '../components/Breadcrumbs'
 import { ReviewMarkedDocumentDialog } from '../components/ReviewMarkedDocumentDialog'
 import { TranslatorReviewHistory } from '../components/TranslatorReviewHistory'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
@@ -480,17 +479,13 @@ export function TranslatorActivityDetailPage() {
       navItems={[{
         icon: <ClipboardList size={18} aria-hidden="true" />,
         label: 'Activities',
-        to: '/translator',
+        to: `/translator${location.search}`,
+        subItems: [{ label: activity?.activityNumber ?? 'Activity' }],
       }]}
       role="TRANSLATOR"
       title="Activity details"
     >
       <div className="workspace-content translator-workspace translator-workspace--detail">
-        <Breadcrumbs items={[
-          { label: 'Activities', to: `/translator${location.search}` },
-          { label: activity?.activityNumber ?? 'Activity' },
-        ]} />
-
         {isLoading && (
           <section className="activity-detail activity-detail--loading" aria-busy="true" aria-label="Loading activity details">
             <span className="skeleton skeleton--title" />

@@ -17,7 +17,6 @@ import {
   X,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Breadcrumbs } from '../components/Breadcrumbs'
 import { PdfReviewViewer } from '../components/PdfReviewViewer'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { formatCheckingTime, formatDate, formatDateTimeInAlmaty, formatPages, toNumberOrNull } from '../lib/activity-format'
@@ -28,7 +27,7 @@ import type { AnnotationKind, ChiefEditorReview, ReviewAnnotation, ReviewResult 
 const reviewNav = [{
   end: false,
   icon: <ClipboardCheck size={18} aria-hidden="true" />,
-  label: 'Review queue',
+  label: 'Projects',
   to: '/chief-editor',
 }]
 
@@ -263,7 +262,17 @@ export function ChiefEditorReviewDetailPage() {
   }, [review?.annotations])
 
   return (
-    <WorkspaceLayout navItems={reviewNav} role="CHIEF_EDITOR" title="Review detail">
+    <WorkspaceLayout
+      navItems={reviewNav.map((item) => ({
+        ...item,
+        subItems: review ? [
+          { label: review.projectName, to: `/chief-editor?project=${review.projectId}` },
+          { label: `${review.activityNumber} · Cycle ${review.cycleNumber}` },
+        ] : [{ label: 'Review detail' }],
+      }))}
+      role="CHIEF_EDITOR"
+      title="Review detail"
+    >
       <div className="workspace-content chief-editor-workspace chief-editor-review-detail">
         {isLoading && (
           <section className="review-loading" aria-busy="true" aria-label="Loading review detail">
@@ -291,11 +300,6 @@ export function ChiefEditorReviewDetailPage() {
 
         {!isLoading && review && (
           <>
-            <Breadcrumbs items={[
-              { label: 'Review queue', to: '/chief-editor' },
-              { label: `${review.activityNumber} · Cycle ${review.cycleNumber}` },
-            ]} />
-
             <header className="review-detail-heading">
               <div>
                 <div className="review-detail-heading__context">

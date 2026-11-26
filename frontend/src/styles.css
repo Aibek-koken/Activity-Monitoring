@@ -681,7 +681,8 @@ p { margin-top: 0; }
 }
 
 .workspace-sidebar__role strong { font-size: 13px; }
-.workspace-sidebar nav { display: grid; }
+.workspace-sidebar__nav { display: grid; gap: 4px; min-width: 0; }
+.nav-group { min-width: 0; }
 
 .nav-item {
   display: flex;
@@ -700,6 +701,33 @@ p { margin-top: 0; }
   color: var(--primary);
   background: var(--surface-subtle);
 }
+
+.nav-sublist {
+  display: grid;
+  gap: 3px;
+  margin: 5px 0 10px 27px;
+  padding: 0 0 0 11px;
+  border-left: 1px solid var(--border);
+  list-style: none;
+}
+
+.nav-sublist li { min-width: 0; }
+
+.nav-subitem {
+  display: block;
+  min-width: 0;
+  padding: 8px 9px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.nav-subitem:hover { color: var(--primary); background: var(--surface-subtle); }
+.nav-subitem--current,
+.nav-subitem--current:hover { color: var(--primary); background: var(--brand-soft); font-weight: 700; }
 
 .workspace-sidebar__footer {
   display: grid;
@@ -779,42 +807,6 @@ p { margin-top: 0; }
   width: min(100%, 980px);
   margin: 0 auto;
   padding: 48px clamp(22px, 5vw, 56px) 72px;
-}
-
-.breadcrumbs ol {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.breadcrumbs li {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 7px;
-}
-
-.breadcrumbs li + li::before {
-  color: var(--muted-soft);
-  content: '/';
-}
-
-.breadcrumbs a { text-underline-offset: 3px; }
-
-.breadcrumbs [aria-current='page'] {
-  overflow: hidden;
-  max-width: min(65vw, 420px);
-  color: var(--foreground);
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .workspace-hero { margin-bottom: 28px; }
@@ -2103,8 +2095,17 @@ p { margin-top: 0; }
     width: auto;
   }
 
-  .workspace-sidebar__role,
-  .workspace-sidebar nav { display: none; }
+  .workspace-sidebar__role { display: none; }
+  .workspace-sidebar__nav {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    overflow-x: auto;
+    margin-top: 12px;
+    padding-bottom: 4px;
+  }
+  .nav-group { flex: 0 0 auto; max-width: min(80vw, 280px); }
+  .nav-sublist { margin-bottom: 0; }
 
   .workspace-sidebar__footer {
     display: flex;
