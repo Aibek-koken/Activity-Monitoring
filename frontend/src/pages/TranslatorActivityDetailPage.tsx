@@ -476,6 +476,8 @@ export function TranslatorActivityDetailPage() {
 
   return (
     <WorkspaceLayout
+      backTo={`/translator${location.search}`}
+      backLabel="Back to activities"
       navItems={[{
         icon: <ClipboardList size={18} aria-hidden="true" />,
         label: 'Activities',

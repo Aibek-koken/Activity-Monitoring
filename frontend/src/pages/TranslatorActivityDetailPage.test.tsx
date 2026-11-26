@@ -801,6 +801,7 @@ describe('TranslatorActivityDetailPage', () => {
       'href', '/translator?q=privacy&assignment=responsible',
     )
     expect(within(navigation).getByText('EL-2026-001')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Back to activities' })).toHaveAttribute('href', '/translator?q=privacy&assignment=responsible')
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument()
   })
 

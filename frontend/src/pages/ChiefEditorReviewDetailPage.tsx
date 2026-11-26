@@ -19,17 +19,11 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PdfReviewViewer } from '../components/PdfReviewViewer'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
+import { chiefEditorNavigation } from '../components/ChiefEditorNavigation'
 import { formatCheckingTime, formatDate, formatDateTimeInAlmaty, formatPages, toNumberOrNull } from '../lib/activity-format'
 import { ApiError, chiefEditorApi } from '../lib/api'
 import { parseCorrectionPages } from '../lib/correction-pages'
-import type { AnnotationKind, ChiefEditorReview, ReviewAnnotation, ReviewResult } from '../types/review'
-
-const reviewNav = [{
-  end: false,
-  icon: <ClipboardCheck size={18} aria-hidden="true" />,
-  label: 'Projects',
-  to: '/chief-editor',
-}]
+import type { AnnotationKind, AssignedProject, ChiefEditorReview, ReviewAnnotation, ReviewResult } from '../types/review'
 
 const resultLabels: Record<ReviewResult, string> = {
   APPROVED: 'Approved',
@@ -66,6 +60,7 @@ export function ChiefEditorReviewDetailPage() {
   const { reviewId: reviewIdParam } = useParams()
   const reviewId = Number(reviewIdParam)
   const [review, setReview] = useState<ChiefEditorReview | null>(null)
+  const [projects, setProjects] = useState<AssignedProject[]>([])
   const [hours, setHours] = useState('')
   const [minutes, setMinutes] = useState('')
   const [feedback, setFeedback] = useState('')
@@ -113,6 +108,10 @@ export function ChiefEditorReviewDetailPage() {
   useEffect(() => {
     void loadReview()
   }, [loadReview])
+
+  useEffect(() => {
+    void chiefEditorApi.projects().then((result) => setProjects(result.projects)).catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (activeAnnotationId == null) return
@@ -263,13 +262,13 @@ export function ChiefEditorReviewDetailPage() {
 
   return (
     <WorkspaceLayout
-      navItems={reviewNav.map((item) => ({
-        ...item,
-        subItems: review ? [
-          { label: review.projectName, to: `/chief-editor?project=${review.projectId}` },
-          { label: `${review.activityNumber} · Cycle ${review.cycleNumber}` },
-        ] : [{ label: 'Review detail' }],
-      }))}
+      navItems={chiefEditorNavigation(projects, review?.projectId ?? null, review ? {
+        projectId: review.projectId,
+        projectName: review.projectName,
+        label: `${review.activityNumber} · Cycle ${review.cycleNumber}`,
+      } : undefined)}
+      backTo={review ? `/chief-editor?project=${review.projectId}` : '/chief-editor'}
+      backLabel={review ? 'Back to project' : 'Back to projects'}
       role="CHIEF_EDITOR"
       title="Review detail"
     >

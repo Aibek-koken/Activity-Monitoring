@@ -5,7 +5,6 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  ClipboardCheck,
   Clock3,
   FileCheck2,
   Gauge,
@@ -14,16 +13,10 @@ import {
 } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
+import { chiefEditorNavigation } from '../components/ChiefEditorNavigation'
 import { formatCheckingTime, formatDate, formatDateTimeInAlmaty, toNumberOrNull } from '../lib/activity-format'
 import { ApiError, chiefEditorApi } from '../lib/api'
 import type { AssignedProject, ReviewQueue, ReviewWorkload } from '../types/review'
-
-const reviewNav = [{
-  end: false,
-  icon: <ClipboardCheck size={18} aria-hidden="true" />,
-  label: 'Projects',
-  to: '/chief-editor',
-}]
 
 function plural(value: number, singular: string, pluralForm = `${singular}s`) {
   return `${value} ${value === 1 ? singular : pluralForm}`
@@ -138,10 +131,9 @@ export function ChiefEditorDashboardPage() {
 
   return (
     <WorkspaceLayout
-      navItems={selectedProjectId ? reviewNav.map((item) => ({
-        ...item,
-        subItems: [{ label: projects.find((project) => project.id === selectedProjectId)?.projectName ?? 'Project reviews' }],
-      })) : reviewNav}
+      navItems={chiefEditorNavigation(projects, selectedProjectId)}
+      backTo={selectedProjectId ? '/chief-editor' : undefined}
+      backLabel="Back to projects"
       role="CHIEF_EDITOR"
       title="Review queue"
     >

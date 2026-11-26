@@ -29,7 +29,7 @@ export function ProjectManagerRequestsPage() {
     } finally { setSaving(null) }
   }
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Edit requests" navItems={[
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Edit requests" backTo="/project-manager" backLabel="Back to staffing" navItems={[
     { to: '/project-manager', label: 'Staffing', icon: <LayoutDashboard size={18} />, end: true },
     { to: '/project-manager/requests', label: 'Edit requests', icon: <ClipboardCheck size={18} /> },
   ]}>
