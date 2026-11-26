@@ -141,7 +141,8 @@ describe('Chief Editor review flow', () => {
 
     const navigation = await screen.findByRole('navigation', { name: 'Workspace navigation' })
     expect(await within(navigation).findByRole('link', { name: 'Central Asia Legal Portal' }, { timeout: 10000 })).toBeInTheDocument()
-    expect(within(screen.getByRole('button', { name: 'Hide navigation' }).closest('header')!).getByLabelText('EasyLang Activity Monitoring')).toBeInTheDocument()
+    expect(screen.getByLabelText('EasyLang Activity Monitoring').closest('header')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hide navigation' }).closest('header')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Hide navigation' }))
     expect(navigation).not.toBeVisible()
     expect(screen.getByRole('button', { name: 'Show navigation' })).toHaveAttribute('aria-expanded', 'false')

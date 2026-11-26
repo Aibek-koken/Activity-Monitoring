@@ -173,15 +173,6 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
       <header className="workspace-topbar">
         <div className="workspace-topbar__identity">
           <BrandMark compact />
-          <button
-            aria-controls="workspace-navigation"
-            aria-expanded={!navigationHidden}
-            aria-label={navigationHidden ? 'Show navigation' : 'Hide navigation'}
-            className="workspace-navigation-toggle"
-            onClick={toggleNavigation}
-            title={navigationHidden ? 'Show navigation' : 'Hide navigation'}
-            type="button"
-          >{navigationHidden ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}</button>
         </div>
         <strong className="workspace-topbar__title">{title}</strong>
         <div className="workspace-topbar__actions">
@@ -198,6 +189,15 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
           <button aria-busy={isLoggingOut} aria-label="Sign out" className="workspace-signout" disabled={isLoggingOut} type="button" onClick={() => void handleLogout()}><LogOut size={17} aria-hidden="true" /><span>{isLoggingOut ? 'Signing out…' : 'Sign out'}</span></button>
         </div>
       </header>
+      <button
+        aria-controls="workspace-navigation"
+        aria-expanded={!navigationHidden}
+        aria-label={navigationHidden ? 'Show navigation' : 'Hide navigation'}
+        className="workspace-navigation-toggle"
+        onClick={toggleNavigation}
+        title={navigationHidden ? 'Show navigation' : 'Hide navigation'}
+        type="button"
+      >{navigationHidden ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}</button>
       <aside className="workspace-sidebar" hidden={navigationHidden} id="workspace-navigation">
         <nav aria-label="Workspace navigation" className="workspace-sidebar__nav">
           <p className="workspace-sidebar__role">{roleLabels[role]}</p>
