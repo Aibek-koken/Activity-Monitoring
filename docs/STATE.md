@@ -54,6 +54,8 @@ The first Sprint 5 staffing slice is integrated: Project Managers can view trans
 
 ## Last Session
 
+- 2026-11-26: Corrected the workspace shell after the user clarified the header was cut off: the top bar now spans the entire viewport, and the floating left navigation begins below it for every role. Reworked the shared grid and DOM order without changing the navigation features. Live Chrome geometry showed the header at x=0–1440, sidebar top 74px below the 58px header on desktop, and header-first layout on mobile; no horizontal overflow. Frontend 73/73 tests, lint, and build passed. The unrelated untracked `tt.py` remains untouched.
+
 - 2026-11-26: Corrected the desktop workspace shell seam shown in the user’s Chief Editor screenshot. The floating left navigation previously ended exactly at the main top bar’s left edge (0px gap); a 16px grid gap now separates the two surfaces. Verified the project page in live Chrome at 1440px with a 16px measured gap and no horizontal overflow. Kept the unrelated untracked `tt.py` untouched.
 
 - 2026-11-26: Fixed the Chief Editor project page's collapsed navigation after a project was opened from the content list. Collapse state now applies only to the current route/project and resets on navigation, so the selected project reappears in the left tree. Removed the duplicate “All projects” control inside the queue card; the back link above the content remains. Reproduced and verified the exact collapsed-tree flow in live Chrome; frontend 73/73 tests, lint, build, and no horizontal overflow passed. Kept the unrelated untracked `tt.py` untouched.

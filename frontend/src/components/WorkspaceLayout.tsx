@@ -163,6 +163,22 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
 
   return (
     <div className="workspace-shell">
+      <header className="workspace-topbar">
+        <strong>{title}</strong>
+        <div className="workspace-topbar__actions">
+          <button className="workspace-help-button" ref={helpTrigger} type="button" onClick={() => setHelpOpen(true)}><CircleHelp size={18} aria-hidden="true" /><span>Help</span></button>
+          {(role === 'TRANSLATOR' || role === 'PROJECT_MANAGER') && <TranslatorNotificationCenter />}
+          <div className="workspace-account-wrap" ref={accountWrap}>
+            <button aria-expanded={accountOpen} aria-label={`Profile: ${user?.fullName ?? roleLabels[role]}`} className="workspace-account" onClick={() => setAccountOpen((open) => !open)} type="button">
+              <span className="user-chip__avatar" aria-hidden="true">{user?.initials}</span>
+              <span className="workspace-account__text"><strong>{user?.fullName}</strong><small>{user?.email}</small></span>
+              <ChevronDown size={15} aria-hidden="true" />
+            </button>
+            {accountOpen && <div className="workspace-account-popover" role="status"><strong>{user?.fullName}</strong><span>{roleLabels[role]}</span><small>{user?.email}</small></div>}
+          </div>
+          <button aria-busy={isLoggingOut} aria-label="Sign out" className="workspace-signout" disabled={isLoggingOut} type="button" onClick={() => void handleLogout()}><LogOut size={17} aria-hidden="true" /><span>{isLoggingOut ? 'Signing out…' : 'Sign out'}</span></button>
+        </div>
+      </header>
       <aside className="workspace-sidebar">
         <div className="workspace-sidebar__header"><BrandMark compact /></div>
         <nav aria-label="Workspace navigation" className="workspace-sidebar__nav">
@@ -195,22 +211,6 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
       </aside>
 
       <main className="workspace-main">
-        <header className="workspace-topbar">
-          <strong>{title}</strong>
-          <div className="workspace-topbar__actions">
-            <button className="workspace-help-button" ref={helpTrigger} type="button" onClick={() => setHelpOpen(true)}><CircleHelp size={18} aria-hidden="true" /><span>Help</span></button>
-            {(role === 'TRANSLATOR' || role === 'PROJECT_MANAGER') && <TranslatorNotificationCenter />}
-            <div className="workspace-account-wrap" ref={accountWrap}>
-              <button aria-expanded={accountOpen} aria-label={`Profile: ${user?.fullName ?? roleLabels[role]}`} className="workspace-account" onClick={() => setAccountOpen((open) => !open)} type="button">
-                <span className="user-chip__avatar" aria-hidden="true">{user?.initials}</span>
-                <span className="workspace-account__text"><strong>{user?.fullName}</strong><small>{user?.email}</small></span>
-                <ChevronDown size={15} aria-hidden="true" />
-              </button>
-              {accountOpen && <div className="workspace-account-popover" role="status"><strong>{user?.fullName}</strong><span>{roleLabels[role]}</span><small>{user?.email}</small></div>}
-            </div>
-            <button aria-busy={isLoggingOut} aria-label="Sign out" className="workspace-signout" disabled={isLoggingOut} type="button" onClick={() => void handleLogout()}><LogOut size={17} aria-hidden="true" /><span>{isLoggingOut ? 'Signing out…' : 'Sign out'}</span></button>
-          </div>
-        </header>
         {backTo && <div className="workspace-back-wrap"><Link className="workspace-back" to={backTo}><ArrowLeft size={17} aria-hidden="true" />{backLabel ?? 'Back'}</Link></div>}
         {children}
       </main>

@@ -388,16 +388,19 @@ p { margin-top: 0; }
   display: grid;
   min-height: 100vh;
   grid-template-columns: 244px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   column-gap: 16px;
   background: var(--background);
 }
 
 .workspace-sidebar {
   position: sticky;
-  top: 16px;
+  top: 74px;
+  grid-column: 1;
+  grid-row: 2;
   display: flex;
   height: fit-content;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 90px);
   flex-direction: column;
   margin: 16px 0 16px 16px;
   padding: 16px 10px 12px;
@@ -774,17 +777,19 @@ p { margin-top: 0; }
   font-size: 9px;
 }
 
-.workspace-main { min-width: 0; }
+.workspace-main { grid-column: 2; grid-row: 2; min-width: 0; }
 
 .workspace-topbar {
   position: sticky;
   z-index: 30;
   top: 0;
+  grid-column: 1 / -1;
+  grid-row: 1;
   display: flex;
   min-height: 58px;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(22px, 4vw, 48px);
+  padding: 0 clamp(22px, 4vw, 48px) 0 calc(260px + clamp(22px, 4vw, 48px));
   border-bottom: 1px solid var(--border);
   color: var(--muted);
   background: hsl(0 0% 100% / 0.88);
