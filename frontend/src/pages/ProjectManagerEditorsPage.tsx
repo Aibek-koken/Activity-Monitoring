@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, ArrowRight, ClipboardCheck, LayoutDashboard, RefreshCw, UsersRound } from 'lucide-react'
+import { AlertCircle, ArrowRight, ClipboardCheck, LayoutDashboard, RefreshCw, UsersRound, BarChart3 } from 'lucide-react'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { ApiError, managerEditorApi } from '../lib/api'
 import type { ManagerEditor, ManagerOpenReview, ManagerProject, ManagerProjectEditors } from '../types/manager-editor'
@@ -218,6 +218,7 @@ export function ProjectManagerEditorsPage() {
   return <WorkspaceLayout role="PROJECT_MANAGER" title="Chief Editors" navItems={[
     { to: '/project-manager', label: 'Staffing', icon: <LayoutDashboard size={18} aria-hidden="true" />, end: true },
     { to: '/project-manager/chief-editors', label: 'Chief Editors', icon: <UsersRound size={18} aria-hidden="true" /> },
+    { to: '/project-manager/progress', label: 'Activity Progress', icon: <BarChart3 size={18} aria-hidden="true" /> },
     { to: '/project-manager/requests', label: 'Edit requests', icon: <ClipboardCheck size={18} aria-hidden="true" /> },
   ]}>
     <div className="workspace-content editor-workspace">

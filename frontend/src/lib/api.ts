@@ -1,3 +1,4 @@
+import type { ManagerActivitySummary, ManagerActivityProgress } from '../types/manager-progress'
 import type { ManagerProject, ManagerProjectEditors, ManagerAssignedEditor, ManagerOpenReview, ManagerReviewTransfer } from '../types/manager-editor'
 import type { Role, User, WorkspaceData } from '../types/auth'
 import type {
@@ -437,5 +438,14 @@ export const managerEditorApi = {
       method: 'POST', headers: { [token.headerName]: token.token },
       body: JSON.stringify({ editorId, expectedCurrentEditorId }),
     })
+  },
+}
+
+export const managerProgressApi = {
+  activities(): Promise<{ activities: ManagerActivitySummary[] }> {
+    return request('/v1/project-manager/activities')
+  },
+  progress(activityId: number): Promise<ManagerActivityProgress> {
+    return request('/v1/project-manager/activities/' + activityId + '/progress')
   },
 }

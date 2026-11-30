@@ -3260,3 +3260,39 @@ p { margin-top: 0; }
   .editor-hero label, .editor-action--review { width: 100%; max-width: none; }
   .editor-action > .button { width: 100%; }
 }
+
+/* Project Manager: US-30 activity progress */
+.manager-progress-workspace { display: grid; gap: 20px; align-content: start; }
+.manager-progress-hero { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 0; }
+.manager-progress-picker label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: .82rem; font-weight: 600; }
+.manager-progress-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.manager-progress-picker select, .manager-progress-picker input { min-width: 0; width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); color: var(--foreground); background: var(--surface); font: inherit; }
+.manager-progress-search { position: relative; display: block; }
+.manager-progress-search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
+.manager-progress-search input { padding-left: 36px; }
+.manager-progress-results { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; font-size: .82rem; color: var(--muted); }
+.manager-progress-choice { margin-top: 8px; }
+.manager-progress-detail { display: grid; gap: 16px; min-width: 0; }
+.manager-progress-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.manager-progress-heading h2 { margin: 6px 0 10px; overflow-wrap: anywhere; }
+.manager-progress-eyebrow { color: var(--muted); font-size: .83rem; overflow-wrap: anywhere; }
+.manager-progress-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.manager-progress-metric { display: grid; align-content: start; gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); min-width: 0; }
+.manager-progress-metric__label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; color: var(--muted); font-size: .85rem; }
+.manager-progress-metric__label svg { flex-shrink: 0; color: var(--brand); }
+.manager-progress-metric__value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.manager-progress-metric__value strong { font-size: clamp(1.35rem, 3vw, 1.85rem); line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.manager-progress-metric__value span, .manager-progress-metric small { color: var(--muted); font-size: .8rem; line-height: 1.5; }
+.manager-progress-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 14px 0; gap: 0 24px; }
+.manager-progress-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.manager-progress-facts dt { color: var(--muted); font-size: .83rem; }
+.manager-progress-facts dd { margin: 0; font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }
+.manager-progress-note { display: flex; gap: 10px; align-items: start; padding: 12px; background: var(--surface-subtle); border-radius: var(--radius-control); color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.manager-progress-note svg { flex-shrink: 0; margin-top: 2px; }
+.manager-progress-note p { margin: 0; }
+@media (max-width: 760px) {
+  .manager-progress-filters, .manager-progress-facts { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .manager-progress-metrics { grid-template-columns: 1fr; }
+}
