@@ -64,7 +64,7 @@ class ManagerEditorIntegrationTest {
 
     @Test
     void returnsAssignedEditorsAndOtherProjectCandidatesWithKnownCapacity() {
-        User manager = user("manager@easylang.local");
+        User manager = findUser("manager@easylang.local");
         Project target = project("US29 target", manager);
         Project other = project("US29 other", manager);
         User responsible = editor("us29-responsible@easylang.local");
@@ -96,7 +96,7 @@ class ManagerEditorIntegrationTest {
 
     @Test
     void hidesForeignProjectAndRejectsNonManager() {
-        User manager = user("manager@easylang.local");
+        User manager = findUser("manager@easylang.local");
         User foreignManager = users.save(new User("us29-manager@easylang.local", "UM",
                 "Other Manager", "unused-test-hash", Role.PROJECT_MANAGER));
         Project foreign = project("US29 foreign", foreignManager);
@@ -104,7 +104,7 @@ class ManagerEditorIntegrationTest {
                 () -> service.projectEditors(manager.getId(), foreign.getId()));
         assertEquals(404, error.getStatusCode().value());
         var forbidden = assertThrows(ResponseStatusException.class,
-                () -> service.workload(user("translator@easylang.local").getId()));
+                () -> service.workload(findUser("translator@easylang.local").getId()));
         assertEquals(403, forbidden.getStatusCode().value());
     }
 
@@ -123,7 +123,7 @@ class ManagerEditorIntegrationTest {
 
     @Test
     void assignsAdditionalEditorWithoutChangingEitherResponsibleAssignment() {
-        User manager = user("manager@easylang.local");
+        User manager = findUser("manager@easylang.local");
         Project target = project("US29 assign target", manager);
         Project other = project("US29 assign source", manager);
         User responsible = editor("us29-assign-responsible@easylang.local");
@@ -151,7 +151,7 @@ class ManagerEditorIntegrationTest {
 
     @Test
     void rejectsEditorWithoutConfirmedCapacity() {
-        User manager = user("manager@easylang.local");
+        User manager = findUser("manager@easylang.local");
         Project target = project("US29 unknown target", manager);
         Project other = project("US29 unknown source", manager);
         User responsible = editor("us29-unknown-responsible@easylang.local");
@@ -168,9 +168,9 @@ class ManagerEditorIntegrationTest {
 
     @Test
     void rejectsTranslatorAsEditor() {
-        User manager = user("manager@easylang.local");
+        User manager = findUser("manager@easylang.local");
         Project target = project("US29 invalid role", manager);
-        User translator = user("translator@easylang.local");
+        User translator = findUser("translator@easylang.local");
         var error = assertThrows(ResponseStatusException.class, () ->
                 service.assignAdditionalEditor(manager.getId(), target.getId(),
                         new AssignAdditionalEditorRequest(translator.getId())));
@@ -179,7 +179,7 @@ class ManagerEditorIntegrationTest {
 
     @Test
     void rejectsAssignmentToForeignProject() {
-        User manager = user("manager@easylang.local");
+        User manager = findUser("manager@easylang.local");
         User foreignManager = users.save(new User("us29-foreign-writer@easylang.local", "FM",
                 "Foreign Manager", "unused-test-hash", Role.PROJECT_MANAGER));
         Project foreign = project("US29 foreign write", foreignManager);
@@ -192,7 +192,7 @@ class ManagerEditorIntegrationTest {
 
     @Test
     void assignmentEndpointRequiresCsrfAndValidatesRequest() throws Exception {
-        User manager = user("manager@easylang.local");
+        User manager = findUser("manager@easylang.local");
         Project target = project("US29 csrf target", manager);
         String path = "/api/v1/project-manager/projects/" + target.getId() + "/additional-editors";
         mvc.perform(post(path).with(user(new AuthenticatedUser(manager)))
@@ -205,7 +205,7 @@ class ManagerEditorIntegrationTest {
 
     @Test
     void createsAdditionalAssignmentThroughHttp() throws Exception {
-        User manager = user("manager@easylang.local");
+        User manager = findUser("manager@easylang.local");
         Project target = project("US29 HTTP target", manager);
         Project other = project("US29 HTTP source", manager);
         User responsible = editor("us29-http-responsible@easylang.local");
@@ -314,7 +314,7 @@ class ManagerEditorIntegrationTest {
     }
 
     private TransferFixture transferFixture(String suffix) {
-        User manager = user("manager@easylang.local");
+        User manager = findUser("manager@easylang.local");
         Project project = project("US29 transfer " + suffix, manager);
         User owner = editor("us29-transfer-owner-" + suffix + "@easylang.local");
         User assistant = editor("us29-transfer-assistant-" + suffix + "@easylang.local");
@@ -328,7 +328,7 @@ class ManagerEditorIntegrationTest {
 
     private record TransferFixture(User manager, Project project, User owner, User assistant, Review review) {}
 
-    private User user(String email) {
+    private User findUser(String email) {
         return users.findByEmailIgnoreCase(email).orElseThrow();
     }
 
