@@ -1,6 +1,11 @@
 # State
 
-Last updated: 2026-11-26
+Last updated: 2026-11-30
+
+## Sprint 6 — US-29 read-only foundation (feature/arlan-us29-us30)
+
+- Current spreadsheet US-29 corresponds to US-31 in the older team handoff. Added manager-scoped read-only editor workload and project additional-editor candidate endpoints. Existing workload calculations are reused; unknown capacity is not treated as available. Candidates are active editors assigned to another project, excluding current project members. No assignment mutation, review transfer, schema change, or UI integration yet.
+- Baseline reported from Codespaces before this change: backend 76 passed / 6 PostgreSQL tests skipped; frontend 73 passed, lint and build successful. New integration tests are added but not yet executed. Run the targeted test and regression suite before merging.
 
 ## Current Summary
 
