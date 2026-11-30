@@ -1,6 +1,8 @@
 package com.easylang.activitymonitoring.dto;
 
 import com.easylang.activitymonitoring.dto.ChiefEditorDtos.WorkloadResponse;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 
 public final class ManagerEditorDtos {
@@ -19,4 +21,8 @@ public final class ManagerEditorDtos {
                                          List<EditorWorkload> candidates) {}
 
     public record EditorWorkloadResponse(List<EditorWorkload> editors) {}
+
+    public record AssignAdditionalEditorRequest(
+            @NotNull(message = "Chief Editor is required")
+            @Positive(message = "Chief Editor ID must be positive") Long editorId) {}
 }

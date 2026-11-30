@@ -9,10 +9,13 @@ import com.easylang.activitymonitoring.model.User;
 import com.easylang.activitymonitoring.repository.ProjectChiefEditorRepository;
 import com.easylang.activitymonitoring.repository.ProjectRepository;
 import com.easylang.activitymonitoring.repository.UserRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.ExampleMatcher;
 import org.springframework.http.HttpStatus;
@@ -27,13 +30,18 @@ public class ManagerEditorService {
     private final ProjectChiefEditorRepository assignments;
     private final UserRepository users;
     private final ChiefEditorDashboardService dashboard;
+    private final ChiefEditorAssignmentService assignmentService;
+    private final EntityManager entityManager;
 
     public ManagerEditorService(ProjectRepository projects, ProjectChiefEditorRepository assignments,
-                                UserRepository users, ChiefEditorDashboardService dashboard) {
+                                UserRepository users, ChiefEditorDashboardService dashboard,
+                                ChiefEditorAssignmentService assignmentService, EntityManager entityManager) {
         this.projects = projects;
         this.assignments = assignments;
         this.users = users;
         this.dashboard = dashboard;
+        this.assignmentService = assignmentService;
+        this.entityManager = entityManager;
     }
 
     public EditorWorkloadResponse workload(Long managerId) {
@@ -42,10 +50,7 @@ public class ManagerEditorService {
     }
 
     public ProjectEditorsResponse projectEditors(Long managerId, Long projectId) {
-        requireManager(managerId);
-        Project project = projects.findById(projectId)
-                .filter(value -> value.getProjectManager().getId().equals(managerId))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
+        Project project = requireOwnedProject(managerId, projectId);
 
         // Scope the existing repository's query-by-example to the project ID.
         // Ignore the primitive responsible flag so both assignment types are returned.
@@ -69,6 +74,53 @@ public class ManagerEditorService {
                 .map(this::toWorkload)
                 .toList();
         return new ProjectEditorsResponse(project.getId(), project.getProjectName(), assigned, candidates);
+    }
+
+    @Transactional
+    public AssignedEditor assignAdditionalEditor(Long managerId, Long projectId, AssignAdditionalEditorRequest request) {
+        Project project = requireOwnedProject(managerId, projectId);
+        if (request == null || request.editorId() == null || request.editorId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A Chief Editor is required");
+        }
+
+        // Serialize this workflow for the same project. The existing unique constraint
+        // on (project_id, chief_editor_id) also protects against other assignment paths.
+        entityManager.lock(project, LockModeType.PESSIMISTIC_WRITE);
+        User editor = users.findById(request.editorId())
+                .filter(value -> value.getRole() == Role.CHIEF_EDITOR && value.isActive())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chief Editor is unavailable"));
+        if (assignments.existsByProjectIdAndChiefEditorId(projectId, editor.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chief Editor is already assigned to this project");
+        }
+        if (assignments.findAssignedProjects(editor.getId()).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Choose a Chief Editor assigned to another project");
+        }
+        if (assignments.findByProjectIdAndResponsibleTrue(projectId).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Project has no responsible Chief Editor");
+        }
+
+        EditorWorkload workload = toWorkload(editor);
+        if (workload.capacityStatus() != CapacityStatus.AVAILABLE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chief Editor has no confirmed spare capacity");
+        }
+
+        try {
+            ProjectChiefEditor assignment = assignmentService.assign(project, editor, false);
+            assignments.flush();
+            if (assignment.isResponsible()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Chief Editor is already responsible for this project");
+            }
+            return new AssignedEditor(workload, false);
+        } catch (DataIntegrityViolationException conflict) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chief Editor assignment conflicts with an existing assignment", conflict);
+        }
+    }
+
+    private Project requireOwnedProject(Long managerId, Long projectId) {
+        requireManager(managerId);
+        return projects.findById(projectId)
+                .filter(value -> value.getProjectManager().getId().equals(managerId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
     }
 
     private void requireManager(Long managerId) {

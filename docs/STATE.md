@@ -4,7 +4,8 @@ Last updated: 2026-11-30
 
 ## Sprint 6 — US-29 read-only foundation (feature/arlan-us29-us30)
 
-- Current spreadsheet US-29 corresponds to US-31 in the older team handoff. Added manager-scoped read-only editor workload and project additional-editor candidate endpoints. Existing workload calculations are reused; unknown capacity is not treated as available. Candidates are active editors assigned to another project, excluding current project members. No assignment mutation, review transfer, schema change, or UI integration yet.
+- Current spreadsheet US-29 corresponds to US-31 in the older team handoff. Added manager-scoped read-only editor workload and project additional-editor candidate endpoints. Existing workload calculations are reused; unknown capacity is not treated as available. Candidates are active editors assigned to another project, excluding current project members. Assignment mutation is now implemented; no review transfer, schema change, or UI integration yet.
+- Added POST /api/v1/project-manager/projects/{projectId}/additional-editors with validated editorId, existing assignment service (assisting only), project ownership and role checks, known spare capacity, project-row locking and the existing unique constraint. An editor must already belong to another project; duplicate, unavailable, or missing responsible-editor cases return a conflict. The original responsible assignments remain unchanged. Added service and HTTP regression cases; new tests remain unexecuted.
 - Baseline reported from Codespaces before this change: backend 76 passed / 6 PostgreSQL tests skipped; frontend 73 passed, lint and build successful. New integration tests are added but not yet executed. Run the targeted test and regression suite before merging.
 
 ## Current Summary
