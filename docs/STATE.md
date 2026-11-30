@@ -2,10 +2,11 @@
 
 Last updated: 2026-11-30
 
-## Sprint 6 — US-29 read-only foundation (feature/arlan-us29-us30)
+## Sprint 6 — US-29 backend (feature/arlan-us29-us30)
 
-- Current spreadsheet US-29 corresponds to US-31 in the older team handoff. Added manager-scoped read-only editor workload and project additional-editor candidate endpoints. Existing workload calculations are reused; unknown capacity is not treated as available. Candidates are active editors assigned to another project, excluding current project members. Assignment mutation is now implemented; no review transfer, schema change, or UI integration yet.
+- Current spreadsheet US-29 corresponds to US-31 in the older team handoff. Added manager-scoped read-only editor workload and project additional-editor candidate endpoints. Existing workload calculations are reused; unknown capacity is not treated as available. Candidates are active editors assigned to another project, excluding current project members. Assignment and open-review transfer mutations are now implemented; UI integration is pending.
 - Added POST /api/v1/project-manager/projects/{projectId}/additional-editors with validated editorId, existing assignment service (assisting only), project ownership and role checks, known spare capacity, project-row locking and the existing unique constraint. An editor must already belong to another project; duplicate, unavailable, or missing responsible-editor cases return a conflict. The original responsible assignments remain unchanged. Added service and HTTP regression cases; new tests remain unexecuted.
+- Added project-scoped open review listing and POST /api/v1/project-manager/projects/{projectId}/reviews/{reviewId}/reassign-editor. Transfer requires a currently assigned active assisting Chief Editor and the expected current editor ID, locks Activity then Review and preserves the existing review, annotations, document and estimated hours. Transfer and immutable audit insert share one transaction; closed/stale requests are rejected. V13 is reserved for case C by the updated Nov 26 handoff; coordinate with the integration team before applying it to a persistent database. Transfer does not reserve or guarantee weekly capacity; it moves the selected existing estimate, or retains unknown if absent. Existing access checks follow the new review owner. Added five tests, not yet run.
 - Baseline reported from Codespaces before this change: backend 76 passed / 6 PostgreSQL tests skipped; frontend 73 passed, lint and build successful. New integration tests are added but not yet executed. Run the targeted test and regression suite before merging.
 
 ## Current Summary

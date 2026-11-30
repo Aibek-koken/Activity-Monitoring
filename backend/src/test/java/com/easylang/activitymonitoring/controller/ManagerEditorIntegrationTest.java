@@ -12,6 +12,16 @@ import com.easylang.activitymonitoring.dto.ManagerEditorDtos.CapacityStatus;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.AssignAdditionalEditorRequest;
 import com.easylang.activitymonitoring.security.AuthenticatedUser;
 import com.easylang.activitymonitoring.model.ChiefEditorAvailability;
+import com.easylang.activitymonitoring.model.Activity;
+import com.easylang.activitymonitoring.model.ActivityStatus;
+import com.easylang.activitymonitoring.model.Review;
+import com.easylang.activitymonitoring.model.ReviewResult;
+import com.easylang.activitymonitoring.dto.ManagerEditorDtos.ReassignEditorRequest;
+import com.easylang.activitymonitoring.dto.ReviewDtos.ReviewDecisionRequest;
+import com.easylang.activitymonitoring.repository.ActivityRepository;
+import com.easylang.activitymonitoring.repository.ReviewRepository;
+import com.easylang.activitymonitoring.repository.ReviewTransferRepository;
+import com.easylang.activitymonitoring.service.ChiefEditorReviewService;
 import com.easylang.activitymonitoring.model.Project;
 import com.easylang.activitymonitoring.model.Role;
 import com.easylang.activitymonitoring.model.User;
@@ -47,6 +57,10 @@ class ManagerEditorIntegrationTest {
     @Autowired private ChiefEditorAvailabilityRepository availability;
     @Autowired private ProjectChiefEditorRepository editorAssignments;
     @Autowired private MockMvc mvc;
+    @Autowired private ActivityRepository activities;
+    @Autowired private ReviewRepository reviews;
+    @Autowired private ReviewTransferRepository transfers;
+    @Autowired private ChiefEditorReviewService reviewService;
 
     @Test
     void returnsAssignedEditorsAndOtherProjectCandidatesWithKnownCapacity() {
@@ -208,6 +222,111 @@ class ManagerEditorIntegrationTest {
                 .andExpect(jsonPath("$.editor.editorId").value(candidate.getId()));
         assertTrue(editorAssignments.existsByProjectIdAndChiefEditorId(target.getId(), candidate.getId()));
     }
+
+    @Test
+    void transfersOpenReviewAndPreservesAuditAndEditorRights() throws Exception {
+        var fixture = transferFixture("success");
+        fixture.review().schedule(new BigDecimal("2.00"));
+        reviews.flush();
+        Long id = fixture.review().getId();
+        Long projectId = fixture.project().getId();
+        String path = "/api/v1/project-manager/projects/" + projectId + "/reviews/" + id + "/reassign-editor";
+        String body = "{\"editorId\":" + fixture.assistant().getId()
+                + ",\"expectedCurrentEditorId\":" + fixture.owner().getId() + "}";
+        mvc.perform(get("/api/v1/project-manager/projects/{id}/reviews/open", projectId)
+                        .with(user(new AuthenticatedUser(fixture.manager()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviews[0].reviewId").value(id));
+        mvc.perform(post(path).with(user(new AuthenticatedUser(fixture.manager())))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(path).with(user(new AuthenticatedUser(fixture.manager()))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.editorId").value(fixture.assistant().getId()));
+        var audit = transfers.findByReviewIdOrderByIdAsc(id);
+        assertEquals(1, audit.size());
+        assertEquals(fixture.manager().getId(), audit.get(0).getManagerId());
+        assertEquals(fixture.owner().getId(), audit.get(0).getPreviousEditorId());
+        assertEquals(fixture.assistant().getId(), audit.get(0).getNewEditorId());
+        assertNotNull(audit.get(0).getTransferredAt());
+        assertEquals(0, new BigDecimal("2.00").compareTo(reviews.findById(id).orElseThrow()
+                .getExpectedCheckingHours()));
+        assertEquals(fixture.owner().getId(), editorAssignments
+                .findByProjectIdAndResponsibleTrue(projectId).orElseThrow().getChiefEditor().getId());
+        mvc.perform(get("/api/v1/chief-editor/reviews/{id}", id)
+                        .with(user(new AuthenticatedUser(fixture.owner()))))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/chief-editor/reviews/{id}", id)
+                        .with(user(new AuthenticatedUser(fixture.assistant()))))
+                .andExpect(status().isOk());
+        reviewService.decide(fixture.assistant().getId(), id,
+                new ReviewDecisionRequest(ReviewResult.APPROVED, null, null));
+        assertEquals(ReviewResult.APPROVED, reviews.findById(id).orElseThrow().getResult());
+        assertEquals(ActivityStatus.COMPLETED, fixture.review().getActivity().getStatus());
+    }
+
+    @Test
+    void rejectsClosedReviewTransfer() {
+        var f = transferFixture("closed");
+        f.review().close(ReviewResult.APPROVED, null, null, Instant.now(), LocalDate.now());
+        reviews.flush();
+        var error = assertThrows(ResponseStatusException.class, () -> service.reassignEditor(
+                f.manager().getId(), f.project().getId(), f.review().getId(),
+                new ReassignEditorRequest(f.assistant().getId(), f.owner().getId())));
+        assertEquals(409, error.getStatusCode().value());
+        assertTrue(transfers.findByReviewIdOrderByIdAsc(f.review().getId()).isEmpty());
+    }
+
+    @Test
+    void rejectsReviewFromAnotherProject() {
+        var f = transferFixture("other");
+        Project other = project("US29 transfer other project", f.manager());
+        var error = assertThrows(ResponseStatusException.class, () -> service.reassignEditor(
+                f.manager().getId(), other.getId(), f.review().getId(),
+                new ReassignEditorRequest(f.assistant().getId(), f.owner().getId())));
+        assertEquals(404, error.getStatusCode().value());
+    }
+
+    @Test
+    void rejectsEditorNotAssignedAsAssistant() {
+        var f = transferFixture("unassigned");
+        User outsider = editor("us29-transfer-outsider@easylang.local");
+        var error = assertThrows(ResponseStatusException.class, () -> service.reassignEditor(
+                f.manager().getId(), f.project().getId(), f.review().getId(),
+                new ReassignEditorRequest(outsider.getId(), f.owner().getId())));
+        assertEquals(409, error.getStatusCode().value());
+    }
+
+    @Test
+    void rejectsStaleTransferRequestAndKeepsAuditUnchanged() {
+        var f = transferFixture("stale");
+        User second = editor("us29-transfer-second@easylang.local");
+        assignments.assign(f.project(), second, false);
+        service.reassignEditor(f.manager().getId(), f.project().getId(), f.review().getId(),
+                new ReassignEditorRequest(f.assistant().getId(), f.owner().getId()));
+        var error = assertThrows(ResponseStatusException.class, () -> service.reassignEditor(
+                f.manager().getId(), f.project().getId(), f.review().getId(),
+                new ReassignEditorRequest(second.getId(), f.owner().getId())));
+        assertEquals(409, error.getStatusCode().value());
+        assertEquals(1, transfers.findByReviewIdOrderByIdAsc(f.review().getId()).size());
+        assertEquals(f.assistant().getId(), f.review().getChiefEditor().getId());
+    }
+
+    private TransferFixture transferFixture(String suffix) {
+        User manager = user("manager@easylang.local");
+        Project project = project("US29 transfer " + suffix, manager);
+        User owner = editor("us29-transfer-owner-" + suffix + "@easylang.local");
+        User assistant = editor("us29-transfer-assistant-" + suffix + "@easylang.local");
+        assignments.assign(project, owner, true);
+        assignments.assign(project, assistant, false);
+        Activity activity = activities.save(new Activity("US29-" + suffix, "Transfer activity",
+                project, ActivityStatus.UNDER_CHECKING, LocalDate.now()));
+        Review review = reviews.saveAndFlush(new Review(activity, owner, 1, Instant.now()));
+        return new TransferFixture(manager, project, owner, assistant, review);
+    }
+
+    private record TransferFixture(User manager, Project project, User owner, User assistant, Review review) {}
 
     private User user(String email) {
         return users.findByEmailIgnoreCase(email).orElseThrow();

@@ -1,6 +1,9 @@
 package com.easylang.activitymonitoring.controller;
 
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.AssignAdditionalEditorRequest;
+import com.easylang.activitymonitoring.dto.ManagerEditorDtos.OpenReviewsResponse;
+import com.easylang.activitymonitoring.dto.ManagerEditorDtos.ReassignEditorRequest;
+import com.easylang.activitymonitoring.dto.ManagerEditorDtos.ReviewTransferResponse;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.AssignedEditor;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.EditorWorkloadResponse;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.ProjectEditorsResponse;
@@ -44,4 +47,17 @@ public class ManagerEditorController {
                                                   @Valid @RequestBody AssignAdditionalEditorRequest request) {
         return service.assignAdditionalEditor(principal.user().getId(), projectId, request);
     }
+    @GetMapping("/projects/{projectId}/reviews/open")
+    public OpenReviewsResponse openReviews(@AuthenticationPrincipal AuthenticatedUser principal,
+                                          @PathVariable Long projectId) {
+        return service.openReviews(principal.user().getId(), projectId);
+    }
+
+    @PostMapping("/projects/{projectId}/reviews/{reviewId}/reassign-editor")
+    public ReviewTransferResponse reassignEditor(@AuthenticationPrincipal AuthenticatedUser principal,
+                                                  @PathVariable Long projectId, @PathVariable Long reviewId,
+                                                  @Valid @RequestBody ReassignEditorRequest request) {
+        return service.reassignEditor(principal.user().getId(), projectId, reviewId, request);
+    }
 }
+

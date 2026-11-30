@@ -3,6 +3,14 @@ package com.easylang.activitymonitoring.service;
 import com.easylang.activitymonitoring.dto.ChiefEditorDtos.WorkloadResponse;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.*;
 import com.easylang.activitymonitoring.model.Project;
+import com.easylang.activitymonitoring.model.ActivityStatus;
+import com.easylang.activitymonitoring.model.Review;
+import com.easylang.activitymonitoring.model.ReviewKind;
+import com.easylang.activitymonitoring.model.ReviewTransfer;
+import com.easylang.activitymonitoring.repository.ActivityRepository;
+import com.easylang.activitymonitoring.repository.ReviewRepository;
+import com.easylang.activitymonitoring.repository.ReviewTransferRepository;
+import java.time.Clock;
 import com.easylang.activitymonitoring.model.ProjectChiefEditor;
 import com.easylang.activitymonitoring.model.Role;
 import com.easylang.activitymonitoring.model.User;
@@ -32,16 +40,26 @@ public class ManagerEditorService {
     private final ChiefEditorDashboardService dashboard;
     private final ChiefEditorAssignmentService assignmentService;
     private final EntityManager entityManager;
+    private final ActivityRepository activities;
+    private final ReviewRepository reviews;
+    private final ReviewTransferRepository transfers;
+    private final Clock businessClock;
 
     public ManagerEditorService(ProjectRepository projects, ProjectChiefEditorRepository assignments,
                                 UserRepository users, ChiefEditorDashboardService dashboard,
-                                ChiefEditorAssignmentService assignmentService, EntityManager entityManager) {
+                                ChiefEditorAssignmentService assignmentService, EntityManager entityManager,
+                                ActivityRepository activities, ReviewRepository reviews,
+                                ReviewTransferRepository transfers, Clock businessClock) {
         this.projects = projects;
         this.assignments = assignments;
         this.users = users;
         this.dashboard = dashboard;
         this.assignmentService = assignmentService;
         this.entityManager = entityManager;
+        this.activities = activities;
+        this.reviews = reviews;
+        this.transfers = transfers;
+        this.businessClock = businessClock;
     }
 
     public EditorWorkloadResponse workload(Long managerId) {
@@ -114,6 +132,79 @@ public class ManagerEditorService {
         } catch (DataIntegrityViolationException conflict) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Chief Editor assignment conflicts with an existing assignment", conflict);
         }
+    }
+
+    public OpenReviewsResponse openReviews(Long managerId, Long projectId) {
+        requireOwnedProject(managerId, projectId);
+        List<Review> open = entityManager.createQuery("""
+                select review from Review review
+                join fetch review.activity activity
+                join fetch review.chiefEditor
+                where activity.project.id = :projectId and review.result is null
+                order by review.submittedAt desc, review.id desc
+                """, Review.class).setParameter("projectId", projectId).getResultList();
+        return new OpenReviewsResponse(open.stream().filter(this::reviewable)
+                .map(review -> new OpenReview(review.getId(), review.getActivity().getId(),
+                        review.getActivity().getActivityNumber(), review.getActivity().getActivityName(),
+                        review.getCycleNumber(), review.getKind(), review.getChiefEditor().getId(),
+                        review.getChiefEditor().getFullName(), review.getExpectedCheckingHours(),
+                        review.getSubmittedAt())).toList());
+    }
+
+    @Transactional
+    public ReviewTransferResponse reassignEditor(Long managerId, Long projectId, Long reviewId,
+                                                  ReassignEditorRequest request) {
+        requireOwnedProject(managerId, projectId);
+        if (request == null || request.editorId() == null || request.editorId() <= 0
+                || request.expectedCurrentEditorId() == null || request.expectedCurrentEditorId() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Both editor IDs are required");
+        }
+        // Fetch only the activity ID, not a potentially stale managed Review before locking.
+        Long activityId = entityManager.createQuery("""
+                select review.activity.id from Review review
+                where review.id = :reviewId and review.activity.project.id = :projectId
+                """, Long.class).setParameter("reviewId", reviewId).setParameter("projectId", projectId)
+                .getResultStream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+        var activity = activities.findByIdForUpdate(activityId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+        if (!activity.getProject().getId().equals(projectId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found");
+        }
+        // Same Activity -> Review order as the existing decision and annotation services.
+        Review review = reviews.findByIdAndActivityIdForUpdate(reviewId, activityId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+        if (!reviewable(review)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Review is no longer open for checking");
+        }
+        Long previousEditorId = review.getChiefEditor().getId();
+        if (!previousEditorId.equals(request.expectedCurrentEditorId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Review assignment changed; refresh the queue");
+        }
+        if (previousEditorId.equals(request.editorId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Choose a different editor");
+        }
+        var assignment = assignments.findByProjectIdAndChiefEditorId(projectId, request.editorId())
+                .filter(value -> !value.isResponsible())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Select an additional Chief Editor assigned to this project"));
+        User replacement = assignment.getChiefEditor();
+        if (!replacement.isActive() || replacement.getRole() != Role.CHIEF_EDITOR) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chief Editor is unavailable");
+        }
+        var transferredAt = businessClock.instant();
+        review.reassignChiefEditor(replacement);
+        reviews.saveAndFlush(review);
+        transfers.saveAndFlush(new ReviewTransfer(reviewId, managerId, previousEditorId,
+                replacement.getId(), transferredAt));
+        return new ReviewTransferResponse(reviewId, previousEditorId, replacement.getId(), managerId, transferredAt);
+    }
+
+    private boolean reviewable(Review review) {
+        if (!review.isOpen()) return false;
+        ActivityStatus status = review.getActivity().getStatus();
+        return review.getKind() == ReviewKind.FINAL ? status == ActivityStatus.UNDER_CHECKING
+                : status == ActivityStatus.ASSIGNED || status == ActivityStatus.IN_PROGRESS;
     }
 
     private Project requireOwnedProject(Long managerId, Long projectId) {

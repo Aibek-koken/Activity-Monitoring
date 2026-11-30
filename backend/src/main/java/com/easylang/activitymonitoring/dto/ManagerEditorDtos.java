@@ -4,6 +4,9 @@ import com.easylang.activitymonitoring.dto.ChiefEditorDtos.WorkloadResponse;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
+import java.math.BigDecimal;
+import java.time.Instant;
+import com.easylang.activitymonitoring.model.ReviewKind;
 
 public final class ManagerEditorDtos {
     private ManagerEditorDtos() {}
@@ -25,4 +28,18 @@ public final class ManagerEditorDtos {
     public record AssignAdditionalEditorRequest(
             @NotNull(message = "Chief Editor is required")
             @Positive(message = "Chief Editor ID must be positive") Long editorId) {}
+    public record OpenReview(Long reviewId, Long activityId, String activityNumber,
+                             String activityName, int cycleNumber, ReviewKind kind,
+                             Long editorId, String editorName, BigDecimal expectedCheckingHours,
+                             Instant submittedAt) {}
+
+    public record OpenReviewsResponse(List<OpenReview> reviews) {}
+
+    public record ReassignEditorRequest(
+            @NotNull @Positive Long editorId,
+            @NotNull @Positive Long expectedCurrentEditorId) {}
+
+    public record ReviewTransferResponse(Long reviewId, Long previousEditorId, Long editorId,
+                                         Long managerId, Instant transferredAt) {}
 }
+
