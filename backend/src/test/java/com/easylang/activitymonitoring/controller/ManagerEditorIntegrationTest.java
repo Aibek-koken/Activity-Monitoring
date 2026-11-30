@@ -3,7 +3,6 @@ package com.easylang.activitymonitoring.controller;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -11,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.CapacityStatus;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.AssignAdditionalEditorRequest;
 import com.easylang.activitymonitoring.security.AuthenticatedUser;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
 import com.easylang.activitymonitoring.model.ChiefEditorAvailability;
 import com.easylang.activitymonitoring.model.Activity;
 import com.easylang.activitymonitoring.model.ActivityStatus;
@@ -42,6 +43,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -57,6 +59,7 @@ class ManagerEditorIntegrationTest {
     @Autowired private ChiefEditorAvailabilityRepository availability;
     @Autowired private ProjectChiefEditorRepository editorAssignments;
     @Autowired private MockMvc mvc;
+    @Autowired private ObjectMapper objectMapper;
     @Autowired private ActivityRepository activities;
     @Autowired private ReviewRepository reviews;
     @Autowired private ReviewTransferRepository transfers;
@@ -198,7 +201,7 @@ class ManagerEditorIntegrationTest {
         mvc.perform(post(path).with(user(new AuthenticatedUser(manager)))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"editorId\":1}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post(path).with(user(new AuthenticatedUser(manager))).with(csrf())
+        mvc.perform(csrfPost(path).with(user(new AuthenticatedUser(manager)))
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
     }
@@ -213,8 +216,8 @@ class ManagerEditorIntegrationTest {
         assignments.assign(target, responsible, true);
         assignments.assign(other, candidate, true);
         availability.save(new ChiefEditorAvailability(candidate.getId(), new BigDecimal("8.00"), Instant.now()));
-        mvc.perform(post("/api/v1/project-manager/projects/{projectId}/additional-editors", target.getId())
-                        .with(user(new AuthenticatedUser(manager))).with(csrf())
+        mvc.perform(csrfPost("/api/v1/project-manager/projects/{projectId}/additional-editors", target.getId())
+                        .with(user(new AuthenticatedUser(manager)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"editorId\":" + candidate.getId() + "}"))
                 .andExpect(status().isCreated())
@@ -240,7 +243,7 @@ class ManagerEditorIntegrationTest {
         mvc.perform(post(path).with(user(new AuthenticatedUser(fixture.manager())))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
-        mvc.perform(post(path).with(user(new AuthenticatedUser(fixture.manager()))).with(csrf())
+        mvc.perform(csrfPost(path).with(user(new AuthenticatedUser(fixture.manager())))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.editorId").value(fixture.assistant().getId()));
@@ -327,6 +330,20 @@ class ManagerEditorIntegrationTest {
     }
 
     private record TransferFixture(User manager, Project project, User owner, User assistant, Review review) {}
+
+    // Exercise the application's real cookie-based CSRF flow rather than replacing
+    // the shared Spring Security filter's token repository with the test helper.
+    private MockHttpServletRequestBuilder csrfPost(String path, Object... uriVariables) throws Exception {
+        var result = mvc.perform(get("/api/v1/auth/csrf"))
+                .andExpect(status().isOk())
+                .andReturn();
+        var json = objectMapper.readTree(result.getResponse().getContentAsString());
+        Cookie cookie = result.getResponse().getCookie("EASYLANG_XSRF_TOKEN");
+        assertNotNull(cookie, "The application must issue a CSRF cookie");
+        return post(path, uriVariables)
+                .cookie(cookie)
+                .header(json.get("headerName").asText(), json.get("token").asText());
+    }
 
     private User findUser(String email) {
         return users.findByEmailIgnoreCase(email).orElseThrow();
