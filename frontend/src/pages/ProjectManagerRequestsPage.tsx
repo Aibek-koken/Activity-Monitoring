@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ClipboardCheck, LayoutDashboard } from 'lucide-react'
+import { ClipboardCheck, LayoutDashboard, UsersRound } from 'lucide-react'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { editRequestApi, ApiError } from '../lib/api'
 import { formatDate } from '../lib/activity-format'
@@ -31,6 +31,7 @@ export function ProjectManagerRequestsPage() {
 
   return <WorkspaceLayout role="PROJECT_MANAGER" title="Edit requests" navItems={[
     { to: '/project-manager', label: 'Staffing', icon: <LayoutDashboard size={18} />, end: true },
+    { to: '/project-manager/chief-editors', label: 'Chief Editors', icon: <UsersRound size={18} aria-hidden="true" /> },
     { to: '/project-manager/requests', label: 'Edit requests', icon: <ClipboardCheck size={18} /> },
   ]}>
     <div className="workspace-content manager-requests" id="edit-requests">

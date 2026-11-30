@@ -3218,3 +3218,45 @@ p { margin-top: 0; }
 .manager-request__actions > div { display: flex; gap: 8px; flex-wrap: wrap; }
 .review-delete-preference { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 720px) { .manager-request { flex-direction: column; } .manager-request__actions { min-width: 0; } }
+
+/* Project Manager: US-29 editorial staffing */
+.editor-workspace { display: grid; gap: 20px; align-content: start; }
+.editor-hero { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; }
+.editor-hero label, .editor-action label { display: grid; gap: 6px; color: var(--muted); font-size: .82rem; font-weight: 600; }
+.editor-hero label { min-width: min(280px, 100%); }
+.editor-workspace select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--foreground); font: inherit; }
+.editor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: .85rem; }
+.editor-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.editor-summary > div { display: grid; gap: 8px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.editor-summary span { font-size: .85rem; color: var(--muted); }
+.editor-summary strong { font-size: 1.75rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin-top: 18px; }
+.editor-card { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); min-width: 0; }
+.editor-card__top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.editor-card__top > div { flex: 1; min-width: 100px; overflow-wrap: anywhere; display: grid; gap: 4px; }
+.editor-card__top small, .editor-note, .editor-review small { color: var(--muted); line-height: 1.5; }
+.editor-capacity { border-radius: 999px; font-size: .75rem; font-weight: 650; padding: 5px 9px; background: var(--surface-subtle); color: var(--muted); white-space: nowrap; }
+.editor-capacity--available { color: var(--brand); background: var(--brand-soft); }
+.editor-capacity--overloaded { color: var(--danger); background: var(--danger-soft); }
+.editor-capacity--unknown { color: var(--capacity-warn); background: var(--capacity-warn-soft); }
+.editor-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.editor-metrics dt { color: var(--muted); font-size: .75rem; }
+.editor-metrics dd { margin: 4px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.editor-meter { height: 6px; border-radius: 999px; background: var(--surface-subtle); overflow: hidden; }
+.editor-meter > span { display: block; height: 100%; background: var(--brand); border-radius: inherit; }
+.editor-meter > .editor-meter--overloaded { background: var(--danger); }
+.editor-action { display: flex; align-items: end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.editor-action label { flex: 1; min-width: min(200px, 100%); }
+.editor-review-list { margin-top: 16px; display: grid; }
+.editor-review { border-top: 1px solid var(--border); padding: 16px 0; display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+.editor-review > div:first-child { display: grid; gap: 5px; flex: 1; min-width: min(220px, 100%); overflow-wrap: anywhere; }
+.editor-action--review { margin: 0; flex: 1; max-width: 420px; }
+.editor-confirm::backdrop { background: hsl(215 35% 16% / .42); }
+.editor-confirm[open] { width: min(calc(100% - 40px), 460px); margin: auto; color: var(--foreground); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 24px; box-shadow: var(--shadow-card); display: grid; gap: 14px; }
+.editor-confirm h2, .editor-confirm p { margin: 0; }
+.editor-confirm__actions { display: flex; justify-content: end; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .editor-summary { grid-template-columns: 1fr; }
+  .editor-hero label, .editor-action--review { width: 100%; max-width: none; }
+  .editor-action > .button { width: 100%; }
+}

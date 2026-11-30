@@ -105,6 +105,7 @@ export function ProjectManagerDashboardPage() {
       title="Translator staffing"
       navItems={[
         { end: true, icon: <LayoutDashboard size={18} aria-hidden="true" />, label: 'Staffing', to: '/project-manager' },
+        { icon: <UsersRound size={18} aria-hidden="true" />, label: 'Chief Editors', to: '/project-manager/chief-editors' },
         { icon: <ClipboardCheck size={18} aria-hidden="true" />, label: 'Edit requests', to: '/project-manager/requests' },
       ]}
     >

@@ -345,6 +345,25 @@ class ManagerEditorIntegrationTest {
                 .header(json.get("headerName").asText(), json.get("token").asText());
     }
 
+    @Test
+    void listsOnlyOwnedProjectsIncludingProjectsWithoutActivities() throws Exception {
+        User manager = findUser("manager@easylang.local");
+        Project owned = project("US29 project without activities", manager);
+        User otherManager = users.save(new User("us29-picker-manager@easylang.local", "PM",
+                "Other Manager", "unused-test-hash", Role.PROJECT_MANAGER));
+        Project foreign = project("US29 foreign picker project", otherManager);
+        var result = service.ownedProjects(manager.getId()).projects();
+        assertTrue(result.stream().anyMatch(value -> value.projectId().equals(owned.getId())));
+        assertTrue(result.stream().noneMatch(value -> value.projectId().equals(foreign.getId())));
+        mvc.perform(get("/api/v1/project-manager/chief-editors/projects")
+                        .with(user(new AuthenticatedUser(manager))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projects").isArray());
+        mvc.perform(get("/api/v1/project-manager/chief-editors/projects")
+                        .with(user(new AuthenticatedUser(findUser("translator@easylang.local")))))
+                .andExpect(status().isForbidden());
+    }
+
     private User findUser(String email) {
         return users.findByEmailIgnoreCase(email).orElseThrow();
     }

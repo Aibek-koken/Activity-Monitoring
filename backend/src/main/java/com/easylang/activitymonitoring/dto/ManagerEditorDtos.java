@@ -11,6 +11,10 @@ import com.easylang.activitymonitoring.model.ReviewKind;
 public final class ManagerEditorDtos {
     private ManagerEditorDtos() {}
 
+    public record ManagerProject(Long projectId, String projectName) {}
+
+    public record ManagerProjectsResponse(List<ManagerProject> projects) {}
+
     public enum CapacityStatus { AVAILABLE, FULL, OVERLOADED, UNKNOWN }
 
     public record EditorWorkload(Long editorId, String fullName, String initials,

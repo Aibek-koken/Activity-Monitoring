@@ -1,3 +1,4 @@
+import type { ManagerProject, ManagerProjectEditors, ManagerAssignedEditor, ManagerOpenReview, ManagerReviewTransfer } from '../types/manager-editor'
 import type { Role, User, WorkspaceData } from '../types/auth'
 import type {
   ActivityDetail,
@@ -410,6 +411,31 @@ export const projectManagerApi = {
       method: 'PUT',
       headers: { [csrfToken.headerName]: csrfToken.token },
       body: JSON.stringify({ translatorId }),
+    })
+  },
+}
+
+export const managerEditorApi = {
+  projects(): Promise<{ projects: ManagerProject[] }> {
+    return request('/v1/project-manager/chief-editors/projects')
+  },
+  projectEditors(projectId: number): Promise<ManagerProjectEditors> {
+    return request('/v1/project-manager/projects/' + projectId + '/additional-editors')
+  },
+  openReviews(projectId: number): Promise<{ reviews: ManagerOpenReview[] }> {
+    return request('/v1/project-manager/projects/' + projectId + '/reviews/open')
+  },
+  async assign(projectId: number, editorId: number): Promise<ManagerAssignedEditor> {
+    const token = await csrf()
+    return request('/v1/project-manager/projects/' + projectId + '/additional-editors', {
+      method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify({ editorId }),
+    })
+  },
+  async transfer(projectId: number, reviewId: number, editorId: number, expectedCurrentEditorId: number): Promise<ManagerReviewTransfer> {
+    const token = await csrf()
+    return request('/v1/project-manager/projects/' + projectId + '/reviews/' + reviewId + '/reassign-editor', {
+      method: 'POST', headers: { [token.headerName]: token.token },
+      body: JSON.stringify({ editorId, expectedCurrentEditorId }),
     })
   },
 }

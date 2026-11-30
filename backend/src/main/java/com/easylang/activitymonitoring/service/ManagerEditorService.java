@@ -62,6 +62,17 @@ public class ManagerEditorService {
         this.businessClock = businessClock;
     }
 
+    public ManagerProjectsResponse ownedProjects(Long managerId) {
+        requireManager(managerId);
+        var owned = entityManager.createQuery("""
+                select project from Project project
+                where project.projectManager.id = :managerId
+                order by project.projectName asc, project.id asc
+                """, Project.class).setParameter("managerId", managerId).getResultList();
+        return new ManagerProjectsResponse(owned.stream()
+                .map(project -> new ManagerProject(project.getId(), project.getProjectName())).toList());
+    }
+
     public EditorWorkloadResponse workload(Long managerId) {
         requireManager(managerId);
         return new EditorWorkloadResponse(activeEditors().stream().map(this::toWorkload).toList());

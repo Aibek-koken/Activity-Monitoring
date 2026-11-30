@@ -5,6 +5,7 @@ import com.easylang.activitymonitoring.dto.ManagerEditorDtos.OpenReviewsResponse
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.ReassignEditorRequest;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.ReviewTransferResponse;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.AssignedEditor;
+import com.easylang.activitymonitoring.dto.ManagerEditorDtos.ManagerProjectsResponse;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.EditorWorkloadResponse;
 import com.easylang.activitymonitoring.dto.ManagerEditorDtos.ProjectEditorsResponse;
 import com.easylang.activitymonitoring.security.AuthenticatedUser;
@@ -27,6 +28,11 @@ public class ManagerEditorController {
 
     public ManagerEditorController(ManagerEditorService service) {
         this.service = service;
+    }
+
+    @GetMapping("/chief-editors/projects")
+    public ManagerProjectsResponse projects(@AuthenticationPrincipal AuthenticatedUser principal) {
+        return service.ownedProjects(principal.user().getId());
     }
 
     @GetMapping("/chief-editors/workload")
