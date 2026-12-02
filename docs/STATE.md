@@ -1,6 +1,6 @@
 # State
 
-Last updated: 2026-11-30
+Last updated: 2026-12-02
 
 ## Sprint 6 — US-29 backend (feature/arlan-us29-us30)
 
@@ -20,6 +20,11 @@ Last updated: 2026-11-30
 - US-29 commit 6955c16: Codespaces regression reported 92 backend tests passed (6 PostgreSQL tests skipped), 78 frontend tests passed, lint/build successful. Browser screenshots confirm assignment of Elias as additional editor on Demo · Public Health Portal while Sofia remains responsible; user confirmed the review transfer works. PostgreSQL regression and separate editor-side access verification remain pending final QA.
 
 - Added US-30 Activity Progress workspace at /project-manager/progress and navigation across manager pages. Read-only filters by project, activity status and number/name search; activity picker, reported hours/volume, separate rework and latest estimate cards, reporting counts/dates, explicit unknown versus zero and partial-hour notices. The UI accepts omitted/null numeric fields and decimal strings; no invented percentage. Includes nine frontend tests, retry/refresh/empty states and responsive scoped styles. Backend and frontend regression still need execution; no new dependencies, database changes or other-story logic.
+
+## Sprint 6 — regression QA (2026-12-02)
+
+- Codespaces on a82e787: frontend 87/87 tests (12 files), ESLint and production build passed. User confirmed manual Activity Progress inspection. Backend full run with POSTGRES_INTEGRATION_TESTS=true against a separate PostgreSQL 17.12 QA database: 106 tests, 105 passed, one failure, zero errors and zero skips; all eight US-30 and sixteen US-29 integration tests passed. Flyway validated and applied all 12 migrations through V13. The six PostgreSQL-specific cases are existing regression tests; the new manager integration tests use the H2 test profile.
+- Remaining failure: TranslatorActivityPostgresIntegrationTest.translatorWriteQueriesRunAgainstPostgres expected HTTP 200 for updating a work record without an edit request; the server correctly returned HTTP 403 (An approved edit request is required). The identical outdated test exists on the original main baseline. Updated only that test to exercise the real translator request, manager approval, successful edit, rejected reuse, and unchanged record after denied reuse. Preserved original create, duplicate and progress assertions; used real CSRF cookies and headers. No production code, dependencies, or migration changes. Full rerun pending; do not claim all tests pass until verified.
 
 ## Current Summary
 
