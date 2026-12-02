@@ -2,6 +2,16 @@
 
 Last updated: 2026-12-02
 
+## Sprint 6 — final branch delivery (2026-12-02)
+
+**Current status:** US-29 and US-30 are implemented and branch regression has passed. The final tested backend commit is 55624e4; frontend code was tested at a82e787 and did not change afterward. The branch has not been merged into main.
+
+- Final Codespaces backend run: 106 tests, 106 passed, 0 failures, 0 errors, 0 skipped; PostgreSQL-specific regression enabled. Frontend: 87/87 tests, 12 test files, lint and production build passed. Total: 193 passed. New manager tests run on H2; six existing PostgreSQL-specific tests ran against PostgreSQL. The corrected record-edit regression passed without altering production authorization.
+- Manual assignment was evidenced by browser screenshots; review transfer and Activity Progress were user-confirmed. Receiving-editor access is covered by automated integration tests; separate receiving-editor browser evidence is pending.
+- [Technical handoff](US29_US30_HANDOFF.md) and [QA report](US29_US30_TEST_REPORT.md) contain the current API, design decisions, migration requirements, reproduction steps, evidence and limitations. Team integration review, migration coordination, combined-branch regression and production acceptance remain pending.
+
+The sections immediately below are chronological development notes; earlier pending statuses are superseded by this final branch status.
+
 ## Sprint 6 — US-29 backend (feature/arlan-us29-us30)
 
 - Current spreadsheet US-29 corresponds to US-31 in the older team handoff. Added manager-scoped read-only editor workload and project additional-editor candidate endpoints. Existing workload calculations are reused; unknown capacity is not treated as available. Candidates are active editors assigned to another project, excluding current project members. Assignment and open-review transfer mutations are now implemented; UI integration is pending.
