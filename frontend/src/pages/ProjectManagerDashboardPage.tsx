@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertCircle, ClipboardCheck, LayoutDashboard, RefreshCw, UsersRound } from 'lucide-react'
+import { AlertCircle, ClipboardCheck, LayoutDashboard, RefreshCw, UsersRound, BarChart3 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { ApiError, projectManagerApi, type ManagerAssignment, type ManagerTranslator } from '../lib/api'
@@ -105,6 +105,8 @@ export function ProjectManagerDashboardPage() {
       title="Translator staffing"
       navItems={[
         { end: true, icon: <LayoutDashboard size={18} aria-hidden="true" />, label: 'Staffing', to: '/project-manager' },
+        { icon: <UsersRound size={18} aria-hidden="true" />, label: 'Chief Editors', to: '/project-manager/chief-editors' },
+        { icon: <BarChart3 size={18} aria-hidden="true" />, label: 'Activity Progress', to: '/project-manager/progress' },
         { icon: <ClipboardCheck size={18} aria-hidden="true" />, label: 'Edit requests', to: '/project-manager/requests' },
       ]}
     >

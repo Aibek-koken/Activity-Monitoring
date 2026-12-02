@@ -143,6 +143,45 @@ class TranslatorActivityPostgresIntegrationTest {
                 translatorId,
                 MUTATION_DATE
         ).orElseThrow();
+        // Editing an existing record requires a one-time manager approval (V6).
+        Csrf deniedCsrf = csrf();
+        mockMvc.perform(put("/api/v1/translator/activities/{activityId}/work-records/{recordId}", activityId, record.getId())
+                        .cookie(accessCookie, deniedCsrf.cookie())
+                        .header(deniedCsrf.headerName(), deniedCsrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"translatedVolume":6.75,"workHours":2.00}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("An approved edit request is required"));
+
+        Csrf requestCsrf = csrf();
+        MvcResult editRequest = mockMvc.perform(post(
+                        "/api/v1/translator/activities/{activityId}/work-records/{recordId}/edit-requests",
+                        activityId, record.getId())
+                        .cookie(accessCookie, requestCsrf.cookie())
+                        .header(requestCsrf.headerName(), requestCsrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"Correct recorded translation volume and working hours"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andReturn();
+        long editRequestId = objectMapper.readTree(editRequest.getResponse().getContentAsString()).get("id").asLong();
+
+        Cookie managerCookie = login("manager@easylang.local");
+        Csrf decisionCsrf = csrf();
+        mockMvc.perform(post("/api/v1/project-manager/work-record-edit-requests/{requestId}/decision", editRequestId)
+                        .cookie(managerCookie, decisionCsrf.cookie())
+                        .header(decisionCsrf.headerName(), decisionCsrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"approved":true}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+
         Csrf updateCsrf = csrf();
 
         mockMvc.perform(put("/api/v1/translator/activities/{activityId}/work-records/{recordId}", activityId, record.getId())
@@ -150,13 +189,30 @@ class TranslatorActivityPostgresIntegrationTest {
                         .header(updateCsrf.headerName(), updateCsrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"translatedVolume":6.75,"workHours":2.00}
-                                """))
+                                {"translatedVolume":6.75,"workHours":2.00,"editRequestId":%d}
+                                """.formatted(editRequestId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.progress.totalTranslatedVolume").value(6.75))
                 .andExpect(jsonPath("$.progress.recordCount").value(1))
                 .andExpect(jsonPath("$.workRecords[0].recordDate").value("2026-09-27"))
                 .andExpect(jsonPath("$.workRecords[0].translatedVolume").value(6.75))
+                .andExpect(jsonPath("$.workRecords[0].workHours").value(2.00));
+
+        Csrf reuseCsrf = csrf();
+        mockMvc.perform(put("/api/v1/translator/activities/{activityId}/work-records/{recordId}", activityId, record.getId())
+                        .cookie(accessCookie, reuseCsrf.cookie())
+                        .header(reuseCsrf.headerName(), reuseCsrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"translatedVolume":7.00,"workHours":2.00,"editRequestId":%d}
+                                """.formatted(editRequestId)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("An approved edit request is required"));
+
+        mockMvc.perform(get("/api/v1/translator/activities/{activityId}", activityId).cookie(accessCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.progress.totalTranslatedVolume").value(6.75))
+                .andExpect(jsonPath("$.progress.recordCount").value(1))
                 .andExpect(jsonPath("$.workRecords[0].workHours").value(2.00));
     }
 

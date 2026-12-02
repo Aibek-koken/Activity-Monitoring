@@ -10,6 +10,8 @@ import { TranslatorActivityDetailPage } from './pages/TranslatorActivityDetailPa
 import { ProjectManagerDashboardPage } from './pages/ProjectManagerDashboardPage'
 import { ChiefEditorDashboardPage } from './pages/ChiefEditorDashboardPage'
 import { ChiefEditorReviewDetailPage } from './pages/ChiefEditorReviewDetailPage'
+import { ProjectManagerProgressPage } from './pages/ProjectManagerProgressPage'
+import { ProjectManagerEditorsPage } from './pages/ProjectManagerEditorsPage'
 import { ProjectManagerRequestsPage } from './pages/ProjectManagerRequestsPage'
 
 export function App() {
@@ -34,6 +36,8 @@ export function App() {
           </Route>
           <Route element={<ProtectedRoute allowedRole="PROJECT_MANAGER" />}>
             <Route path="/project-manager" element={<ProjectManagerDashboardPage />} />
+            <Route path="/project-manager/chief-editors" element={<ProjectManagerEditorsPage />} />
+            <Route path="/project-manager/progress" element={<ProjectManagerProgressPage />} />
             <Route path="/project-manager/requests" element={<ProjectManagerRequestsPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
