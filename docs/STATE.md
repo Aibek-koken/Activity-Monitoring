@@ -2,9 +2,13 @@
 
 Last updated: 2026-12-03
 
+## Remote sync and requested UI cleanup — 2026-12-03
+
+Integrated origin/main PR #5 history while retaining the newer local implementation. Incoming production files were an older snapshot: duplicate V14, removed DRAFT/model methods and reverted UI; their editor/progress/monitoring features already exist locally. Imported its two monitoring test files, adapting the frontend project-list mock. Removed the manager welcome panel and its CSS. Project and activity back links now display the current project name. Production frontend build and lint passed; imported monitoring tests passed (3 frontend, 5 backend on H2).
+
 ## UI refresh — 2026-12-03
 
-Updated shared toolbar/sidebar placement, responsive workspace width, active navigation, reduced-motion-aware entrance, and the Project Manager welcome/quick-navigation panel. Internal forms and backend workflows are preserved. Resolved the merged API ManagerProject type-name collision.
+Updated shared toolbar/sidebar placement, responsive workspace width, active navigation, reduced-motion-aware entrance, and contextual project-name navigation. Internal forms and backend workflows are preserved. Resolved the merged API ManagerProject type-name collision.
 
 ## Integration outcome (2026-12-03)
 
