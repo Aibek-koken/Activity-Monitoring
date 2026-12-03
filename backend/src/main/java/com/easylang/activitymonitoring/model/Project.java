@@ -46,6 +46,10 @@ public class Project {
         return projectName;
     }
 
+    public void rename(String projectName) {
+        this.projectName = projectName;
+    }
+
     public User getProjectManager() {
         return projectManager;
     }

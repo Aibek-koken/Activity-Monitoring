@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, ArrowRight, ClipboardCheck, LayoutDashboard, RefreshCw, UsersRound, BarChart3 } from 'lucide-react'
+import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
+import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { ApiError, managerEditorApi } from '../lib/api'
 import type { ManagerEditor, ManagerOpenReview, ManagerProject, ManagerProjectEditors } from '../types/manager-editor'
 
@@ -196,6 +197,7 @@ function ProjectEditors({ projectId, onBusy }: { projectId: number; onBusy: (bus
 }
 
 export function ProjectManagerEditorsPage() {
+  const { projects: navigationProjects } = useManagerProjects()
   const [projects, setProjects] = useState<ManagerProject[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
@@ -215,12 +217,7 @@ export function ProjectManagerEditorsPage() {
     return () => { active = false }
   }, [refresh])
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Chief Editors" navItems={[
-    { to: '/project-manager', label: 'Staffing', icon: <LayoutDashboard size={18} aria-hidden="true" />, end: true },
-    { to: '/project-manager/chief-editors', label: 'Chief Editors', icon: <UsersRound size={18} aria-hidden="true" /> },
-    { to: '/project-manager/progress', label: 'Activity Progress', icon: <BarChart3 size={18} aria-hidden="true" /> },
-    { to: '/project-manager/requests', label: 'Edit requests', icon: <ClipboardCheck size={18} aria-hidden="true" /> },
-  ]}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Chief Editors" navItems={managerNavigation(navigationProjects)}>
     <div className="workspace-content editor-workspace">
       <section className="workspace-hero editor-hero">
         <div><h1>Chief Editors</h1><p>Review editorial workload, add support and transfer open reviews.</p></div>

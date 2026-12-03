@@ -15,6 +15,7 @@ import com.easylang.activitymonitoring.repository.ActivityTranslatorRepository;
 import com.easylang.activitymonitoring.repository.ProjectChiefEditorRepository;
 import com.easylang.activitymonitoring.repository.ReviewRepository;
 import com.easylang.activitymonitoring.repository.WeeklyEstimateRepository;
+import com.easylang.activitymonitoring.repository.WorkRecordRepository;
 import com.easylang.activitymonitoring.storage.DocumentUploadService;
 import com.easylang.activitymonitoring.storage.UploadedDocument;
 import java.time.Clock;
@@ -34,6 +35,7 @@ public class TranslatorProgressService {
     private final ActivityRepository activityRepository;
     private final ActivityTranslatorRepository assignmentRepository;
     private final WeeklyEstimateRepository estimateRepository;
+    private final WorkRecordRepository workRecordRepository;
     private final ProjectChiefEditorRepository editorRepository;
     private final ReviewRepository reviewRepository;
     private final TranslatorActivityService activityService;
@@ -43,6 +45,7 @@ public class TranslatorProgressService {
     public TranslatorProgressService(ActivityRepository activityRepository,
                                      ActivityTranslatorRepository assignmentRepository,
                                      WeeklyEstimateRepository estimateRepository,
+                                     WorkRecordRepository workRecordRepository,
                                      ProjectChiefEditorRepository editorRepository,
                                      ReviewRepository reviewRepository,
                                      TranslatorActivityService activityService,
@@ -51,6 +54,7 @@ public class TranslatorProgressService {
         this.activityRepository = activityRepository;
         this.assignmentRepository = assignmentRepository;
         this.estimateRepository = estimateRepository;
+        this.workRecordRepository = workRecordRepository;
         this.editorRepository = editorRepository;
         this.reviewRepository = reviewRepository;
         this.activityService = activityService;
@@ -73,6 +77,7 @@ public class TranslatorProgressService {
                         activity, assignment.getTranslator(), weekStart, request.remainingTextVolume(), businessClock.instant()
                 ));
         estimate.updateRemainingTextVolume(request.remainingTextVolume(), businessClock.instant());
+        estimate.setCompletedVolumeSnapshot(workRecordRepository.sumActivityTranslatedVolume(activityId));
         estimateRepository.save(estimate);
         return activityService.getAssignedActivity(translatorId, activityId);
     }

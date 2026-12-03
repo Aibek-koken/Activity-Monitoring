@@ -1,6 +1,7 @@
 package com.easylang.activitymonitoring.dto;
 
 import com.easylang.activitymonitoring.model.ActivityStatus;
+import com.easylang.activitymonitoring.model.VolumeUnit;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -11,11 +12,12 @@ public final class ManagerProgressDtos {
 
     public record ActivitySummary(Long activityId, String activityNumber, String activityName,
                                   Long projectId, String projectName, ActivityStatus status,
-                                  LocalDate createdDate) {}
+                                  LocalDate createdDate, VolumeUnit volumeUnit, String volumeUnitLabel) {}
 
     public record ActivitiesResponse(List<ActivitySummary> activities) {}
 
-    public record LatestEstimate(BigDecimal remainingVolume, LocalDate weekStartDate, Instant updatedAt) {}
+    public record LatestEstimate(BigDecimal remainingVolume, BigDecimal estimatedTotalVolume,
+                                 boolean historicalEstimateAvailable, LocalDate weekStartDate, Instant updatedAt) {}
 
     // Volumes are reported pages, not verified unique translated text. Null means no data.
     public record ActivityProgressResponse(

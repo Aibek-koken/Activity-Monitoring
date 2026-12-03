@@ -52,7 +52,7 @@ const helpByRole: Record<Role, { heading: string; items: string[] }> = {
   PROJECT_MANAGER: {
     heading: 'Project Manager guide',
     items: [
-      'Projects shows your projects and activities. Create a project, add an activity, then assign its responsible translator.',
+      'Projects shows your projects and activities. Add the responsible and supporting translators when you create an activity, or save a draft.',
       'The left tree lets you move between a project and its activities.',
       'Staffing shows translator availability and activity assignments.',
       'Edit requests contains requests to change existing daily records. Review the reason before deciding.',
@@ -63,8 +63,8 @@ const helpByRole: Record<Role, { heading: string; items: string[] }> = {
 
 const helpByPage: Record<string, string[]> = {
   Projects: ['Create a project, then open it to add activities.', 'Project status is based on its activities. The left tree lists every project and activity you manage.'],
-  'Project details': ['Create an activity with a number, name, start date and due date.', 'Open the activity to assign a responsible translator.'],
-  'Activity assignment': ['A draft activity has no responsible translator yet. Select an active translator to start the assignment.', 'The left tree shows the project and its activities; Back to project returns to the activity list.'],
+  'Project details': ['Create an activity with a number, name and planned dates. Past start dates are allowed for earlier work.', 'Choose a responsible translator and optional support now, or save a draft and assign the team later.'],
+  'Activity management': ['Edit an active activity’s number, name or planned dates from this page.', 'A draft needs a responsible translator before work starts. Add supporting translators here; use Staffing to replace the responsible person.'],
   'Assigned activities': [
     'Search by activity number or name. Responsible and Assisting show your assignment role.',
     'Open a row to record daily work, review remaining pages, and submit a version when ready.',

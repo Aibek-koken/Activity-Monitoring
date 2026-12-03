@@ -214,19 +214,37 @@ These endpoints require the `PROJECT_MANAGER` role. The server scopes activity d
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/project-manager/projects` | List only the signed-in manager's projects, derived statuses, and activity tree |
-| POST | `/project-manager/projects` | Create a project with `{ "name": "..." }`; manager and creation date come from the session/server |
-| GET | `/project-manager/projects/{projectId}` | Read one owned project with its activities |
-| POST | `/project-manager/projects/{projectId}/activities` | Create a draft activity with `number`, `name`, `startDate`, `dueDate` |
+| GET | `/project-manager/projects` | List only the signed-in manager's projects with activity tree and editorial team |
+| POST | `/project-manager/projects` | Create a project with `{ "name": "...", "responsibleChiefEditorId": 123 }` (editor optional); manager and creation date come from the session/server |
+| PUT | `/project-manager/projects/{projectId}` | Rename an owned project |
+| PUT | `/project-manager/projects/{projectId}/editors` | Replace the project's editorial team with `{ "responsibleChiefEditorId": 123, "additionalChiefEditorIds": [456] }` |
+| GET | `/project-manager/projects/{projectId}` | Read one owned project with its activities and editorial team |
+| POST | `/project-manager/projects/{projectId}/activities` | Create an activity with `number`, `name`, `startDate`, `dueDate`, and optional `responsibleTranslatorId` / `assistantTranslatorIds` |
+| PUT | `/project-manager/projects/{projectId}/activities/{activityId}` | Edit an activity number, name, and planned dates |
 | GET | `/project-manager/projects/{projectId}/activities/{activityId}` | Read an owned activity |
-| GET | `/project-manager/translators` | List active translator choices with active responsible counts |
+| GET | `/project-manager/translators` | List active translator choices with active responsible and assisting counts |
+| GET | `/project-manager/chief-editors` | List active Chief Editor choices with responsible/assigned project and open-review counts |
 | POST | `/project-manager/projects/{projectId}/activities/{activityId}/responsible` | First responsible assignment with `{ "translatorId": 123 }` |
+| POST | `/project-manager/projects/{projectId}/activities/{activityId}/team` | Assign the responsible and assisting translators in one transaction |
+| POST | `/project-manager/projects/{projectId}/activities/{activityId}/assistants` | Add an assisting translator using `{ "translatorId": 123 }` |
+| DELETE | `/project-manager/projects/{projectId}/activities/{activityId}/assistants/{translatorId}` | Remove an assisting translator who has no work records |
 | GET | `/project-manager/dashboard` | Return active translators and staffing rows for the manager's projects |
 | PUT | `/project-manager/activities/{activityId}/responsible-translator` | Replace the responsible translator using `{ "translatorId": 123 }` |
+| GET | `/project-manager/chief-editors/projects` | List only the manager's projects for editorial staffing |
+| GET | `/project-manager/projects/{projectId}/additional-editors` | Read responsible/supporting editors and eligible candidates with workload |
+| POST | `/project-manager/projects/{projectId}/additional-editors` | Add a supporting editor with `{ "editorId": 123 }` |
+| GET | `/project-manager/projects/{projectId}/reviews/open` | List the project's open reviews |
+| POST | `/project-manager/projects/{projectId}/reviews/{reviewId}/reassign-editor` | Transfer an open review with `{ "editorId": 123, "expectedCurrentEditorId": 456 }` |
+| GET | `/project-manager/activities` | List all owned activities for progress review, including unassigned activities |
+| GET | `/project-manager/activities/{activityId}/progress` | Read activity record totals and latest estimate |
+| GET | `/project-manager/monitoring/problem-activities` | Read risk signals for open assigned activities |
+| GET | `/project-manager/monitoring/translator-performance` | Read unit-scoped translator pace and correction signals |
 
-Project status is derived: `NO_ACTIVITIES`, `ACTIVE`, or `COMPLETED` when every activity is completed. A new activity requires a unique number, nonblank name, and start/due dates in order; it remains `DRAFT` until its first responsible translator is assigned. V10 adds nullable planned dates for legacy activities and the draft status. First assignment is limited to five active responsible activities per translator, checked on the backend under an activity and translator lock. Owned resources addressed by another manager return 404. All writes require CSRF.
+Project status is derived: `NO_ACTIVITIES`, `ACTIVE`, or `COMPLETED` when every activity is completed. A new activity requires a unique number, nonblank name, and start/due dates in order; planned dates may be in the past and do not represent daily work records. An activity without a responsible translator remains `DRAFT`; creating it with a responsible translator assigns the team and moves it to `ASSIGNED` in one transaction. First assignment is limited to five active responsible activities per translator, and assisting assignments to ten, checked on the backend under locks. Owned resources addressed by another manager return 404. All writes require CSRF.
 
-The staffing dashboard returns `{ "translators": [...], "assignments": [...] }`. Each translator includes `available` and `openActivities`; each assignment includes its activity, project, status, and assigned translators. Replacement rejects a missing or inactive translator, another translator with active work in this manager's projects, and activities outside the manager's projects. V9 enforces one responsible translator per activity. The broader 5 responsible / 10 assisting quota is not implemented for replacement or assisting assignments yet.
+The staffing dashboard returns `{ "translators": [...], "assignments": [...] }`. Each translator includes `available` and `openActivities`; each assignment includes its activity, project, status, and assigned translators. Replacement rejects a missing or inactive translator, another translator with active work in this manager's projects, and activities outside the manager's projects. V9 enforces one responsible translator per activity. The editorial-team endpoint keeps one responsible Chief Editor per project and allows additional editors; a manager may assign an editor who already leads another project so a newly created project can still be staffed, and the UI shows the current responsible-project load.
+
+The additional-editor API is manager/project scoped. Review transfer requires an assigned supporting Chief Editor and an expected current editor ID; a locked review update and its V13 audit record commit together. Closed and stale review transfers are rejected. Activity progress separates known hours, unknown hours, translated volume, and rework. Its latest estimate includes a total only when the estimate has a completed-volume snapshot; V14 populates that snapshot for newly saved estimates. Monitoring explains each flag and returns the thresholds used. Volume values are grouped by the activity's V15 `volumeUnit`; different units are never compared.
 
 ## Errors
 

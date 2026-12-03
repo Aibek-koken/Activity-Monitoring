@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, BarChart3, ClipboardCheck, Clock, FileText, LayoutDashboard, RefreshCw, RotateCcw, Search, UsersRound, CalendarDays } from 'lucide-react'
+import { AlertCircle, BarChart3, Clock, FileText, RefreshCw, RotateCcw, Search, CalendarDays } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
+import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { ApiError, managerProgressApi } from '../lib/api'
 import { activityStatusLabels, formatDate, formatDateTimeInAlmaty, formatVolume, formatWeekRange, statusClassName, toNumberOrNull } from '../lib/activity-format'
 import type { ManagerActivityProgress, ManagerActivitySummary } from '../types/manager-progress'
@@ -58,6 +59,7 @@ function ProgressDetail({ activityId }: { activityId: number }) {
 
   const activity = progress.activity
   const estimate = progress.latestEstimate
+  const volumeUnit = activity.volumeUnitLabel ?? 'pages'
   const hoursNote = progress.workRecordCount === 0
     ? 'No daily records yet.'
     : progress.knownHoursRecordCount === 0
@@ -73,8 +75,9 @@ function ProgressDetail({ activityId }: { activityId: number }) {
     </div>
     <div className="manager-progress-metrics">
       <Metric label="Worked hours" value={progress.workedHours} unit="hours" note={hoursNote} icon={<Clock size={18} aria-hidden="true" />} />
-      <Metric label="Translated volume" value={progress.translatedVolume} unit="reported pages" note="Includes all recorded translation, including previous translators." icon={<FileText size={18} aria-hidden="true" />} />
-      <Metric label="Remaining volume" value={estimate?.remainingVolume} unit="estimated pages" note={estimate ? 'Latest estimate, not a live remaining balance.' : 'No weekly estimate has been submitted.'} icon={<CalendarDays size={18} aria-hidden="true" />} />
+      <Metric label="Translated volume" value={progress.translatedVolume} unit={`reported ${volumeUnit}`} note="Includes all recorded translation, including previous translators." icon={<FileText size={18} aria-hidden="true" />} />
+      <Metric label="Remaining volume" value={estimate?.remainingVolume} unit={`estimated ${volumeUnit}`} note={estimate ? 'Latest estimate, not a live remaining balance.' : 'No weekly estimate has been submitted.'} icon={<CalendarDays size={18} aria-hidden="true" />} />
+      <Metric label="Estimated total work" value={estimate?.estimatedTotalVolume} unit={volumeUnit} note={estimate?.historicalEstimateAvailable ? 'Completed volume plus the remaining volume captured with that estimate.' : 'Unavailable for legacy estimates without a completed-volume snapshot.'} icon={<BarChart3 size={18} aria-hidden="true" />} />
       <Metric label="Rework volume" value={progress.reworkVolume} unit="pages" note="Reported correction work, separate from translated volume." icon={<RotateCcw size={18} aria-hidden="true" />} />
     </div>
     <section className="profile-card" aria-labelledby="reporting-heading">
@@ -89,12 +92,13 @@ function ProgressDetail({ activityId }: { activityId: number }) {
         <div><dt>Latest estimate week</dt><dd>{estimate ? formatWeekRange(estimate.weekStartDate) : 'Unknown'}</dd></div>
         <div><dt>Estimate updated (Almaty)</dt><dd>{estimate ? formatDateTimeInAlmaty(estimate.updatedAt) : 'Unknown'}</dd></div>
       </dl>
-      <div className="manager-progress-note"><AlertCircle size={18} aria-hidden="true" /><p>Translated volume is the sum of reported pages, not verified unique text. Rework is shown separately. No completion percentage is inferred from these records.</p></div>
+      <div className="manager-progress-note"><AlertCircle size={18} aria-hidden="true" /><p>Translated volume is the sum of reported {volumeUnit}, not verified unique text. Rework is shown separately. No completion percentage is inferred from these records.</p></div>
     </section>
   </section>
 }
 
 export function ProjectManagerProgressPage() {
+  const { projects: managerProjects } = useManagerProjects()
   const [activities, setActivities] = useState<ManagerActivitySummary[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [project, setProject] = useState('')
@@ -129,12 +133,7 @@ export function ProjectManagerProgressPage() {
     && (!query || [item.activityNumber, item.activityName, item.projectName].some((value) => value.toLowerCase().includes(query))))
   const selectedActivity = visible.find((item) => item.activityId === selected) ?? visible[0]
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Activity Progress" navItems={[
-    { to: '/project-manager', label: 'Staffing', icon: <LayoutDashboard size={18} aria-hidden="true" />, end: true },
-    { to: '/project-manager/chief-editors', label: 'Chief Editors', icon: <UsersRound size={18} aria-hidden="true" /> },
-    { to: '/project-manager/progress', label: 'Activity Progress', icon: <BarChart3 size={18} aria-hidden="true" /> },
-    { to: '/project-manager/requests', label: 'Edit requests', icon: <ClipboardCheck size={18} aria-hidden="true" /> },
-  ]}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Activity Progress" navItems={managerNavigation(managerProjects)}>
     <div className="workspace-content manager-progress-workspace">
       <section className="workspace-hero manager-progress-hero">
         <div><h1>Activity Progress</h1><p>Monitor recorded translation work and the latest remaining estimate across your projects.</p></div>

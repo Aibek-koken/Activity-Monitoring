@@ -51,9 +51,9 @@ public class ProjectManagerService {
                     .map(a -> new AssignedTranslatorResponse(a.getTranslator().getId(),
                             a.getTranslator().getFullName(), a.isResponsible(), a.getAssignedDate()))
                     .toList();
-            return new ActivityAssignmentResponse(activity.getId(), activity.getActivityNumber(),
-                    activity.getActivityName(), activity.getProject().getProjectName(), activity.getStatus(),
-                    assignedTranslators);
+            return new ActivityAssignmentResponse(activity.getId(), activity.getProject().getId(),
+                    activity.getActivityNumber(), activity.getActivityName(), activity.getProject().getProjectName(),
+                    activity.getStatus(), assignedTranslators);
         }).toList();
         return new DashboardResponse(translators, rows);
     }

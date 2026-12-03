@@ -2,11 +2,13 @@ package com.easylang.activitymonitoring.repository;
 
 import com.easylang.activitymonitoring.model.Review;
 import com.easylang.activitymonitoring.model.ReviewKind;
+import com.easylang.activitymonitoring.model.ReviewResult;
 import com.easylang.activitymonitoring.model.User;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,9 +27,21 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
         Long getMissingEstimateCount();
     }
 
+    interface DecidedReviewFact {
+        Long getReviewId();
+        Long getActivityId();
+        ReviewResult getResult();
+        Integer getCorrectionPages();
+    }
+
+    @Query("select review.id as reviewId, review.activity.id as activityId, review.result as result, review.correctionPages as correctionPages from Review review where review.activity.id in :activityIds and review.result is not null")
+    List<DecidedReviewFact> findDecidedFacts(@Param("activityIds") Collection<Long> activityIds);
+
     boolean existsByActivityIdAndCycleNumber(Long activityId, int cycleNumber);
 
     long countByActivityId(Long activityId);
+
+    long countByChiefEditorIdAndResultIsNull(Long chiefEditorId);
 
     List<Review> findByActivityIdOrderByCycleNumberDesc(Long activityId);
 

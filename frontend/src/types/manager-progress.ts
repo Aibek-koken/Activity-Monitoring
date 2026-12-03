@@ -8,6 +8,8 @@ export interface ManagerActivitySummary {
   projectName: string
   status: ActivityStatus
   createdDate: string
+  volumeUnit?: 'PAGES' | 'WORDS' | 'CHARACTERS' | 'LINES'
+  volumeUnitLabel?: string
 }
 
 export interface ManagerActivityProgress {
@@ -22,6 +24,8 @@ export interface ManagerActivityProgress {
   lastRecordDate?: string | null
   latestEstimate?: {
     remainingVolume: number | string
+    estimatedTotalVolume?: number | string | null
+    historicalEstimateAvailable?: boolean
     weekStartDate: string
     updatedAt: string
   } | null

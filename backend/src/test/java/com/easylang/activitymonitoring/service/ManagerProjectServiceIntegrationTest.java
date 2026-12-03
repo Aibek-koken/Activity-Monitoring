@@ -4,10 +4,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.easylang.activitymonitoring.dto.ManagerProjectDtos.*;
 import com.easylang.activitymonitoring.model.ActivityStatus;
+import com.easylang.activitymonitoring.model.WorkRecord;
 import com.easylang.activitymonitoring.model.Role;
 import com.easylang.activitymonitoring.model.User;
+import com.easylang.activitymonitoring.repository.ActivityRepository;
 import com.easylang.activitymonitoring.repository.UserRepository;
+import com.easylang.activitymonitoring.repository.WorkRecordRepository;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +27,8 @@ import org.springframework.web.server.ResponseStatusException;
 class ManagerProjectServiceIntegrationTest {
     @Autowired private ManagerProjectService service;
     @Autowired private UserRepository users;
+    @Autowired private ActivityRepository activities;
+    @Autowired private WorkRecordRepository workRecords;
 
     @Test
     void createsProjectAndDraftThenAssignsOneResponsibleTranslator() {
@@ -82,5 +89,115 @@ class ManagerProjectServiceIntegrationTest {
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
                 () -> service.assignResponsible(managerId, project.id(), sixth.id(),
                         new AssignResponsibleRequest(translatorId))).getStatusCode());
+    }
+
+    @Test
+    void createsTeamInOneFlowAndEditsProjectAndActivityIncludingPastDates() {
+        Long managerId = users.findByEmailIgnoreCase("manager@easylang.local").orElseThrow().getId();
+        User responsible = users.save(new User("teamlead@easylang.local", "TL", "Team Lead", "unused", Role.TRANSLATOR));
+        User assistant = users.save(new User("teamhelper@easylang.local", "TH", "Team Helper", "unused", Role.TRANSLATOR));
+        User later = users.save(new User("laterhelper@easylang.local", "LH", "Later Helper", "unused", Role.TRANSLATOR));
+        ProjectItem project = service.createProject(managerId, new CreateProjectRequest("Team Project"));
+        LocalDate past = LocalDate.now().minusDays(8);
+
+        ActivityItem created = service.createActivity(managerId, project.id(),
+                new CreateActivityRequest("TEAM-1", "Original title", past, past.plusDays(4),
+                        responsible.getId(), List.of(assistant.getId())));
+        assertEquals(ActivityStatus.ASSIGNED, created.status());
+        assertEquals(responsible.getId(), created.responsibleTranslatorId());
+        assertEquals(List.of(assistant.getId()), created.assistantTranslators().stream().map(AssistantTranslator::id).toList());
+        assertEquals(1, service.translators().stream().filter(option -> option.id().equals(assistant.getId()))
+                .findFirst().orElseThrow().activeAssistantCount());
+
+        assertEquals("Renamed Team Project", service.updateProject(managerId, project.id(),
+                new UpdateProjectRequest("Renamed Team Project")).name());
+        ActivityItem updated = service.updateActivity(managerId, project.id(), created.id(),
+                new UpdateActivityRequest("TEAM-2", "Updated title", past.minusDays(1), past.plusDays(5)));
+        assertEquals("TEAM-2", updated.number());
+        assertEquals(past.minusDays(1), updated.startDate());
+
+        assertEquals(2, service.addAssistant(managerId, project.id(), created.id(),
+                new AssignAssistantRequest(later.getId())).assistantTranslators().size());
+        assertEquals(1, service.removeAssistant(managerId, project.id(), created.id(), later.getId())
+                .assistantTranslators().size());
+
+        workRecords.saveAndFlush(new WorkRecord(activities.findById(created.id()).orElseThrow(), assistant,
+                past, BigDecimal.ONE, BigDecimal.ONE));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> service.removeAssistant(managerId, project.id(), created.id(), assistant.getId())).getStatusCode());
+    }
+
+    @Test
+    void assignsAndEditsResponsibleAndSupportingChiefEditors() {
+        Long managerId = users.findByEmailIgnoreCase("manager@easylang.local").orElseThrow().getId();
+        User sofia = users.save(new User("editor-team-a@easylang.local", "SA", "Sofia Assigned", "unused", Role.CHIEF_EDITOR));
+        User elias = users.save(new User("editor-team-b@easylang.local", "EA", "Elias Assigned", "unused", Role.CHIEF_EDITOR));
+        User translator = users.save(new User("editor-team-t@easylang.local", "ET", "Editor Team Translator", "unused", Role.TRANSLATOR));
+
+        ProjectItem project = service.createProject(managerId,
+                new CreateProjectRequest("Editorial Team Project", sofia.getId()));
+        assertEquals(sofia.getId(), project.responsibleChiefEditorId());
+        assertEquals("Sofia Assigned", project.responsibleChiefEditorName());
+        assertTrue(project.additionalChiefEditors().isEmpty());
+
+        ProjectItem withSupport = service.setProjectEditors(managerId, project.id(),
+                new AssignProjectEditorsRequest(sofia.getId(), List.of(elias.getId())));
+        assertEquals(sofia.getId(), withSupport.responsibleChiefEditorId());
+        assertEquals(List.of("Elias Assigned"), withSupport.additionalChiefEditors().stream()
+                .map(ProjectEditor::name).toList());
+
+        ProjectItem changed = service.setProjectEditors(managerId, project.id(),
+                new AssignProjectEditorsRequest(elias.getId(), List.of(sofia.getId())));
+        assertEquals(elias.getId(), changed.responsibleChiefEditorId());
+        assertEquals(List.of("Sofia Assigned"), changed.additionalChiefEditors().stream()
+                .map(ProjectEditor::name).toList());
+
+        ProjectItem secondProject = service.createProject(managerId,
+                new CreateProjectRequest("Second Editorial Team Project", elias.getId()));
+        assertEquals(elias.getId(), secondProject.responsibleChiefEditorId());
+        ChiefEditorOption eliasOption = service.chiefEditors().stream()
+                .filter(option -> option.id().equals(elias.getId())).findFirst().orElseThrow();
+        assertEquals(2, eliasOption.responsibleProjectCount());
+        assertEquals(2, eliasOption.assignedProjectCount());
+
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> service.createProject(managerId, new CreateProjectRequest("Invalid Editor Project", translator.getId())))
+                .getStatusCode());
+        assertTrue(service.list(managerId).projects().stream()
+                .noneMatch(item -> item.name().equals("Invalid Editor Project")));
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> service.setProjectEditors(managerId, project.id(),
+                        new AssignProjectEditorsRequest(translator.getId(), List.of()))).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> service.setProjectEditors(managerId, project.id(),
+                        new AssignProjectEditorsRequest(sofia.getId(), List.of(sofia.getId())))).getStatusCode());
+
+        Long outsiderId = users.save(new User("editor-team-manager@easylang.local", "OM", "Other Editor Manager", "unused", Role.PROJECT_MANAGER)).getId();
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> service.setProjectEditors(outsiderId, project.id(),
+                        new AssignProjectEditorsRequest(sofia.getId(), List.of()))).getStatusCode());
+    }
+
+    @Test
+    void rejectsInvalidTeamsAndForeignEdits() {
+        Long managerId = users.findByEmailIgnoreCase("manager@easylang.local").orElseThrow().getId();
+        User translator = users.save(new User("invalidteam@easylang.local", "IT", "Invalid Team", "unused", Role.TRANSLATOR));
+        ProjectItem project = service.createProject(managerId, new CreateProjectRequest("Protected Team Project"));
+        LocalDate today = LocalDate.now();
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> service.createActivity(managerId, project.id(), new CreateActivityRequest(
+                        "BAD-TEAM", "Text", today, today, translator.getId(), List.of(translator.getId()))))
+                .getStatusCode());
+        ActivityItem draft = service.createActivity(managerId, project.id(),
+                new CreateActivityRequest("GOOD-TEAM", "Text", today, today));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> service.addAssistant(managerId, project.id(), draft.id(),
+                        new AssignAssistantRequest(translator.getId()))).getStatusCode());
+        Long outsiderId = users.save(new User("otherteammanager@easylang.local", "OM", "Other Manager", "unused", Role.PROJECT_MANAGER)).getId();
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> service.updateProject(outsiderId, project.id(), new UpdateProjectRequest("Wrong"))).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> service.updateActivity(outsiderId, project.id(), draft.id(),
+                        new UpdateActivityRequest("NEW", "Wrong", today, today))).getStatusCode());
     }
 }

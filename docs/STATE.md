@@ -1,8 +1,17 @@
 # State
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
-## Sprint 6 — final branch delivery (2026-12-02)
+## Integration outcome (2026-12-03)
+
+- Merged the remote `origin/main` history with local `main`, retaining both Sprint 5 project creation/navigation and remote Sprint 6 US-29/US-30 work. Local manager staffing/project edits were restored and integrated after the merge.
+- Added the separate Sprint 6 branch features: estimated total work (current workbook US-33), manager risk monitoring (US-34/US-35), and structured activity volume units (US-36). Flyway V14 adds the completed-volume snapshot used by new estimates; V15 adds `volume_unit` with `PAGES` as the legacy-safe default. V13 already supplies review-transfer audit history, so the duplicate reassignment table from the snapshot branch was not copied.
+- Current workbook mapping: US-31 is additional Chief Editor assignment, US-32 is activity progress, and US-33 is estimated total work. The incoming branch handoff labels the first two US-29/US-30; the workbook mapping is used in this repository's current Sprint 6 status.
+- Project Manager navigation now includes project/activity hierarchy, staffing, Chief Editors, Activity Progress, Monitoring, and edit requests. The shared manager navigation is used by the newly merged screens.
+- The unrelated whole-project ZIP archives that had been committed to the remote branch are removed from the working product tree.
+- Verification suites were not run during this integration session.
+
+## Sprint 6 — branch handoff (2026-12-02; superseded by integration outcome above)
 
 **Current status:** US-29 and US-30 are implemented and branch regression has passed. The final tested backend commit is 55624e4; frontend code was tested at a82e787 and did not change afterward. The branch has not been merged into main.
 
@@ -38,9 +47,9 @@ The sections immediately below are chronological development notes; earlier pend
 
 ## Current Summary
 
-Sprints 1–4 are complete locally. Sprint 1 provides database-backed login, cookie JWT auth, CSRF, role-based protected workspaces, demo users, logout, and a public landing page. Sprint 2 lets translators load/search/open assignments, see cumulative translated pages, and create daily records. Existing-record changes now require one-time Project Manager approval. Sprint 3 adds weekly remaining estimates, daily/weekly in-app reminders, explicit zero-remaining Finish, and submission for checking. Sprint 4 includes weekly and final versions, an in-app PDF review workbench, correction pages and rework accounting, generated annotated PDFs, and Chief Editor availability/workload. The November 18 UX pass adds retained notification history, a final-submission receipt, project-first Chief Editor navigation, explicit correction page numbers, readable PDF export highlights, and batched activity/queue reads. The normal assignment service limits Chief Editors to one responsible project. Non-production demo seeding makes Sofia responsible for Maya's projects while leaving Elias responsible for only Central Asia Legal Portal; this allows finished demo activities to be submitted for checking.
+Sprints 1–4 are complete locally. Sprint 1 provides database-backed login, cookie JWT auth, CSRF, role-based protected workspaces, demo users, logout, and a public landing page. Sprint 2 lets translators load/search/open assignments, see cumulative translated pages, and create daily records. Existing-record changes now require one-time Project Manager approval. Sprint 3 adds weekly remaining estimates, daily/weekly in-app reminders, explicit zero-remaining Finish, and submission for checking. Sprint 4 includes weekly and final versions, an in-app PDF review workbench, correction pages and rework accounting, generated annotated PDFs, and Chief Editor availability/workload. Sprint 6 manager work now includes additional editors and review transfers, activity progress and estimated total work, and activity/translator risk monitoring. The November 18 UX pass adds retained notification history, a final-submission receipt, project-first Chief Editor navigation, explicit correction page numbers, readable PDF export highlights, and batched activity/queue reads.
 
-Sprint 5 now has five stories in the workbook: combined US-24, US-27, and US-28–US-30. The project foundation is integrated: Project Managers create and browse their own projects, create draft activities with planned dates, and assign the first responsible translator (US-24/US-27). Existing staffing shows translator workload and replaces a responsible translator, while daily-record edit approvals remain on a separate route. V9 enforces one responsible translator per activity; V10 adds draft status and planned dates. Full availability, replacement constraints, and risk monitoring remain planned.
+Sprint 5 now has five stories in the workbook: combined US-24, US-27, and US-28–US-30. The project foundation is integrated: Project Managers create and browse their own projects, choose the responsible Chief Editor at creation, create activities with planned dates, and assign the responsible and assisting translators in one transaction (US-24/US-27). Managers can edit project names, activity numbers/names/planned dates, and assisting translators; Staffing shows translator workload, replaces a responsible translator, and edits each project's responsible and additional Chief Editors. Sprint 6 includes additional editor assignment/review transfer, activity progress and estimate snapshots, risk monitoring, and volume-unit metadata. Planned dates may be in the past as long as the due date is not earlier. V9 enforces one responsible translator per activity; V10 adds draft status and planned dates.
 
 ## November 18 UX and performance pass
 
@@ -75,8 +84,9 @@ Sprint 5 now has five stories in the workbook: combined US-24, US-27, and US-28�
 - Chief Editors can page only the open queue. After a decision, the UI returns to the project's open queue with a confirmation; a closed review stays readable at its direct detail URL, but there is no browsable Chief Editor closed-history screen. Responsible translators have full per-activity cycle history.
 - In-app marks and generated annotated PDFs are PDF-only. DOCX files remain download-only; there is no DOCX preview, direct PDF text editing, collaborative review, or diff.
 - The PDF text layer is an in-browser approximation for selection. Scanned pages have no text layer, so reviewers use the box tool; this is intentional and explained in the UI.
-- `ChiefEditorAssignmentService` limits sequential normal assignments to one responsible project and V8 cleans existing duplicates; non-production demo seeding bypasses this quota for Sofia only. There is no editor-scoped database uniqueness guard or concurrent-assignment test yet. The manager staffing API replaces a responsible translator but does not enforce the documented separate translator limits of 5 active responsible and 10 active assisting assignments.
+- `ChiefEditorAssignmentService` limits sequential normal assignments to one responsible project and V8 cleans existing duplicates; non-production demo seeding bypasses this quota for Sofia only. There is no editor-scoped database uniqueness guard or concurrent-assignment test yet. The manager editorial-team API deliberately allows an editor to lead more than one project so a newly created project can be staffed from the two demo editors; one responsible editor per project is still enforced, and the UI shows each editor's responsible-project load. This differs from the one-project-per-editor rule used by automatic/demo assignment and should be reconciled if the customer rule is meant to apply to manager staffing too. The manager staffing API replaces a responsible translator but does not enforce the documented separate translator limits of 5 active responsible and 10 active assisting assignments.
 - The teammate's original V5 staffing migration was renumbered and adapted as V9 because Sprint 4 had already applied V5–V8 locally. A database that applied the teammate's different V5 before this merge has divergent Flyway history and needs a reviewed one-time reconciliation before running the merged application.
+- The uploaded Sprint 6 snapshot used a different V14 migration (including a separate review-reassignment table). Integrated code uses V13 `review_transfers` and V14 completed-volume snapshots instead. A database that applied the snapshot's V14 needs reviewed Flyway history/schema reconciliation.
 - The original six-sprint overview and master user-story file referenced in `PROJECT_CONTEXT.md` are not present in this workspace. Sprint 3's scope was cross-checked against available design sources; reminder schedule and estimate ownership are recorded project decisions.
 
 ## Decisions Made
@@ -87,6 +97,10 @@ Sprint 5 now has five stories in the workbook: combined US-24, US-27, and US-28�
 - Keep the UI light, restrained, and operational.
 
 ## Last Session
+
+- 2026-12-03: Integrated current workbook Sprint 6 US-31–US-36 with local Sprint 5 work. See `SPRINT_6_STATUS.md` for delivered scope and remaining product limitations. Tests were not run in this session.
+
+- 2026-11-26: Completed the Project Manager creation/edit and staffing increment left by the previous interrupted session. Project creation now optionally assigns a responsible Chief Editor; activity creation assigns the responsible and assisting translators in one server transaction; managers can edit project names, activity number/name/planned dates, and assisting translators. Staffing now lists active Chief Editors with responsible-project and open-review counts and edits each project's responsible and additional editors. Planned-date copy explains that past dates are allowed for planning and are not daily work records. Verified 88 backend tests (6 PostgreSQL-gated skips), 80 frontend tests, lint, build, live V10 PostgreSQL, authenticated create/update/revert API calls, and Chrome at 1440px and 390px without horizontal overflow. No migration was added.
 
 - 2026-11-26: Attached the navigation show/hide button to the same sticky container as the floating sidebar for every role, removing its separate fixed positioning while the sidebar is visible. The hidden-state restore button remains at the left edge below the header. Verified the live manager page before/after a 900px scroll at 1440px, 390px, and 320px: the button-to-card offset stayed 14px/11px, hiding and restoring worked, and no viewport had horizontal overflow. Frontend 77/77 tests, lint, and build passed. No backend or database changes.
 

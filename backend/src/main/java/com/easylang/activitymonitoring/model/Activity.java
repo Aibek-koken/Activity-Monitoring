@@ -44,6 +44,10 @@ public class Activity {
     @Column(name = "due_date")
     private LocalDate dueDate;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "volume_unit", nullable = false, length = 16)
+    private VolumeUnit volumeUnit = VolumeUnit.PAGES;
+
     protected Activity() {
     }
 
@@ -130,9 +134,22 @@ public class Activity {
 
     public LocalDate getDueDate() { return dueDate; }
 
+    public VolumeUnit getVolumeUnit() { return volumeUnit; }
+
+    public void useVolumeUnit(VolumeUnit volumeUnit) {
+        if (volumeUnit == null) throw new IllegalArgumentException("Volume unit is required");
+        this.volumeUnit = volumeUnit;
+    }
+
     public void setPlannedDates(LocalDate startDate, LocalDate dueDate) {
         this.startDate = startDate;
         this.dueDate = dueDate;
+    }
+
+    public void updateDetails(String activityNumber, String activityName, LocalDate startDate, LocalDate dueDate) {
+        this.activityNumber = activityNumber;
+        this.activityName = activityName;
+        setPlannedDates(startDate, dueDate);
     }
 
     public void assignResponsible() {

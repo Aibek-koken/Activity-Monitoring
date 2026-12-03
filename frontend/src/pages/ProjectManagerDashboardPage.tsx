@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertCircle, RefreshCw, UsersRound } from 'lucide-react'
+import { AlertCircle, PenLine, RefreshCw, UsersRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { ManagerEditorStaffing } from '../components/ManagerEditorStaffing'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
-import { ApiError, projectManagerApi, type ManagerAssignment, type ManagerTranslator } from '../lib/api'
+import { ApiError, projectManagerApi, type ManagerAssignment, type ManagerChiefEditorOption, type ManagerTranslator } from '../lib/api'
 
 function replacementError(error: unknown) {
   if (error instanceof ApiError) {
@@ -24,8 +26,10 @@ function dashboardError(error: unknown) {
 }
 
 export function ProjectManagerDashboardPage() {
-  const { projects: managerProjects } = useManagerProjects()
+  const { projects: managerProjects, reload: reloadProjects } = useManagerProjects()
   const [translators, setTranslators] = useState<ManagerTranslator[]>([])
+  const [chiefEditors, setChiefEditors] = useState<ManagerChiefEditorOption[]>([])
+  const [chiefEditorError, setChiefEditorError] = useState('')
   const [assignments, setAssignments] = useState<ManagerAssignment[]>([])
   const [selectedProject, setSelectedProject] = useState('')
   const [loading, setLoading] = useState(true)
@@ -40,10 +44,15 @@ export function ProjectManagerDashboardPage() {
   const load = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true)
     setError('')
+    setChiefEditorError('')
     setSessionExpired(false)
     try {
-      const data = await projectManagerApi.dashboard()
+      const [data, editors] = await Promise.all([
+        projectManagerApi.dashboard(),
+        projectManagerApi.chiefEditors().catch(() => { setChiefEditorError('Chief editors could not be loaded. Retry to edit editorial assignments.'); return [] }),
+      ])
       setTranslators(data.translators)
+      setChiefEditors(editors)
       setAssignments(data.assignments)
       setHasLoaded(true)
       setSelectedProject((current) => current || (data.assignments.some((a) => a.projectName === 'Central Asia Legal Portal')
@@ -104,12 +113,12 @@ export function ProjectManagerDashboardPage() {
   return (
     <WorkspaceLayout
       role="PROJECT_MANAGER"
-      title="Translator staffing"
+      title="Staffing"
       navItems={managerNavigation(managerProjects)}
     >
       <div className="workspace-content">
         <section className="workspace-hero">
-          <div><h1>Translator staffing</h1><p>Review current workload and find a replacement when an activity needs one.</p></div>
+          <div><h1>Staffing</h1><p>Review translator workload, replace a responsible translator, and manage which Chief Editor checks each project.</p></div>
         </section>
         {error && <section className="inline-error" role="alert"><AlertCircle size={20} aria-hidden="true" /><p>{error}</p><button className="button button--secondary" type="button" onClick={handleErrorAction}>{sessionExpired ? 'Sign in again' : <><RefreshCw size={16} aria-hidden="true" /> Retry</>}</button></section>}
         {message && <p className="manager-message" role="status">{message}</p>}
@@ -126,6 +135,24 @@ export function ProjectManagerDashboardPage() {
               </article>)}
             </div>}
           </section>
+          <section className="profile-card manager-workload" aria-labelledby="chief-editors-title">
+            <div className="profile-card__heading">
+              <span className="profile-card__icon" aria-hidden="true"><PenLine size={20} /></span>
+              <div><h2 id="chief-editors-title">Chief editors</h2><p>One responsible Chief Editor receives each project's submitted versions. Additional editors support checking without replacing that person. Review load counts open versions currently assigned to the editor.</p></div>
+            </div>
+            {chiefEditorError && <p className="manager-form-error" role="alert">{chiefEditorError}</p>}
+            {chiefEditors.length === 0 ? <p className="manager-empty">No active Chief Editor accounts were found. Ask an administrator to add one.</p> : <>
+              <div className="manager-people manager-editor-cards">
+                {chiefEditors.map((editor) => <article className="manager-person" key={editor.id}>
+                  <span className="user-chip__avatar" aria-hidden="true">{editor.initials}</span>
+                  <strong>{editor.name}</strong>
+                  <span className="manager-status">{editor.responsibleProjectCount} responsible</span>
+                  <small>{editor.assignedProjectCount} assigned {editor.assignedProjectCount === 1 ? 'project' : 'projects'} · {editor.openReviewCount} open {editor.openReviewCount === 1 ? 'review' : 'reviews'}</small>
+                </article>)}
+              </div>
+              <ManagerEditorStaffing editors={chiefEditors} onSaved={async () => { await Promise.all([reloadProjects(), load(false)]) }} projects={managerProjects} />
+            </>}
+          </section>
           <section className="profile-card manager-workload" aria-labelledby="workload-title">
             <div className="profile-card__heading manager-workload__heading"><div><h2 id="workload-title">Current workload</h2><p>Each activity appears once. Supporting translators are shown with the responsible translator.</p></div><label>Project<select aria-label="Filter workload by project" disabled={projects.length === 0} value={selectedProject} onChange={(event) => setSelectedProject(event.target.value)}>{projects.length === 0 ? <option value="">No assigned projects</option> : projects.map((project) => <option key={project} value={project}>{project}</option>)}</select></label></div>
             {visibleAssignments.length === 0 ? <p className="manager-empty">No translator assignments in this project yet.</p> : <div className="record-table-wrapper"><table className="record-table manager-workload-table"><thead><tr><th>Activity</th><th>Project</th><th>Status</th><th>Assigned translators</th><th>Replace responsible</th></tr></thead><tbody>
@@ -133,7 +160,7 @@ export function ProjectManagerDashboardPage() {
                 const candidates = replacementOptions(assignment)
                 const responsible = assignment.translators.find((translator) => translator.responsible)
                 return <tr key={assignment.activityId}>
-                  <td><strong>{assignment.activityNumber}</strong><br />{assignment.activityName}</td>
+                  <td><strong>{assignment.activityNumber}</strong><br />{assignment.activityName}<br /><Link className="manager-text-button" to={`/project-manager/projects/${assignment.projectId}/activities/${assignment.activityId}`}>Manage team</Link></td>
                   <td>{assignment.projectName}</td>
                   <td>{assignment.status.replaceAll('_', ' ').toLowerCase()}</td>
                   <td><div className="manager-assigned-translators">{assignment.translators.map((translator) => <span key={translator.translatorId}>{translator.translatorName}<small>{translator.responsible ? 'Responsible' : 'Supporting'}</small></span>)}</div></td>

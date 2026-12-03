@@ -35,6 +35,9 @@ public class WeeklyEstimate {
     @Column(name = "remaining_text_volume", nullable = false, precision = 14, scale = 2)
     private BigDecimal remainingTextVolume;
 
+    @Column(name = "completed_volume_snapshot", precision = 14, scale = 2)
+    private BigDecimal completedVolumeSnapshot;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -59,6 +62,10 @@ public class WeeklyEstimate {
         this.updatedAt = now;
     }
 
+    public void setCompletedVolumeSnapshot(BigDecimal completedVolumeSnapshot) {
+        this.completedVolumeSnapshot = completedVolumeSnapshot;
+    }
+
     public Long getId() {
         return id;
     }
@@ -77,6 +84,10 @@ public class WeeklyEstimate {
 
     public BigDecimal getRemainingTextVolume() {
         return remainingTextVolume;
+    }
+
+    public BigDecimal getCompletedVolumeSnapshot() {
+        return completedVolumeSnapshot;
     }
 
     public Instant getCreatedAt() {

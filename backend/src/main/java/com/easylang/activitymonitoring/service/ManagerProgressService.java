@@ -39,6 +39,8 @@ public class ManagerProgressService {
         var estimate = progress.findLatestEstimate(managerId, activityId, PageRequest.of(0, 1))
                 .stream().findFirst()
                 .map(value -> new LatestEstimate(value.getRemainingTextVolume(),
+                        value.getCompletedVolumeSnapshot() == null ? null : value.getCompletedVolumeSnapshot().add(value.getRemainingTextVolume()),
+                        value.getCompletedVolumeSnapshot() != null,
                         value.getWeekStartDate(), value.getUpdatedAt()))
                 .orElse(null);
         return new ActivityProgressResponse(summary(activity), totals.getWorkedHours(),
@@ -50,7 +52,7 @@ public class ManagerProgressService {
     private ActivitySummary summary(Activity activity) {
         return new ActivitySummary(activity.getId(), activity.getActivityNumber(), activity.getActivityName(),
                 activity.getProject().getId(), activity.getProject().getProjectName(),
-                activity.getStatus(), activity.getCreatedDate());
+                activity.getStatus(), activity.getCreatedDate(), activity.getVolumeUnit(), activity.getVolumeUnit().plural());
     }
 
     private void requireManager(Long managerId) {

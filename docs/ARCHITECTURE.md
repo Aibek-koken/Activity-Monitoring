@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-11-26
+Last updated: 2026-12-03
 
 ## Project Map
 
@@ -33,7 +33,7 @@ Controllers call services; services use repositories; repositories work with mod
 - `auth/` owns in-memory session state and protected routing.
 - `lib/api.ts` is the HTTP boundary; it sends cookies and CSRF headers.
 - `lib/roles.ts` maps backend roles to labels and routes.
-- `pages/` contains landing/login, translator list/detail, Chief Editor queue/detail, Project Manager project/activity creation and assignment, staffing and edit requests, and 404.
+- `pages/` contains landing/login, translator list/detail, Chief Editor queue/detail, Project Manager project/activity creation and assignment, staffing, editor support, activity progress, risk monitoring, edit requests, and 404.
 - `types/activity.ts`, `types/reminder.ts`, and `types/review.ts` define translator and Chief Editor API shapes; `lib/activity-format.ts` and `lib/validation.ts` support display and form validation.
 - `styles.css` holds shared product styling; `landing.css` holds landing-page styling.
 
@@ -96,7 +96,11 @@ The Chief Editor review page combines a PDF.js viewer, a mark list, expected tim
 
 ## Project Manager project flow
 
-`ManagerProjectService` owns the Sprint 5 project foundation. It scopes every project and activity read/write to the signed-in Project Manager, derives the project status from activities, validates new project/activity input, and creates activities in `DRAFT` with planned dates. First responsible assignment locks the activity and translator, checks the five-active-responsible limit, saves the single responsible assignment, then moves the activity to `ASSIGNED`. `ManagerProjectController` maps the routes and Spring Security requires the manager role and CSRF for writes. `ManagerNavigation` renders Projects → project → activity across manager pages; the existing staffing and edit-request routes remain available.
+`ManagerProjectService` owns the Sprint 5 project foundation. It scopes every project and activity read/write to the signed-in Project Manager, derives the project status from activities, validates new project/activity input, and creates activities in `DRAFT` with planned dates. Planned dates are future or past scheduling data; only `startDate <= dueDate` is enforced. An activity can be created with its responsible translator and assisting translators in one transaction; first responsible assignment locks the activity and translator, checks the five-active-responsible limit, saves the single responsible assignment, then moves the activity to `ASSIGNED`. The manager can later edit activity details and adjust assisting translators; assisting translators with recorded work cannot be removed.
+
+Sprint 6 adds manager-scoped editor support/review transfer (`ManagerEditorService`), read-only activity progress (`ManagerProgressService`), and risk/performance aggregates (`ProjectMonitoringService`). Review transfers lock the open Review and write an audit record in the same transaction. V14 snapshots completed translation volume when a weekly estimate is saved; US-31 total work is that snapshot plus the saved remaining estimate. V15 adds an activity volume unit for manager reporting. Current translator entry and PDF correction remain page-based, so non-page units are not yet safe for end-to-end use.
+
+The same service owns the project editorial team. A project stores one responsible Chief Editor, used for final-version routing, plus optional additional editors in `project_chief_editors`. `PUT /project-manager/projects/{projectId}/editors` replaces that team atomically, validates active `CHIEF_EDITOR` accounts, and rejects duplicate editor IDs. Managers may assign an editor who already leads another project so a new project can still be staffed; the UI discloses each editor's responsible-project and open-review load. One responsible editor per project remains enforced by the database unique key. `ManagerProjectController` maps the routes and Spring Security requires the manager role and CSRF for writes. `ManagerNavigation` renders Projects → project → activity across manager pages; the existing staffing and edit-request routes remain available. The Staffing page shows translator availability/workload and the project→Chief Editor assignment editor.
 
 ## Notification and daily record approval flow
 

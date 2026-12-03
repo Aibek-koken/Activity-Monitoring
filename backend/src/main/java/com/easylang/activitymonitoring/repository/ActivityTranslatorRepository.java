@@ -64,6 +64,18 @@ public interface ActivityTranslatorRepository extends JpaRepository<ActivityTran
                                                 @Param("date") LocalDate date);
 
     @Query("""
+            select assignment.activity.id
+            from ActivityTranslator assignment
+            where assignment.translator.id = :translatorId
+              and assignment.responsible = false
+              and assignment.activity.status in :statuses
+              and assignment.assignedDate <= :date
+            """)
+    List<Long> findActiveAssistantActivityIds(@Param("translatorId") Long translatorId,
+                                              @Param("statuses") Collection<ActivityStatus> statuses,
+                                              @Param("date") LocalDate date);
+
+    @Query("""
             select count(assignment) > 0
             from ActivityTranslator assignment
             where assignment.translator.id = :translatorId

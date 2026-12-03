@@ -9,7 +9,7 @@ public final class ProjectManagerDtos {
 
     public record DashboardResponse(List<TranslatorResponse> translators, List<ActivityAssignmentResponse> assignments) {}
     public record TranslatorResponse(Long id, String name, String initials, boolean available, int openActivities) {}
-    public record ActivityAssignmentResponse(Long activityId, String activityNumber, String activityName,
+    public record ActivityAssignmentResponse(Long activityId, Long projectId, String activityNumber, String activityName,
             String projectName, ActivityStatus status, List<AssignedTranslatorResponse> translators) {}
     public record AssignedTranslatorResponse(Long translatorId, String translatorName,
             boolean responsible, LocalDate assignedDate) {}
