@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-03
 
+## UI refresh — 2026-12-03
+
+Updated shared toolbar/sidebar placement, responsive workspace width, active navigation, reduced-motion-aware entrance, and the Project Manager welcome/quick-navigation panel. Internal forms and backend workflows are preserved. Resolved the merged API ManagerProject type-name collision.
+
 ## Integration outcome (2026-12-03)
 
 - Merged the remote `origin/main` history with local `main`, retaining both Sprint 5 project creation/navigation and remote Sprint 6 US-29/US-30 work. Local manager staffing/project edits were restored and integrated after the merge.

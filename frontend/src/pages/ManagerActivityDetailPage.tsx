@@ -124,7 +124,7 @@ export function ManagerActivityDetailPage() {
   const availableAssistants = translators.filter((person) => person.id !== activity?.responsibleTranslatorId
     && !activity?.assistantTranslators?.some((assistant) => assistant.id === person.id))
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Activity management" backTo={`/project-manager/projects/${project}`} backLabel="Back to project" navItems={managerNavigation(projects)}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Activity management" backTo={`/project-manager/projects/${project}`} backLabel={projects.find((item) => item.id === project)?.name ?? 'Project'} navItems={managerNavigation(projects)}>
     <div className="workspace-content manager-projects-page">
       {loading ? <p>Loading activity…</p> : !activity ? <p role="alert">{error || 'Activity not found.'}</p> : <>
         <section className="workspace-hero manager-project-heading"><div><p className="manager-context">{parent?.name || 'Project'} / {activity.number}</p><h1>{activity.name}</h1><p>{activity.status.replaceAll('_', ' ').toLowerCase()}</p></div>{canEdit && <button className="button button--secondary" onClick={() => { setEditing((value) => !value); setError(''); setEditNumber(activity.number); setEditName(activity.name); setEditStart(activity.startDate || ''); setEditDue(activity.dueDate || '') }} type="button"><Pencil size={16} aria-hidden="true" />{editing ? 'Cancel editing' : 'Edit activity'}</button>}</section>

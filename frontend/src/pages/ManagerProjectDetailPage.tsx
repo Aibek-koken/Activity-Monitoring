@@ -82,7 +82,7 @@ export function ManagerProjectDetailPage() {
     } finally { setSaving(false) }
   }
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Project details" backTo="/project-manager/projects" backLabel="Back to projects" navItems={managerNavigation(projects)}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Project details" backTo="/project-manager/projects" backLabel={project?.name ?? 'Projects'} navItems={managerNavigation(projects)}>
     <div className="workspace-content manager-projects-page">
       {loading ? <p>Loading project…</p> : error || !project ? <p role="alert">{error || 'Project not found.'}</p> : <>
         <section className="workspace-hero manager-project-heading"><div><h1>{project.name}</h1><p>Created {formatDate(project.createdDate)} · {project.activities.length} {project.activities.length === 1 ? 'activity' : 'activities'}</p></div><button className="button button--secondary" onClick={() => { setEditingProject((value) => !value); setProjectError(''); setProjectMessage(''); setProjectName(project.name) }} type="button"><Pencil size={16} aria-hidden="true" />{editingProject ? 'Cancel editing' : 'Edit project'}</button></section>

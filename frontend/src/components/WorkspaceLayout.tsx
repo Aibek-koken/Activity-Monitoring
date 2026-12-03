@@ -193,10 +193,10 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
   const collapsed = collapseState.locationKey === locationKey ? collapseState.items : {}
 
   return (
-    <div className={`workspace-shell${navigationHidden ? ' workspace-shell--nav-hidden' : ''}`}>
+    <div className={`workspace-shell workspace-shell--refresh${navigationHidden ? ' workspace-shell--nav-hidden' : ''}`}>
       <header className="workspace-topbar">
         <div className="workspace-topbar__identity">
-          <BrandMark compact />
+          <button aria-controls="workspace-navigation" aria-expanded={!navigationHidden} aria-label={navigationHidden ? 'Show navigation' : 'Hide navigation'} className="toolbar-navigation-toggle" onClick={toggleNavigation} type="button"><PanelLeftOpen size={20} aria-hidden="true" /></button><BrandMark compact />
         </div>
         <strong className="workspace-topbar__title">{title}</strong>
         <div className="workspace-topbar__actions">
@@ -231,7 +231,7 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
             const isActive = location.pathname === itemPath
               || (!item.end && location.pathname.startsWith(`${itemPath}/`))
             const hasChildren = Boolean(item.subItems?.length)
-            const expanded = !collapsed[item.to]
+            const expanded = collapsed[item.to] === undefined ? (role !== 'PROJECT_MANAGER' || isActive) : !collapsed[item.to]
             return <div className={`nav-group${role === 'PROJECT_MANAGER' && item.to === '/project-manager/projects' ? ' nav-group--project-tree' : ''}`} key={item.to}>
               <div className={`nav-root${isActive ? ' nav-root--active' : ''}`}>
                 <Link

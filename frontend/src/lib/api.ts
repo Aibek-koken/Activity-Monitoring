@@ -1,5 +1,5 @@
 import type { ManagerActivitySummary, ManagerActivityProgress } from '../types/manager-progress'
-import type { ManagerProject, ManagerProjectEditors, ManagerAssignedEditor, ManagerOpenReview, ManagerReviewTransfer } from '../types/manager-editor'
+import type { ManagerProject as EditorProject, ManagerProjectEditors, ManagerAssignedEditor, ManagerOpenReview, ManagerReviewTransfer } from '../types/manager-editor'
 import type { Role, User, WorkspaceData } from '../types/auth'
 import type {
   ActivityDetail,
@@ -569,7 +569,7 @@ export const projectManagerApi = {
 }
 
 export const managerEditorApi = {
-  projects(): Promise<{ projects: ManagerProject[] }> {
+  projects(): Promise<{ projects: EditorProject[] }> {
     return request('/v1/project-manager/chief-editors/projects')
   },
   projectEditors(projectId: number): Promise<ManagerProjectEditors> {
