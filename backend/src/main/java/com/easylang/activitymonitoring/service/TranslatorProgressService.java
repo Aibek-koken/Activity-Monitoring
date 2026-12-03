@@ -76,8 +76,8 @@ public class TranslatorProgressService {
                 .orElseGet(() -> new WeeklyEstimate(
                         activity, assignment.getTranslator(), weekStart, request.remainingTextVolume(), businessClock.instant()
                 ));
-        estimate.updateRemainingTextVolume(request.remainingTextVolume(), businessClock.instant());
         estimate.setCompletedVolumeSnapshot(workRecordRepository.sumActivityTranslatedVolume(activityId));
+        estimate.updateRemainingTextVolume(request.remainingTextVolume(), businessClock.instant());
         estimateRepository.save(estimate);
         return activityService.getAssignedActivity(translatorId, activityId);
     }

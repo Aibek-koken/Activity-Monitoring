@@ -790,19 +790,17 @@ describe('TranslatorActivityDetailPage', () => {
     }
   })
 
-  it('shows the activity in the sidebar and keeps list filters on its parent link', async () => {
+  it('returns to the same list filters through the breadcrumb', async () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
 
     renderPage('/translator/activities/101?q=privacy&assignment=responsible')
 
     await screen.findByRole('heading', { name: 'Privacy policy translation' })
-    const navigation = screen.getByRole('navigation', { name: 'Workspace navigation' })
-    expect(within(navigation).getByRole('link', { name: 'Activities' })).toHaveAttribute(
+    const breadcrumb = await screen.findByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(breadcrumb).getByRole('link', { name: 'Activities' })).toHaveAttribute(
       'href', '/translator?q=privacy&assignment=responsible',
     )
-    expect(within(navigation).getByText('EL-2026-001')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Back to activities' })).toHaveAttribute('href', '/translator?q=privacy&assignment=responsible')
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument()
+    expect(within(breadcrumb).getByText('EL-2026-001')).toHaveAttribute('aria-current', 'page')
   })
 
   it('filters the expanded history by inclusive dates and restores all records', async () => {

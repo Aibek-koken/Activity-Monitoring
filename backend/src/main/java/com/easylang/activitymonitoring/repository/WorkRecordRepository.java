@@ -21,10 +21,14 @@ public interface WorkRecordRepository extends JpaRepository<WorkRecord, Long> {
     }
 
     @Query("""
-            select record.activity.id as activityId, record.translator.id as translatorId,
-                   record.translatedVolume as translatedVolume, record.reworkPages as reworkPages,
-                   record.workHours as workHours, record.recordDate as recordDate
-            from WorkRecord record where record.activity.id in :activityIds
+            select record.activity.id as activityId,
+                   record.translator.id as translatorId,
+                   record.translatedVolume as translatedVolume,
+                   record.reworkPages as reworkPages,
+                   record.workHours as workHours,
+                   record.recordDate as recordDate
+            from WorkRecord record
+            where record.activity.id in :activityIds
             """)
     List<RecordFact> findRecordFacts(@Param("activityIds") Collection<Long> activityIds);
 
@@ -60,12 +64,6 @@ public interface WorkRecordRepository extends JpaRepository<WorkRecord, Long> {
     Optional<WorkRecord> findTopByActivityIdAndTranslatorIdOrderByRecordDateDescIdDesc(Long activityId, Long translatorId);
 
     long countByActivityIdAndTranslatorId(Long activityId, Long translatorId);
-
-    @Query("select coalesce(sum(record.translatedVolume), 0) from WorkRecord record where record.activity.id = :activityId")
-    BigDecimal sumActivityTranslatedVolume(@Param("activityId") Long activityId);
-
-    @Query("select sum(record.workHours) from WorkRecord record where record.activity.id = :activityId")
-    BigDecimal sumActivityKnownWorkHours(@Param("activityId") Long activityId);
 
     boolean existsByTranslatorIdAndRecordDate(Long translatorId, LocalDate recordDate);
 
@@ -106,4 +104,10 @@ public interface WorkRecordRepository extends JpaRepository<WorkRecord, Long> {
             @Param("activityId") Long activityId,
             @Param("translatorId") Long translatorId
     );
+
+    @Query("select coalesce(sum(record.translatedVolume), 0) from WorkRecord record where record.activity.id = :activityId")
+    BigDecimal sumActivityTranslatedVolume(@Param("activityId") Long activityId);
+
+    @Query("select sum(record.workHours) from WorkRecord record where record.activity.id = :activityId")
+    BigDecimal sumActivityKnownWorkHours(@Param("activityId") Long activityId);
 }

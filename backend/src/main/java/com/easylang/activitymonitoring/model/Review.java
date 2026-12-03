@@ -119,6 +119,12 @@ public class Review {
         return chiefEditor;
     }
 
+    public void reassignChiefEditor(User replacement) {
+        requireOpen();
+        if (replacement == null) throw new IllegalArgumentException("Replacement editor is required");
+        this.chiefEditor = replacement;
+    }
+
     public int getCycleNumber() {
         return cycleNumber;
     }
@@ -217,17 +223,6 @@ public class Review {
 
     public boolean isOpen() {
         return result == null;
-    }
-
-    public void reassignChiefEditor(User replacement) {
-        requireOpen();
-        if (replacement == null || replacement.getRole() != Role.CHIEF_EDITOR || !replacement.isActive()) {
-            throw new IllegalArgumentException("An active Chief Editor is required");
-        }
-        if (chiefEditor.getId().equals(replacement.getId())) {
-            throw new IllegalArgumentException("Choose a different Chief Editor");
-        }
-        chiefEditor = replacement;
     }
 
     public void schedule(BigDecimal hours) {

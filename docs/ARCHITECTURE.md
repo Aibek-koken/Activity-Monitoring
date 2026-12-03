@@ -1,13 +1,13 @@
 # Architecture
 
-Last updated: 2026-12-03
+Last updated: 2026-11-26
 
 ## Project Map
 
 - `backend/` is a Spring Boot 3 API. Entry point: `ActivityMonitoringApplication`.
 - `frontend/` is a React + TypeScript Vite app. Entry points: `frontend/src/main.tsx` and `frontend/src/App.tsx`.
 - `compose.yaml` runs local PostgreSQL on host port `55432`.
-- `backend/src/main/resources/db/migration/` contains Flyway migrations: V1 creates users, V2 adds projects/activities/assignments/work records, V3 renames the translated-volume column, V4 adds weekly estimates, project editor assignments, reviews, and notifications, V5 adds immutable Review document metadata/decisions, V5.1/V5.2 add Sprint 4 rework, V6 adds notification history and record edit requests, V7 adds explicit correction page numbers, V8 demotes duplicate responsible Chief Editor assignments, V9 enforces one responsible translator per activity, and V10 adds planned activity dates and draft status. Applied migrations are immutable.
+- `backend/src/main/resources/db/migration/` contains Flyway migrations: V1 creates users, V2 adds projects/activities/assignments/work records, V3 renames the translated-volume column, V4 adds weekly estimates, project editor assignments, reviews, and notifications, V5 adds immutable Review document metadata/decisions, V5.1/V5.2 add Sprint 4 rework, V6 adds notification history and record edit requests, V7 adds explicit correction page numbers, and V8 demotes duplicate responsible Chief Editor assignments. Applied migrations are immutable.
 - `docs/` contains handoff, architecture, design, API, status, and run notes.
 
 ## Backend Structure
@@ -29,11 +29,10 @@ Controllers call services; services use repositories; repositories work with mod
 ## Frontend Structure
 
 - `App.tsx` defines routes: `/`, `/login`, `/translator`, `/translator/activities/:activityId`, `/chief-editor`, `/chief-editor/reviews/:reviewId`, `/project-manager`, `/project-manager/requests`, and `*`.
-- `WorkspaceLayout` renders a full-width top bar above the workspace body. The brand lives in the top bar; a separate sidebar visibility control sits beside the floating sidebar and moves to the left edge when hidden. The visibility preference is a non-auth localStorage setting. On wide screens, balanced left/right grid columns keep page content centered in the viewport while the compact sidebar stays on the left; hiding it gives content the full centered canvas. It also owns expandable role navigation, top-bar profile/logout, contextual Help, and optional back links. Detail pages supply their current activity or review cycle; the sidebar owns parent navigation instead of content-level breadcrumbs. `ChiefEditorNavigation` builds the full assigned-project tree for both queue and review pages.
 - `auth/` owns in-memory session state and protected routing.
 - `lib/api.ts` is the HTTP boundary; it sends cookies and CSRF headers.
 - `lib/roles.ts` maps backend roles to labels and routes.
-- `pages/` contains landing/login, translator list/detail, Chief Editor queue/detail, Project Manager project/activity creation and assignment, staffing, editor support, activity progress, risk monitoring, edit requests, and 404.
+- `pages/` contains landing/login, translator list/detail, Chief Editor queue/detail, Project Manager staffing and edit requests, and 404.
 - `types/activity.ts`, `types/reminder.ts`, and `types/review.ts` define translator and Chief Editor API shapes; `lib/activity-format.ts` and `lib/validation.ts` support display and form validation.
 - `styles.css` holds shared product styling; `landing.css` holds landing-page styling.
 
@@ -94,16 +93,7 @@ The Chief Editor review page combines a PDF.js viewer, a mark list, expected tim
 
 `frontend/src/components/PdfReviewViewer.tsx` loads the PDF only when a review document is shown and fits the initial zoom to the available width, including mobile. `ReviewMarkedDocumentDialog` lets the responsible translator read the same marks without mutating them.
 
-## Project Manager project flow
-
-`ManagerProjectService` owns the Sprint 5 project foundation. It scopes every project and activity read/write to the signed-in Project Manager, derives the project status from activities, validates new project/activity input, and creates activities in `DRAFT` with planned dates. Planned dates are future or past scheduling data; only `startDate <= dueDate` is enforced. An activity can be created with its responsible translator and assisting translators in one transaction; first responsible assignment locks the activity and translator, checks the five-active-responsible limit, saves the single responsible assignment, then moves the activity to `ASSIGNED`. The manager can later edit activity details and adjust assisting translators; assisting translators with recorded work cannot be removed.
-
-Sprint 6 adds manager-scoped editor support/review transfer (`ManagerEditorService`), read-only activity progress (`ManagerProgressService`), and risk/performance aggregates (`ProjectMonitoringService`). Review transfers lock the open Review and write an audit record in the same transaction. V14 snapshots completed translation volume when a weekly estimate is saved; US-31 total work is that snapshot plus the saved remaining estimate. V15 adds an activity volume unit for manager reporting. Current translator entry and PDF correction remain page-based, so non-page units are not yet safe for end-to-end use.
-
-The same service owns the project editorial team. A project stores one responsible Chief Editor, used for final-version routing, plus optional additional editors in `project_chief_editors`. `PUT /project-manager/projects/{projectId}/editors` replaces that team atomically, validates active `CHIEF_EDITOR` accounts, and rejects duplicate editor IDs. Managers may assign an editor who already leads another project so a new project can still be staffed; the UI discloses each editor's responsible-project and open-review load. One responsible editor per project remains enforced by the database unique key. `ManagerProjectController` maps the routes and Spring Security requires the manager role and CSRF for writes. `ManagerNavigation` renders Projects → project → activity across manager pages; the existing staffing and edit-request routes remain available. The Staffing page shows translator availability/workload and the project→Chief Editor assignment editor.
-
 ## Notification and daily record approval flow
-
 
 Flyway V6 adds soft deletion to notifications and a `work_record_edit_requests` table. `NotificationHistoryService` owns paginated history, read state, unread counts, and explicit soft deletion. `WorkRecordEditService` owns requests, manager decisions, and one-time consumption of an approval before `TranslatorActivityService` updates a record. Controllers only map HTTP requests; Spring Security enforces translator and manager routes, while services check record ownership and project manager identity. Notifications use a distinct dedupe key per request transition.
 

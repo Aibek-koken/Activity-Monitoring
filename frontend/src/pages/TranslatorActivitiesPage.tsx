@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { AlertCircle, ClipboardList, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Breadcrumbs } from '../components/Breadcrumbs'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { activityStatusLabels, formatDate, formatPages, statusClassName } from '../lib/activity-format'
 import { translatorActivityApi } from '../lib/api'
@@ -163,6 +164,7 @@ export function TranslatorActivitiesPage() {
       title="Assigned activities"
     >
       <div className="workspace-content translator-workspace">
+        <Breadcrumbs items={[{ label: 'Activities' }]} />
         <header className="translator-hero">
           <h1>Assigned activities</h1>
         </header>

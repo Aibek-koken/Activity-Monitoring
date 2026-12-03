@@ -10,13 +10,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
-    List<Activity> findByProjectIdOrderByCreatedDateDescActivityNumberAsc(Long projectId);
-
-    long countByProjectId(Long projectId);
-
-    long countByProjectIdAndStatus(Long projectId, com.easylang.activitymonitoring.model.ActivityStatus status);
-
-    boolean existsByActivityNumberIgnoreCase(String activityNumber);
     Optional<Activity> findByActivityNumber(String activityNumber);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -62,4 +55,13 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
             @Param("translatorId") Long translatorId,
             @Param("activityId") Long activityId
     );
+
+    @Query("""
+            select activity
+            from Activity activity
+            join fetch activity.project project
+            where activity.id = :activityId and project.projectManager.id = :managerId
+            """)
+    Optional<Activity> findByIdAndProjectManagerId(@Param("activityId") Long activityId,
+                                                    @Param("managerId") Long managerId);
 }

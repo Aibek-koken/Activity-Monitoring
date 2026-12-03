@@ -5,6 +5,22 @@ import com.easylang.activitymonitoring.dto.ProjectManagerDtos.AssignedTranslator
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.DashboardResponse;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ReplaceTranslatorRequest;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.TranslatorResponse;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ChiefEditorResponse;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ChiefEditorRosterResponse;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.OpenReviewResponse;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ActivityProgressResponse;
+import com.easylang.activitymonitoring.model.Project;
+import com.easylang.activitymonitoring.model.ProjectChiefEditor;
+import com.easylang.activitymonitoring.model.Review;
+import com.easylang.activitymonitoring.model.ReviewReassignment;
+import com.easylang.activitymonitoring.repository.ActivityRepository;
+import com.easylang.activitymonitoring.repository.ProjectRepository;
+import com.easylang.activitymonitoring.repository.ProjectChiefEditorRepository;
+import com.easylang.activitymonitoring.repository.ReviewRepository;
+import com.easylang.activitymonitoring.repository.ReviewReassignmentRepository;
+import com.easylang.activitymonitoring.repository.WeeklyEstimateRepository;
+import com.easylang.activitymonitoring.repository.WorkRecordRepository;
+import com.easylang.activitymonitoring.repository.ChiefEditorAvailabilityRepository;
 import com.easylang.activitymonitoring.model.ActivityStatus;
 import com.easylang.activitymonitoring.model.ActivityTranslator;
 import com.easylang.activitymonitoring.model.Role;
@@ -12,6 +28,8 @@ import com.easylang.activitymonitoring.model.User;
 import com.easylang.activitymonitoring.repository.ActivityTranslatorRepository;
 import com.easylang.activitymonitoring.repository.UserRepository;
 import java.time.LocalDate;
+import java.time.Instant;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -25,10 +43,33 @@ import org.springframework.web.server.ResponseStatusException;
 public class ProjectManagerService {
     private final ActivityTranslatorRepository assignments;
     private final UserRepository users;
+    private final ProjectRepository projects;
+    private final ActivityRepository activities;
+    private final ProjectChiefEditorRepository chiefEditorAssignments;
+    private final ReviewRepository reviews;
+    private final ReviewReassignmentRepository reassignmentHistory;
+    private final WorkRecordRepository workRecords;
+    private final WeeklyEstimateRepository estimates;
+    private final ChiefEditorAssignmentService editorAssignmentService;
+    private final ChiefEditorAvailabilityRepository availability;
 
-    public ProjectManagerService(ActivityTranslatorRepository assignments, UserRepository users) {
+    public ProjectManagerService(ActivityTranslatorRepository assignments, UserRepository users,
+            ProjectRepository projects, ActivityRepository activities,
+            ProjectChiefEditorRepository chiefEditorAssignments, ReviewRepository reviews,
+            ReviewReassignmentRepository reassignmentHistory, WorkRecordRepository workRecords,
+            WeeklyEstimateRepository estimates, ChiefEditorAssignmentService editorAssignmentService,
+            ChiefEditorAvailabilityRepository availability) {
         this.assignments = assignments;
         this.users = users;
+        this.projects = projects;
+        this.activities = activities;
+        this.chiefEditorAssignments = chiefEditorAssignments;
+        this.reviews = reviews;
+        this.reassignmentHistory = reassignmentHistory;
+        this.workRecords = workRecords;
+        this.estimates = estimates;
+        this.editorAssignmentService = editorAssignmentService;
+        this.availability = availability;
     }
 
     @Transactional(readOnly = true)
@@ -51,9 +92,9 @@ public class ProjectManagerService {
                     .map(a -> new AssignedTranslatorResponse(a.getTranslator().getId(),
                             a.getTranslator().getFullName(), a.isResponsible(), a.getAssignedDate()))
                     .toList();
-            return new ActivityAssignmentResponse(activity.getId(), activity.getProject().getId(),
-                    activity.getActivityNumber(), activity.getActivityName(), activity.getProject().getProjectName(),
-                    activity.getStatus(), assignedTranslators);
+            return new ActivityAssignmentResponse(activity.getId(), activity.getProject().getId(), activity.getActivityNumber(),
+                    activity.getActivityName(), activity.getProject().getProjectName(), activity.getStatus(),
+                    assignedTranslators);
         }).toList();
         return new DashboardResponse(translators, rows);
     }
@@ -94,6 +135,101 @@ public class ProjectManagerService {
                 .forEach(assignments::delete);
         assignments.flush();
         existing.setResponsible(true);
+    }
+
+    @Transactional(readOnly = true)
+    public ChiefEditorRosterResponse chiefEditors(Long managerId, Long projectId) {
+        Project project = ownedProject(managerId, projectId);
+        List<ProjectChiefEditor> assigned = chiefEditorAssignments.findProjectAssignments(projectId);
+        var assignedIds = assigned.stream().map(a -> a.getChiefEditor().getId()).collect(Collectors.toSet());
+        List<ChiefEditorResponse> assignedRows = assigned.stream()
+                .map(a -> chiefEditorRow(a.getChiefEditor(), true, a.isResponsible())).toList();
+        var alreadyWorkingElsewhere = chiefEditorAssignments.findChiefEditorIdsAssignedToOtherProjects(projectId);
+        List<ChiefEditorResponse> availableRows = users.findByRoleAndActiveTrueOrderByFullNameAsc(Role.CHIEF_EDITOR)
+                .stream().filter(editor -> !assignedIds.contains(editor.getId())
+                        && alreadyWorkingElsewhere.contains(editor.getId()))
+                .map(editor -> chiefEditorRow(editor, false, false))
+                .filter(this::hasConfirmedCapacity).toList();
+        List<OpenReviewResponse> open = reviews.findOpenByProjectId(project.getId()).stream()
+                .map(review -> new OpenReviewResponse(review.getId(), review.getChiefEditor().getId(),
+                        review.getActivity().getActivityNumber(),
+                        review.getActivity().getActivityName(), review.getChiefEditor().getFullName())).toList();
+        return new ChiefEditorRosterResponse(assignedRows, availableRows, open);
+    }
+
+    @Transactional
+    public void assignAdditionalEditor(Long managerId, Long projectId, Long chiefEditorId) {
+        Project project = ownedProject(managerId, projectId);
+        if (chiefEditorId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chief Editor is required");
+        User editor = users.findById(chiefEditorId)
+                .filter(user -> user.isActive() && user.getRole() == Role.CHIEF_EDITOR)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chief Editor is unavailable"));
+        if (!chiefEditorAssignments.findChiefEditorIdsAssignedToOtherProjects(projectId).contains(chiefEditorId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose an editor assigned to another project");
+        }
+        if (!hasConfirmedCapacity(chiefEditorRow(editor, false, false))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The editor does not have confirmed free capacity");
+        }
+        if (chiefEditorAssignments.existsByProjectIdAndChiefEditorId(projectId, chiefEditorId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chief Editor is already assigned to this project");
+        }
+        editorAssignmentService.assign(project, editor, false);
+    }
+
+    @Transactional
+    public void reassignOpenReview(Long managerId, Long projectId, Long reviewId, Long chiefEditorId) {
+        ownedProject(managerId, projectId);
+        Review review = reviews.findByIdAndProjectIdForUpdate(reviewId, projectId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+        if (!review.isOpen()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Closed reviews cannot be reassigned");
+        if (chiefEditorId == null || !chiefEditorAssignments.existsByProjectIdAndChiefEditorId(projectId, chiefEditorId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose an editor assigned to this project");
+        }
+        User replacement = users.findById(chiefEditorId)
+                .filter(user -> user.isActive() && user.getRole() == Role.CHIEF_EDITOR)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chief Editor is unavailable"));
+        User previous = review.getChiefEditor();
+        if (previous.getId().equals(replacement.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a different Chief Editor");
+        }
+        review.reassignChiefEditor(replacement);
+        reassignmentHistory.save(new ReviewReassignment(review,
+                users.findById(managerId).orElseThrow(), previous, replacement, Instant.now()));
+    }
+
+    @Transactional(readOnly = true)
+    public ActivityProgressResponse progress(Long managerId, Long activityId) {
+        var activity = activities.findByIdAndProjectManagerId(activityId, managerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Activity not found"));
+        BigDecimal volume = workRecords.sumActivityTranslatedVolume(activityId);
+        BigDecimal hours = workRecords.sumActivityKnownWorkHours(activityId);
+        var latest = estimates.findByActivityIdOrderByWeekStartDateDesc(activityId).stream().findFirst().orElse(null);
+        boolean hasHistorical = latest != null && latest.getCompletedVolumeSnapshot() != null;
+        BigDecimal estimatedTotal = hasHistorical
+                ? latest.getCompletedVolumeSnapshot().add(latest.getRemainingTextVolume()) : null;
+        return new ActivityProgressResponse(activity.getId(), volume, hours,
+                workRecords.countByActivityId(activityId), latest == null ? null : latest.getRemainingTextVolume(),
+                latest == null ? null : latest.getWeekStartDate(), estimatedTotal, hasHistorical,
+                activity.getVolumeUnit(), activity.getVolumeUnit().plural());
+    }
+
+    private ChiefEditorResponse chiefEditorRow(User editor, boolean assigned, boolean responsible) {
+        var declaredAvailability = availability.findById(editor.getId()).orElse(null);
+        return new ChiefEditorResponse(editor.getId(), editor.getFullName(), editor.getInitials(),
+                reviews.countOpenByChiefEditor(editor.getId()),
+                reviews.sumOpenExpectedHoursByChiefEditor(editor.getId()), assigned, responsible,
+                declaredAvailability == null ? null : declaredAvailability.getWeeklyHours(),
+                reviews.countOpenReviewsWithoutEstimate(editor.getId()));
+    }
+
+    private boolean hasConfirmedCapacity(ChiefEditorResponse editor) {
+        return editor.weeklyAvailabilityHours() != null && editor.reviewsWithoutEstimate() == 0
+                && editor.expectedHours().compareTo(editor.weeklyAvailabilityHours()) < 0;
+    }
+
+    private Project ownedProject(Long managerId, Long projectId) {
+        return projects.findById(projectId).filter(project -> project.getProjectManager().getId().equals(managerId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
     }
 
     private boolean isOpen(ActivityStatus status) {

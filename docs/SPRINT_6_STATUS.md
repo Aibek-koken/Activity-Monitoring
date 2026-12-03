@@ -1,29 +1,36 @@
-# Sprint 6 — Project Manager workflows
+# Sprint 6 — Manager support and progress
 
-Last updated: 2026-12-03
+Status: implemented locally for the three stories shown in the supplied screenshot (US-29 to US-31), plus US-34 to US-36 (monitoring and units). Build and automated checks could not be run in the provided environment.
 
-## Integrated stories
+## Delivered scope
 
-| Story | Current implementation |
+| Story | Result |
 | --- | --- |
-| US-31 — Assign Additional Chief Editor | Project Managers can add supporting editors while retaining the responsible editor, see editor workload/capacity, and transfer an open review to an assigned supporting editor. Review ownership changes are recorded in V13 audit history. |
-| US-32 — View Activity Progress | The manager can inspect records and estimates for owned activities, including unassigned activities, with unknown hours/estimates kept distinct from zero. Previous translators' activity records remain included. |
-| US-33 — View Estimated Total Work | Each new weekly estimate stores the completed translated volume known when it was saved. The manager sees that snapshot plus remaining volume. Older estimates without snapshots report unavailable. |
-| US-34 — Detect Problematic Activities | Monitoring flags open assigned activities for rising total estimates, no daily work after seven days, or very low progress after fourteen days. The response provides thresholds and reason text. |
-| US-35 — Monitor Translator Performance | Monitoring flags frequent correction requests / high redo volume and pace below the unit-specific team median. Missing evidence is shown as insufficient data. Review outcomes are attributed to the activity's current responsible translator. |
-| US-36 — units | The workbook story is brief and ambiguous. Following the branch handoff interpretation, activities have `PAGES`, `WORDS`, `CHARACTERS`, or `LINES` metadata. Manager progress and monitoring label and compare volumes by unit. V15 defaults existing activities to `PAGES`. |
+| US-29 Assign Additional Chief Editor | A Project Manager can add an assisting Chief Editor to one of their projects. The responsible editor stays assigned. The backend only offers editors assigned to another project when their declared weekly availability exceeds their open review hours and every open review has an estimate. The manager can transfer an individual open review to an assigned editor; closed reviews cannot move. Each transfer records the manager, previous editor, new editor, and timestamp. |
+| US-30 View Activity Progress | On the staffing page, a manager can expand any activity to see recorded work hours, total recorded translation volume, latest remaining volume, date of that estimate, and number of work records. Unknown hours or estimates remain “No data.” |
+| US-31 View Estimated Total Work | The manager sees actual recorded volume alongside the estimated full volume. The full estimate is the completed-volume snapshot plus remaining volume captured when the weekly estimate was saved. Existing weekly estimates have no snapshot and are shown as unavailable rather than recomputed from today's records. |
+| US-34 Detect Problematic Activities | A manager sees open activities flagged when the weekly estimated total keeps growing, when no work is recorded a week after assignment, or when progress against the latest estimated total is very low after two weeks. Each flag explains itself with numbers; thresholds are returned by the API and shown on the page. |
+| US-35 Monitor Translator Performance | A manager sees translators with frequent correction requests / many pages sent back, and translators working well below the team median pace. Missing data (fewer than 8 timed hours, fewer than 2 decided reviews, no peer) is shown as "not enough data" instead of a guess. |
+| US-36 units | Activities carry a structured volume unit type (`PAGES`, `WORDS`, `CHARACTERS`, `LINES`; V15, default pages). Manager progress and monitoring screens label volumes with the activity's unit, and pace is only compared within one unit. **Interpretation:** the workbook row says only "divide the names of the elements into structured types of elements"; it was read as unit-of-measure types. |
 
-## Integration and data notes
+## Data and access rules
 
-- Local Sprint 5 project/activity creation, editing, and team staffing remain in `main` alongside remote US-29/US-30 screens and APIs.
-- The incoming branch labels US-31/US-32 as US-29/US-30; the current workbook is authoritative and uses US-31 for additional Chief Editor assignment and US-32/US-33 for activity progress/estimated total work.
-- V13 already creates review transfer history. V14 adds `weekly_estimates.completed_volume_snapshot`; V15 adds `activities.volume_unit` with `PAGES` as the default. Applied migrations are not edited.
-- The uploaded snapshot branch used a different V14 checksum/name and also created a separate `review_reassignment_history` table. The integrated implementation instead uses V13 `review_transfers`. A database that already applied the snapshot's V14 needs a reviewed Flyway history/schema reconciliation before running this version; do not edit the shared migration to hide the mismatch.
-- Unit values are currently metadata for manager progress and monitoring. Translator work-entry and PDF correction flows remain page-based, so non-page units are not yet fully end-to-end supported and should not be offered for new work until those flows are generalized.
-- Risk thresholds are service constants returned by the monitoring API. They are not configurable by project.
-- Reported translated volume can include overlapping work by multiple translators because the domain has no exclusive source-text ranges. It is not a verified unique-text completion figure.
-- Performance rates need a minimum of eight timed work hours; correction rates need at least two decided reviews; pace needs at least two eligible teammates for a median. Insufficient samples do not create flags.
+- Manager reads and writes verify project ownership on the backend; activity progress is scoped directly to the authenticated manager.
+- Editor assignment is always assisting. It does not remove or replace the responsible editor.
+- Review transfers lock the review row, require it to remain open, and commit the new reviewer with its audit record in one transaction.
+- Flyway V14 follows the V10–V13 slots reserved for unfinished Sprint 5 work. Its snapshot-column addition is idempotent to accommodate the earlier Sprint 5 progress migration when that work is integrated.
+- Work volume is the sum of submitted activity records. The current assignment model has no exclusive text ranges, so two translators may report overlapping pages. The manager screen states this limitation.
+- Time totals include known hours only. Editors with an open review missing an estimate are treated as unknown capacity.
+
+## Monitoring limitations (US-34 to US-36)
+
+- Reviews carry no translator, so correction results are attributed to the activity's current responsible translator; a replaced translator's earlier reviews move with the activity.
+- Page counts to redo are physical pages, so the redo percentage is calculated only for page-unit activities.
+- Translator-facing forms and PDF review screens remain page-based; the unit type currently affects manager views only. There is no UI to change an activity's unit yet (project/activity creation is still planned).
+- Thresholds are code constants in `ProjectMonitoringService`, not per-project settings.
 
 ## Verification
 
-The 2026-12-03 integration session did not run automated tests or builds. The remote branch handoff contains prior branch-specific verification, but the combined local history and migrations still need full regression and PostgreSQL migration verification.
+- `ProjectMonitoringServiceIntegrationTest` and `ProjectManagerMonitoringPage.test.tsx` were added but not run. The monitoring service logic was executed outside Spring with stub repositories against the same scenarios and passed; JPQL queries, Flyway V15 and the UI still need a real run.
+- Automated checks were not run: Maven is not installed, the available Java runtime is Java 8 while the project targets Java 17, and npm plus installed frontend packages are unavailable in PATH/workspace (Node.js 24 is present).
+- PostgreSQL migration and browser flow remain to be exercised in an environment with Java 17, Maven, Node.js/npm, and PostgreSQL.

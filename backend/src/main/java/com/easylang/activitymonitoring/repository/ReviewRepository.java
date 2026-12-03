@@ -7,8 +7,8 @@ import com.easylang.activitymonitoring.model.User;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,14 +34,19 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
         Integer getCorrectionPages();
     }
 
-    @Query("select review.id as reviewId, review.activity.id as activityId, review.result as result, review.correctionPages as correctionPages from Review review where review.activity.id in :activityIds and review.result is not null")
+    @Query("""
+            select review.id as reviewId,
+                   review.activity.id as activityId,
+                   review.result as result,
+                   review.correctionPages as correctionPages
+            from Review review
+            where review.activity.id in :activityIds and review.result is not null
+            """)
     List<DecidedReviewFact> findDecidedFacts(@Param("activityIds") Collection<Long> activityIds);
 
     boolean existsByActivityIdAndCycleNumber(Long activityId, int cycleNumber);
 
     long countByActivityId(Long activityId);
-
-    long countByChiefEditorIdAndResultIsNull(Long chiefEditorId);
 
     List<Review> findByActivityIdOrderByCycleNumberDesc(Long activityId);
 
@@ -164,6 +169,31 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
               and review.result is null
             """)
     OpenWorkload summarizeOpenWorkload(@Param("chiefEditorId") Long chiefEditorId);
+
+    @Query("select count(review) from Review review where review.chiefEditor.id = :chiefEditorId and review.result is null")
+    long countOpenByChiefEditor(@Param("chiefEditorId") Long chiefEditorId);
+
+    @Query("select coalesce(sum(review.expectedCheckingHours), 0) from Review review " +
+            "where review.chiefEditor.id = :chiefEditorId and review.result is null")
+    BigDecimal sumOpenExpectedHoursByChiefEditor(@Param("chiefEditorId") Long chiefEditorId);
+
+    @Query("select count(review) from Review review where review.chiefEditor.id = :chiefEditorId " +
+            "and review.result is null and review.expectedCheckingHours is null")
+    long countOpenReviewsWithoutEstimate(@Param("chiefEditorId") Long chiefEditorId);
+
+    @Query("""
+            select review from Review review join fetch review.activity activity
+            join fetch review.chiefEditor
+            where activity.project.id = :projectId and review.result is null
+            order by review.submittedAt
+            """)
+    List<Review> findOpenByProjectId(@Param("projectId") Long projectId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select review from Review review join fetch review.activity activity join fetch activity.project " +
+            "where review.id = :reviewId and activity.project.id = :projectId")
+    Optional<Review> findByIdAndProjectIdForUpdate(@Param("reviewId") Long reviewId,
+                                                   @Param("projectId") Long projectId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

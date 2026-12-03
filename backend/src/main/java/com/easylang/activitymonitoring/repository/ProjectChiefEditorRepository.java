@@ -16,8 +16,6 @@ public interface ProjectChiefEditorRepository extends JpaRepository<ProjectChief
 
     long countByChiefEditorIdAndResponsibleTrue(Long chiefEditorId);
 
-    long countByChiefEditorId(Long chiefEditorId);
-
     @Query("""
             select assignment
             from ProjectChiefEditor assignment
@@ -27,21 +25,12 @@ public interface ProjectChiefEditorRepository extends JpaRepository<ProjectChief
             """)
     List<ProjectChiefEditor> findAssignedProjects(@Param("chiefEditorId") Long chiefEditorId);
 
-    @Query("""
-            select assignment
-            from ProjectChiefEditor assignment
-            join fetch assignment.chiefEditor
-            where assignment.project.id = :projectId
-            order by assignment.responsible desc, lower(assignment.chiefEditor.fullName)
-            """)
-    List<ProjectChiefEditor> findAllByProjectIdWithEditor(@Param("projectId") Long projectId);
+    @Query("select assignment from ProjectChiefEditor assignment join fetch assignment.chiefEditor " +
+            "where assignment.project.id = :projectId order by assignment.responsible desc, assignment.id")
+    List<ProjectChiefEditor> findProjectAssignments(@Param("projectId") Long projectId);
 
-    @Query("""
-            select assignment
-            from ProjectChiefEditor assignment
-            join fetch assignment.chiefEditor
-            join assignment.project project
-            where project.projectManager.id = :managerId
-            """)
-    List<ProjectChiefEditor> findAllForManagerWithEditor(@Param("managerId") Long managerId);
+    @Query("select distinct assignment.chiefEditor.id from ProjectChiefEditor assignment " +
+            "where assignment.project.id <> :projectId and assignment.chiefEditor.active = true " +
+            "and assignment.chiefEditor.role = com.easylang.activitymonitoring.model.Role.CHIEF_EDITOR")
+    List<Long> findChiefEditorIdsAssignedToOtherProjects(@Param("projectId") Long projectId);
 }

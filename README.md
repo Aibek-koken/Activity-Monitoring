@@ -10,7 +10,7 @@
 
 **Full-stack activity tracking system with secure authentication, role-based workspaces, and translator progress records.**
 
-**Project status:** Sprints 1–4 are implemented locally. Translators can record daily work and rework pages, send weekly or final PDF/DOCX versions, receive correction feedback, and upload immutable corrected cycles. Chief Editors can work from an assigned queue, review PDFs in-app with linked marks, estimate checking time, compare the whole queue with their weekly availability, request correction with pages, or approve.
+**Project status:** Sprints 1–4 are implemented locally, the first Sprint 5 staffing slice is integrated, and the three Sprint 6 stories supplied for this task are implemented locally. Project Managers can add an assisting Chief Editor, transfer an open review, and inspect activity progress and saved total-work estimates. Automated checks for this delivery still need to run in an environment with Java 17, Maven, npm, and the frontend packages installed.
 
 The repository contains an independent Spring Boot API and React/TypeScript frontend. The strongest part of the project is the security and access model: authentication is enforced on the server, protected again in the client, and tied to real database-backed roles.
 
@@ -89,7 +89,9 @@ Run the Sprint 4 PostgreSQL/security/cross-role browser flow in its own disposab
 | Sprint 2 | Complete locally | Translator assignments, activity details, daily work records, history and filters |
 | Sprint 3 | Complete locally | Weekly estimates, daily/weekly reminders, Finish, and submission with Review cycle 1 |
 | Sprint 4 | Complete locally | Weekly/final versions, in-app PDF marks, correction pages/rework, editor capacity and approval |
-| Sprint 5 | Partial | Manager project/activity creation, first responsible assignment, staffing dashboard and replacement; advanced availability/workload rules remain planned |
+| Sprint 5 | Partial | Manager staffing dashboard and responsible-translator replacement; project creation and risk monitoring remain planned |
 | Sprint 6 | Planned | Integrated alpha workflow and demonstration |
+
+The requested Sprint 6 stories (additional Chief Editor, activity progress, and estimated total work) are implemented in [`SPRINT_6_STATUS.md`](docs/SPRINT_6_STATUS.md). This does not mark the full alpha sprint complete.
 
 See [Sprint 2 status](docs/SPRINT_2_STATUS.md), the [Sprint 2 process report](docs/SPRINT_2_PROCESS_REPORT.md), [Sprint 3 status](docs/SPRINT_3_STATUS.md), and [Sprint 4 status](docs/SPRINT_4_STATUS.md) for delivered behavior and verification. The current system is described in [architecture](docs/ARCHITECTURE.md), the [API contract](docs/API.md), the [design notes](docs/DESIGN.md), the [run guide](docs/run.md), and [STATE.md](docs/STATE.md).

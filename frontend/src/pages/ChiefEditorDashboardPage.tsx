@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Clock3,
   FileCheck2,
   Gauge,
@@ -13,10 +14,16 @@ import {
 } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
-import { chiefEditorNavigation } from '../components/ChiefEditorNavigation'
 import { formatCheckingTime, formatDate, formatDateTimeInAlmaty, toNumberOrNull } from '../lib/activity-format'
 import { ApiError, chiefEditorApi } from '../lib/api'
 import type { AssignedProject, ReviewQueue, ReviewWorkload } from '../types/review'
+
+const reviewNav = [{
+  end: false,
+  icon: <ClipboardCheck size={18} aria-hidden="true" />,
+  label: 'Review queue',
+  to: '/chief-editor',
+}]
 
 function plural(value: number, singular: string, pluralForm = `${singular}s`) {
   return `${value} ${value === 1 ? singular : pluralForm}`
@@ -130,13 +137,7 @@ export function ChiefEditorDashboardPage() {
   const completeForecast = workload?.completeForecast ?? false
 
   return (
-    <WorkspaceLayout
-      navItems={chiefEditorNavigation(projects, selectedProjectId)}
-      backTo={selectedProjectId ? '/chief-editor' : undefined}
-      backLabel="Back to projects"
-      role="CHIEF_EDITOR"
-      title="Review queue"
-    >
+    <WorkspaceLayout navItems={reviewNav} role="CHIEF_EDITOR" title="Review queue">
       <div className="workspace-content chief-editor-workspace">
         {decisionNotice && <p className="form-success" role="status">{decisionNotice}</p>}
         <header className="chief-editor-heading">
@@ -270,6 +271,7 @@ export function ChiefEditorDashboardPage() {
               </section>}
 
               {selectedProjectId && queue && <section className="review-queue" aria-labelledby="review-queue-title">
+                <button className="button button--ghost button--compact" onClick={() => setParams({})} type="button"><ChevronLeft size={16} /> All projects</button>
                 <div className="review-queue-filters">
                   <label className="field-group" htmlFor="review-search">Search activities
                     <input id="review-search" onChange={(event) => setReviewSearchDraft(event.target.value)} placeholder="Number or name" type="search" value={reviewSearchDraft} />

@@ -19,6 +19,10 @@ public interface WeeklyEstimateRepository extends JpaRepository<WeeklyEstimate, 
     @Query("select estimate.activity.id from WeeklyEstimate estimate where estimate.weekStartDate = :weekStartDate")
     List<Long> findActivityIdsEstimatedForWeek(@Param("weekStartDate") LocalDate weekStartDate);
 
-    @Query("select estimate from WeeklyEstimate estimate where estimate.activity.id in :activityIds order by estimate.activity.id, estimate.weekStartDate")
+    @Query("""
+            select estimate from WeeklyEstimate estimate
+            where estimate.activity.id in :activityIds
+            order by estimate.activity.id asc, estimate.weekStartDate asc
+            """)
     List<WeeklyEstimate> findForActivities(@Param("activityIds") Collection<Long> activityIds);
 }

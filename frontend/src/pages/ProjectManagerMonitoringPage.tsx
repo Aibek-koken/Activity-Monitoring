@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertCircle, RefreshCw } from 'lucide-react'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
-import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
+import { managerNavItems } from '../components/managerNav'
 import { formatDate, formatVolume } from '../lib/activity-format'
 import {
   ApiError,
@@ -130,8 +130,7 @@ function TranslatorPerformanceSection() {
 }
 
 export function ProjectManagerMonitoringPage() {
-  const { projects } = useManagerProjects()
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Monitoring" navItems={managerNavigation(projects)}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Monitoring" navItems={managerNavItems}>
     <div className="workspace-content">
       <section className="workspace-hero">
         <div><h1>Risk monitoring</h1><p>Spot activities and translators that need your attention early, with the numbers behind every flag.</p></div>
