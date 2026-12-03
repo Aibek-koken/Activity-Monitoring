@@ -57,13 +57,13 @@ public class WeeklyEstimate {
         this.updatedAt = now;
     }
 
+    public void setCompletedVolumeSnapshot(BigDecimal completedVolumeSnapshot) {
+        this.completedVolumeSnapshot = completedVolumeSnapshot;
+    }
+
     public void updateRemainingTextVolume(BigDecimal remainingTextVolume, Instant now) {
         this.remainingTextVolume = remainingTextVolume;
         this.updatedAt = now;
-    }
-
-    public void setCompletedVolumeSnapshot(BigDecimal completedVolumeSnapshot) {
-        this.completedVolumeSnapshot = completedVolumeSnapshot;
     }
 
     public Long getId() {

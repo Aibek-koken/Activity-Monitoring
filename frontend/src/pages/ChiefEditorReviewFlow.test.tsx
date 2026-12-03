@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import type { ChiefEditorReview } from '../types/review'
@@ -66,10 +66,7 @@ function installFetch(review = openReview) {
 
     if (url.endsWith('/v1/auth/me')) return jsonResponse(editor)
     if (url.endsWith('/v1/chief-editor/projects')) {
-      return jsonResponse({ projects: [
-        { createdDate: '2026-08-15', id: 21, projectName: 'Central Asia Legal Portal', responsible: true },
-        { createdDate: '2026-08-20', id: 22, projectName: 'Retail Launch Localization', responsible: true },
-      ] })
+      return jsonResponse({ projects: [{ createdDate: '2026-08-15', id: 21, projectName: 'Central Asia Legal Portal', responsible: true }] })
     }
     if (url.includes('/v1/chief-editor/reviews?')) {
       return jsonResponse({ page: 0, reviews: decided ? [] : [queueReview], size: 20, totalElements: decided ? 0 : 1, totalPages: 1 })
@@ -126,34 +123,11 @@ function renderAt(path: string) {
 describe('Chief Editor review flow', () => {
   beforeEach(() => {
     window.history.pushState({}, '', '/')
-    localStorage.removeItem('easylang:navigation-hidden')
   })
 
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
-    localStorage.removeItem('easylang:navigation-hidden')
-  })
-
-  it('moves the brand to the header and keeps navigation hidden until reopened', async () => {
-    installFetch()
-    renderAt('/chief-editor')
-
-    const navigation = await screen.findByRole('navigation', { name: 'Workspace navigation' })
-    expect(await within(navigation).findByRole('link', { name: 'Central Asia Legal Portal' }, { timeout: 10000 })).toBeInTheDocument()
-    expect(screen.getByLabelText('EasyLang Activity Monitoring').closest('header')).toBeInTheDocument()
-    const toggle = screen.getByRole('button', { name: 'Hide navigation' })
-    expect(toggle.closest('header')).toBeNull()
-    expect(toggle.parentElement).toBe(navigation.closest('aside')?.parentElement)
-    fireEvent.click(screen.getByRole('button', { name: 'Hide navigation' }))
-    expect(navigation).not.toBeVisible()
-    expect(screen.getByRole('button', { name: 'Show navigation' })).toHaveAttribute('aria-expanded', 'false')
-
-    fireEvent.click(screen.getByRole('button', { name: /Central Asia Legal Portal/ }))
-    expect(await screen.findByRole('heading', { name: 'Open versions' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Show navigation' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Show navigation' }))
-    expect(within(screen.getByRole('navigation', { name: 'Workspace navigation' })).getByText('Central Asia Legal Portal')).toHaveAttribute('aria-current', 'page')
   })
 
   it('shows assigned projects, the open review queue, and one compact workload summary', async () => {
@@ -161,24 +135,9 @@ describe('Chief Editor review flow', () => {
     renderAt('/chief-editor')
 
     expect(await screen.findByRole('heading', { name: 'Your projects' })).toBeInTheDocument()
-    const navigation = screen.getByRole('navigation', { name: 'Workspace navigation' })
-    expect(await within(navigation).findByRole('link', { name: 'Central Asia Legal Portal' }, { timeout: 10000 })).toHaveAttribute('href', '/chief-editor?project=21')
-    expect(within(navigation).getByRole('link', { name: 'Retail Launch Localization' })).toHaveAttribute('href', '/chief-editor?project=22')
-    fireEvent.click(within(navigation).getByRole('button', { name: 'Collapse Projects' }))
-    expect(within(navigation).queryByRole('link', { name: 'Retail Launch Localization' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Central Asia Legal Portal', {}, { timeout: 10000 })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Central Asia Legal Portal/ }))
     expect(await screen.findByRole('heading', { name: 'Open versions' }, { timeout: 10000 })).toBeInTheDocument()
-    expect(within(navigation).getByRole('button', { name: 'Collapse Projects' })).toHaveAttribute('aria-expanded', 'true')
-    expect(within(navigation).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/chief-editor')
-    expect(within(navigation).getByText('Central Asia Legal Portal')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Back to projects' })).toHaveAttribute('href', '/chief-editor')
-    expect(screen.queryByRole('button', { name: 'All projects' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Help' }))
-    expect(screen.getByRole('dialog', { name: 'Chief Editor guide' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Close help' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Profile: Elena Petrova' }))
-    expect(screen.getByRole('status')).toHaveTextContent('editor@easylang.local')
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     expect(screen.getByText('Privacy policy translation')).toBeInTheDocument()
     expect(screen.getByText('2 open versions')).toBeInTheDocument()
     expect(screen.getByText('3 h 30 min estimated')).toBeInTheDocument()
@@ -205,15 +164,6 @@ describe('Chief Editor review flow', () => {
     expect(screen.getByRole('button', { name: 'Approve version' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Return for correction' })).toBeInTheDocument()
     expect(screen.queryByText(/preview/i)).not.toBeInTheDocument()
-    const navigation = screen.getByRole('navigation', { name: 'Workspace navigation' })
-    expect(within(navigation).getByRole('link', { name: 'Central Asia Legal Portal' })).toHaveAttribute(
-      'href', '/chief-editor?project=21',
-    )
-    expect(within(navigation).getByText('EL-2026-001 · Cycle 2')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Back to project' })).toHaveAttribute('href', '/chief-editor?project=21')
-    fireEvent.click(within(navigation).getByRole('link', { name: 'Central Asia Legal Portal' }))
-    expect(await screen.findByRole('heading', { name: 'Open versions' })).toBeInTheDocument()
-    expect(window.location.search).toBe('?project=21')
   })
 
   it('saves hours and minutes with CSRF and refreshes the visible value', async () => {

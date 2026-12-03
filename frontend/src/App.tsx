@@ -10,13 +10,8 @@ import { TranslatorActivityDetailPage } from './pages/TranslatorActivityDetailPa
 import { ProjectManagerDashboardPage } from './pages/ProjectManagerDashboardPage'
 import { ChiefEditorDashboardPage } from './pages/ChiefEditorDashboardPage'
 import { ChiefEditorReviewDetailPage } from './pages/ChiefEditorReviewDetailPage'
-import { ProjectManagerProgressPage } from './pages/ProjectManagerProgressPage'
-import { ProjectManagerMonitoringPage } from './pages/ProjectManagerMonitoringPage'
-import { ProjectManagerEditorsPage } from './pages/ProjectManagerEditorsPage'
 import { ProjectManagerRequestsPage } from './pages/ProjectManagerRequestsPage'
-import { ManagerProjectsPage } from './pages/ManagerProjectsPage'
-import { ManagerProjectDetailPage } from './pages/ManagerProjectDetailPage'
-import { ManagerActivityDetailPage } from './pages/ManagerActivityDetailPage'
+import { ProjectManagerMonitoringPage } from './pages/ProjectManagerMonitoringPage'
 
 export function App() {
   return (
@@ -40,11 +35,6 @@ export function App() {
           </Route>
           <Route element={<ProtectedRoute allowedRole="PROJECT_MANAGER" />}>
             <Route path="/project-manager" element={<ProjectManagerDashboardPage />} />
-            <Route path="/project-manager/projects" element={<ManagerProjectsPage />} />
-            <Route path="/project-manager/projects/:projectId" element={<ManagerProjectDetailPage />} />
-            <Route path="/project-manager/projects/:projectId/activities/:activityId" element={<ManagerActivityDetailPage />} />
-            <Route path="/project-manager/chief-editors" element={<ProjectManagerEditorsPage />} />
-            <Route path="/project-manager/progress" element={<ProjectManagerProgressPage />} />
             <Route path="/project-manager/monitoring" element={<ProjectManagerMonitoringPage />} />
             <Route path="/project-manager/requests" element={<ProjectManagerRequestsPage />} />
           </Route>

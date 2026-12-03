@@ -1,5 +1,3 @@
-import type { ManagerActivitySummary, ManagerActivityProgress } from '../types/manager-progress'
-import type { ManagerProject, ManagerProjectEditors, ManagerAssignedEditor, ManagerOpenReview, ManagerReviewTransfer } from '../types/manager-editor'
 import type { Role, User, WorkspaceData } from '../types/auth'
 import type {
   ActivityDetail,
@@ -403,158 +401,117 @@ export interface ManagerAssignment {
   }>
 }
 
-export interface ManagerActivity {
-  id: number
-  number: string
-  name: string
-  status: string
-  createdDate: string
-  startDate: string | null
-  dueDate: string | null
-  responsibleTranslatorId: number | null
-  responsibleTranslatorName: string | null
-  assistantTranslators: { id: number; name: string }[]
-}
-
-export interface ManagerProjectEditor {
-  id: number
-  name: string
-}
-
-export interface ManagerProject {
-  id: number
-  name: string
-  createdDate: string
-  status: 'NO_ACTIVITIES' | 'ACTIVE' | 'COMPLETED'
-  activities: ManagerActivity[]
-  responsibleChiefEditorId: number | null
-  responsibleChiefEditorName: string | null
-  additionalChiefEditors?: ManagerProjectEditor[]
-}
-
-export interface ManagerTranslatorOption {
+export interface ManagerChiefEditor {
   id: number
   name: string
   initials: string
-  activeResponsibleCount: number
-  activeAssistantCount: number
+  openReviews: number
+  expectedHours: number
+  assigned: boolean
 }
 
-export interface ManagerChiefEditorOption {
-  id: number
-  name: string
-  initials: string
-  responsibleProjectCount: number
-  assignedProjectCount: number
-  openReviewCount: number
+export interface ManagerOpenReview {
+  reviewId: number
+  currentEditorId: number
+  activityNumber: string
+  activityName: string
+  currentEditorName: string
+}
+
+export interface ManagerChiefEditorRoster {
+  assignedEditors: ManagerChiefEditor[]
+  availableEditors: ManagerChiefEditor[]
+  openReviews: ManagerOpenReview[]
+}
+
+export interface ManagerActivityProgress {
+  activityId: number
+  completedVolume: number
+  knownHours: number | null
+  workRecordCount: number
+  remainingVolume: number | null
+  estimateDate: string | null
+  estimatedTotalVolume: number | null
+  historicalEstimateAvailable: boolean
+  volumeUnit: VolumeUnit
+  volumeUnitLabel: string
 }
 
 export type VolumeUnit = 'PAGES' | 'WORDS' | 'CHARACTERS' | 'LINES'
 export type MonitoringSeverity = 'MEDIUM' | 'HIGH'
-export interface RiskSignal { code: string; severity: MonitoringSeverity; message: string }
-export interface ProblemActivity {
-  activityId: number; projectId: number; activityNumber: string; activityName: string; projectName: string
-  status: string; volumeUnit: VolumeUnit; volumeUnitLabel: string; responsibleTranslatorName: string | null
-  daysSinceAssigned: number; completedVolume: number; estimatedTotalVolume: number | null
-  previousEstimatedTotalVolume: number | null; progressPercent: number | null
-  severity: MonitoringSeverity; signals: RiskSignal[]
+
+export interface RiskSignal {
+  code: string
+  severity: MonitoringSeverity
+  message: string
 }
+
+export interface ProblemActivity {
+  activityId: number
+  projectId: number
+  activityNumber: string
+  activityName: string
+  projectName: string
+  status: string
+  volumeUnit: VolumeUnit
+  volumeUnitLabel: string
+  responsibleTranslatorName: string | null
+  daysSinceAssigned: number
+  completedVolume: number
+  estimatedTotalVolume: number | null
+  previousEstimatedTotalVolume: number | null
+  progressPercent: number | null
+  severity: MonitoringSeverity
+  signals: RiskSignal[]
+}
+
 export interface ProblemActivitiesResponse {
-  asOf: string; monitoredActivities: number
-  rules: { noWorkDays: number; lowProgressMinDays: number; lowProgressPercent: number; risingEstimatePercent: number; risingEstimateMinimum: number }
+  asOf: string
+  monitoredActivities: number
+  rules: {
+    noWorkDays: number
+    lowProgressMinDays: number
+    lowProgressPercent: number
+    risingEstimatePercent: number
+    risingEstimateMinimum: number
+  }
   activities: ProblemActivity[]
 }
+
 export interface TranslatorPerformanceRow {
-  translatorId: number; translatorName: string; initials: string; currentlyAssigned: boolean
-  volumeUnit: VolumeUnit; volumeUnitLabel: string; translatedVolume: number; timedHours: number
-  pacePerHour: number | null; teamMedianPace: number | null; decidedReviews: number; correctionRequests: number
-  correctionRatePercent: number | null; flaggedMarks: number; pagesToRedo: number; redoPercent: number | null
-  severity: MonitoringSeverity | null; flags: RiskSignal[]
+  translatorId: number
+  translatorName: string
+  initials: string
+  currentlyAssigned: boolean
+  volumeUnit: VolumeUnit
+  volumeUnitLabel: string
+  translatedVolume: number
+  timedHours: number
+  pacePerHour: number | null
+  teamMedianPace: number | null
+  decidedReviews: number
+  correctionRequests: number
+  correctionRatePercent: number | null
+  flaggedMarks: number
+  pagesToRedo: number
+  redoPercent: number | null
+  severity: MonitoringSeverity | null
+  flags: RiskSignal[]
 }
+
 export interface TranslatorPerformanceResponse {
-  asOf: string; rules: { minimumTimedHours: number; slowPacePercentOfMedian: number; minimumDecisionsForRate: number; correctionRatePercent: number; redoPercent: number }
+  asOf: string
+  rules: {
+    minimumTimedHours: number
+    slowPacePercentOfMedian: number
+    minimumDecisionsForRate: number
+    correctionRatePercent: number
+    redoPercent: number
+  }
   translators: TranslatorPerformanceRow[]
 }
 
 export const projectManagerApi = {
-  projects(): Promise<{ projects: ManagerProject[] }> {
-    return request('/v1/project-manager/projects')
-  },
-  project(projectId: number): Promise<ManagerProject> {
-    return request(`/v1/project-manager/projects/${projectId}`)
-  },
-  async createProject(name: string, responsibleChiefEditorId: number | null = null): Promise<ManagerProject> {
-    const token = await csrf()
-    return request('/v1/project-manager/projects', {
-      method: 'POST', headers: { [token.headerName]: token.token },
-      body: JSON.stringify({ name, responsibleChiefEditorId }),
-    })
-  },
-  async updateProject(projectId: number, name: string): Promise<ManagerProject> {
-    const token = await csrf()
-    return request(`/v1/project-manager/projects/${projectId}`, {
-      method: 'PUT', headers: { [token.headerName]: token.token }, body: JSON.stringify({ name }),
-    })
-  },
-  async createActivity(projectId: number, payload: { number: string; name: string; startDate: string; dueDate: string; responsibleTranslatorId?: number | null; assistantTranslatorIds?: number[] }): Promise<ManagerActivity> {
-    const token = await csrf()
-    return request(`/v1/project-manager/projects/${projectId}/activities`, {
-      method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),
-    })
-  },
-  async updateActivity(projectId: number, activityId: number, payload: { number: string; name: string; startDate: string | null; dueDate: string | null }): Promise<ManagerActivity> {
-    const token = await csrf()
-    return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}`, {
-      method: 'PUT', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),
-    })
-  },
-  activity(projectId: number, activityId: number): Promise<ManagerActivity> {
-    return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}`)
-  },
-  translators(): Promise<ManagerTranslatorOption[]> {
-    return request('/v1/project-manager/translators')
-  },
-  chiefEditors(): Promise<ManagerChiefEditorOption[]> {
-    return request('/v1/project-manager/chief-editors')
-  },
-  problemActivities(): Promise<ProblemActivitiesResponse> {
-    return request('/v1/project-manager/monitoring/problem-activities')
-  },
-  translatorPerformance(): Promise<TranslatorPerformanceResponse> {
-    return request('/v1/project-manager/monitoring/translator-performance')
-  },
-  async setProjectEditors(projectId: number, responsibleChiefEditorId: number | null, additionalChiefEditorIds: number[]): Promise<ManagerProject> {
-    const token = await csrf()
-    return request(`/v1/project-manager/projects/${projectId}/editors`, {
-      method: 'PUT', headers: { [token.headerName]: token.token },
-      body: JSON.stringify({ responsibleChiefEditorId, additionalChiefEditorIds }),
-    })
-  },
-  async assignResponsible(projectId: number, activityId: number, translatorId: number): Promise<ManagerActivity> {
-    const token = await csrf()
-    return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}/responsible`, {
-      method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify({ translatorId }),
-    })
-  },
-  async assignInitialTeam(projectId: number, activityId: number, responsibleTranslatorId: number, assistantTranslatorIds: number[]): Promise<ManagerActivity> {
-    const token = await csrf()
-    return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}/team`, {
-      method: 'POST', headers: { [token.headerName]: token.token },
-      body: JSON.stringify({ responsibleTranslatorId, assistantTranslatorIds }),
-    })
-  },
-  async addAssistant(projectId: number, activityId: number, translatorId: number): Promise<ManagerActivity> {
-    const token = await csrf()
-    return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}/assistants`, {
-      method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify({ translatorId }),
-    })
-  },
-  async removeAssistant(projectId: number, activityId: number, translatorId: number): Promise<ManagerActivity> {
-    const token = await csrf()
-    return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}/assistants/${translatorId}`, {
-      method: 'DELETE', headers: { [token.headerName]: token.token },
-    })
-  },
   dashboard(): Promise<{ translators: ManagerTranslator[]; assignments: ManagerAssignment[] }> {
     return request('/v1/project-manager/dashboard')
   },
@@ -566,38 +523,30 @@ export const projectManagerApi = {
       body: JSON.stringify({ translatorId }),
     })
   },
-}
-
-export const managerEditorApi = {
-  projects(): Promise<{ projects: ManagerProject[] }> {
-    return request('/v1/project-manager/chief-editors/projects')
+  chiefEditors(projectId: number): Promise<ManagerChiefEditorRoster> {
+    return request(`/v1/project-manager/projects/${projectId}/chief-editors`)
   },
-  projectEditors(projectId: number): Promise<ManagerProjectEditors> {
-    return request('/v1/project-manager/projects/' + projectId + '/additional-editors')
-  },
-  openReviews(projectId: number): Promise<{ reviews: ManagerOpenReview[] }> {
-    return request('/v1/project-manager/projects/' + projectId + '/reviews/open')
-  },
-  async assign(projectId: number, editorId: number): Promise<ManagerAssignedEditor> {
-    const token = await csrf()
-    return request('/v1/project-manager/projects/' + projectId + '/additional-editors', {
-      method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify({ editorId }),
+  async assignAdditionalEditor(projectId: number, chiefEditorId: number): Promise<void> {
+    const csrfToken = await csrf()
+    await request<void>(`/v1/project-manager/projects/${projectId}/additional-editors`, {
+      method: 'POST', headers: { [csrfToken.headerName]: csrfToken.token },
+      body: JSON.stringify({ chiefEditorId }),
     })
   },
-  async transfer(projectId: number, reviewId: number, editorId: number, expectedCurrentEditorId: number): Promise<ManagerReviewTransfer> {
-    const token = await csrf()
-    return request('/v1/project-manager/projects/' + projectId + '/reviews/' + reviewId + '/reassign-editor', {
-      method: 'POST', headers: { [token.headerName]: token.token },
-      body: JSON.stringify({ editorId, expectedCurrentEditorId }),
+  async reassignReview(projectId: number, reviewId: number, chiefEditorId: number): Promise<void> {
+    const csrfToken = await csrf()
+    await request<void>(`/v1/project-manager/projects/${projectId}/reviews/${reviewId}/reassign-editor`, {
+      method: 'POST', headers: { [csrfToken.headerName]: csrfToken.token },
+      body: JSON.stringify({ chiefEditorId }),
     })
-  },
-}
-
-export const managerProgressApi = {
-  activities(): Promise<{ activities: ManagerActivitySummary[] }> {
-    return request('/v1/project-manager/activities')
   },
   progress(activityId: number): Promise<ManagerActivityProgress> {
-    return request('/v1/project-manager/activities/' + activityId + '/progress')
+    return request(`/v1/project-manager/activities/${activityId}/progress`)
+  },
+  problemActivities(): Promise<ProblemActivitiesResponse> {
+    return request('/v1/project-manager/monitoring/problem-activities')
+  },
+  translatorPerformance(): Promise<TranslatorPerformanceResponse> {
+    return request('/v1/project-manager/monitoring/translator-performance')
   },
 }

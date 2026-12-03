@@ -38,12 +38,6 @@ public class Activity {
     @Column(name = "created_date", nullable = false)
     private LocalDate createdDate;
 
-    @Column(name = "start_date")
-    private LocalDate startDate;
-
-    @Column(name = "due_date")
-    private LocalDate dueDate;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "volume_unit", nullable = false, length = 16)
     private VolumeUnit volumeUnit = VolumeUnit.PAGES;
@@ -130,32 +124,14 @@ public class Activity {
         return createdDate;
     }
 
-    public LocalDate getStartDate() { return startDate; }
-
-    public LocalDate getDueDate() { return dueDate; }
-
-    public VolumeUnit getVolumeUnit() { return volumeUnit; }
+    public VolumeUnit getVolumeUnit() {
+        return volumeUnit;
+    }
 
     public void useVolumeUnit(VolumeUnit volumeUnit) {
-        if (volumeUnit == null) throw new IllegalArgumentException("Volume unit is required");
-        this.volumeUnit = volumeUnit;
-    }
-
-    public void setPlannedDates(LocalDate startDate, LocalDate dueDate) {
-        this.startDate = startDate;
-        this.dueDate = dueDate;
-    }
-
-    public void updateDetails(String activityNumber, String activityName, LocalDate startDate, LocalDate dueDate) {
-        this.activityNumber = activityNumber;
-        this.activityName = activityName;
-        setPlannedDates(startDate, dueDate);
-    }
-
-    public void assignResponsible() {
-        if (status != ActivityStatus.DRAFT) {
-            throw new IllegalStateException("Only a draft activity can receive its first responsible translator");
+        if (volumeUnit == null) {
+            throw new IllegalArgumentException("Volume unit is required");
         }
-        status = ActivityStatus.ASSIGNED;
+        this.volumeUnit = volumeUnit;
     }
 }
