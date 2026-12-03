@@ -219,6 +219,17 @@ public class Review {
         return result == null;
     }
 
+    public void reassignChiefEditor(User replacement) {
+        requireOpen();
+        if (replacement == null || replacement.getRole() != Role.CHIEF_EDITOR || !replacement.isActive()) {
+            throw new IllegalArgumentException("An active Chief Editor is required");
+        }
+        if (chiefEditor.getId().equals(replacement.getId())) {
+            throw new IllegalArgumentException("Choose a different Chief Editor");
+        }
+        chiefEditor = replacement;
+    }
+
     public void schedule(BigDecimal hours) {
         requireOpen();
         if (hours == null || hours.signum() <= 0 || hours.compareTo(new BigDecimal("1000.00")) > 0) {
