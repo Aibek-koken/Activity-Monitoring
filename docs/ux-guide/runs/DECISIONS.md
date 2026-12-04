@@ -16,3 +16,11 @@
 - Keep the existing server authorization and one-time edit-request path. The UI also refuses to submit an old-record update without an approved request.
 - Use a read-only intercepted response for correction screenshots because the disposable demo database has a historical correction notification but no open correction review. The fixture is labeled in the screenshot index.
 - Run multiple write-through Playwright spec files with a fresh disposable database per file and one worker. Sprint 3 and Sprint 4 both change seeded activities, so the combined gate must not share their mutated state.
+
+## EL-UX-02
+
+- Use the existing unfiltered, paged Chief Editor review endpoint with `size=1` for the cross-project next-review shortcut. The same ownership-scoped endpoint already orders open submissions newest first; this adds one bounded request, not one request per project. Project selection, search, version filter and pagination remain in their existing route.
+- Put the next open review before weekly availability on both desktop and mobile. The workload response remains the authority for whole-queue known hours, unscored count and saved availability; a partial forecast says only the known hours fit.
+- Preserve the original PDF and DOCX files. PDF marks stay linked between page and list. DOCX remains download-only with textual feedback and correction pages. Mobile PDF reading, time and decision are supported; precise drawing is described as better on a larger screen.
+- Confirm Approve and Return before the existing decision mutation. Return validation still requires feedback and correction page numbers. A closed route renders its result and downloads without edit controls; the backend remains authoritative for immutability.
+- Use exact viewport screenshots for long PDF review pages. Chromium's full-page capture repeated the sticky header in a mobile image; marks and decision have separate 390px evidence.

@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-05
 
+## EL-UX-02 Chief Editor review workspace — 2026-12-05
+
+Rebuilt the Chief Editor queue and PDF review desk around a direct cross-project next-open version, preserved project ownership/filtering, and moved action ahead of weekly availability. Whole-queue known checking hours and unscored versions remain separate; partial capacity comparisons avoid claiming that missing estimates fit. The review page now connects document, saved marks, checking-time entry and decision with section links, mobile access and a confirmation before the immutable Approve/Return mutation. DOCX stays download-only; closed reviews show a read-only result. The loaded after-image index and measured action counts are in `docs/ux-guide/runs/handoff-EL-UX-02.md`. Frontend unit 104/104, lint, build, isolated Chief Editor browser 1/1 and Sprint 4 cross-role browser 2/2 passed. No backend, migration, dependency, auth or business mutation changed, and no commit or push was made.
+
 ## EL-UX-01 translator workspace — 2026-12-05
 
 Rebuilt the translator assigned list and activity work page around identity, next action, separate personal/remaining/rework quantities, direct reminder destinations and compact current-work panels. Search, role, status and date filters remain URL-backed through detail/back. Preserved weekly versus final upload, correction feedback and rework, notification history, one-time manager-approved old-record edits, review history and final receipt. Added focused unit and isolated Playwright path/viewport checks and loaded translator after screenshots at 1440×900, 1024×768 and 390×844. Frontend unit 103/103, lint, build and isolated translator Playwright 4/4 passed. The measured action counts, correction screenshot fixture limit and NOT RUN gates are recorded in `docs/ux-guide/runs/handoff-EL-UX-01.md`. No backend, schema, dependency, auth, CSRF or business mutation changed; no commit or push was made.

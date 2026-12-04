@@ -16,7 +16,7 @@ import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { chiefEditorNavigation } from '../components/ChiefEditorNavigation'
 import { formatCheckingTime, formatDate, formatDateTimeInAlmaty, toNumberOrNull } from '../lib/activity-format'
 import { ApiError, chiefEditorApi } from '../lib/api'
-import type { AssignedProject, ReviewQueue, ReviewWorkload } from '../types/review'
+import type { AssignedProject, ReviewQueue, ReviewQueueItem, ReviewWorkload } from '../types/review'
 
 function plural(value: number, singular: string, pluralForm = `${singular}s`) {
   return `${value} ${value === 1 ? singular : pluralForm}`
@@ -38,6 +38,7 @@ export function ChiefEditorDashboardPage() {
   const [reviewSearchDraft, setReviewSearchDraft] = useState(reviewSearch)
   const previousSearch = useRef(reviewSearch)
   const [queue, setQueue] = useState<ReviewQueue | null>(null)
+  const [nextReview, setNextReview] = useState<ReviewQueueItem | null>(null)
   const [workload, setWorkload] = useState<ReviewWorkload | null>(null)
   const [availabilityInput, setAvailabilityInput] = useState('')
   const [page, setPage] = useState(0)
@@ -53,15 +54,17 @@ export function ChiefEditorDashboardPage() {
     setIsLoading(true)
     setError(null)
     try {
-      const [projectResult, reviewResult, workloadResult, availabilityResult] = await Promise.all([
+      const [projectResult, reviewResult, nextResult, workloadResult, availabilityResult] = await Promise.all([
         chiefEditorApi.projects(),
         selectedProjectId ? chiefEditorApi.reviews(requestedPage, 20, selectedProjectId, kindFilter, reviewSearch) : Promise.resolve(null),
+        chiefEditorApi.reviews(0, 1),
         chiefEditorApi.workload(),
         chiefEditorApi.availability(),
       ])
       if (requestId !== requestSequence.current) return
       setProjects(projectResult.projects)
       setQueue(reviewResult)
+      setNextReview(nextResult.reviews[0] ?? null)
       setWorkload(workloadResult)
       setAvailabilityInput(availabilityResult.weeklyHours == null ? '' : String(availabilityResult.weeklyHours))
       setPage(reviewResult?.page ?? 0)
@@ -123,7 +126,7 @@ export function ChiefEditorDashboardPage() {
     }
   }
 
-  const knownHours = toNumberOrNull(workload?.knownExpectedHours) ?? 0
+  const knownHours = toNumberOrNull(workload?.knownExpectedHours)
   const availableHours = toNumberOrNull(workload?.availableWeeklyHours)
   const remainingHours = toNumberOrNull(workload?.remainingHours)
   const queueExceeds = workload?.queueExceedsWeek
@@ -149,7 +152,7 @@ export function ChiefEditorDashboardPage() {
               <Clock3 size={19} aria-hidden="true" />
               <p>
                 <strong>{plural(workload.openCount, 'open version')}</strong>
-                <span>{formatCheckingTime(knownHours)} estimated</span>
+                <span>{knownHours == null ? 'Estimate unavailable' : knownHours === 0 && workload.missingEstimateCount > 0 ? 'No versions scored yet' : `${formatCheckingTime(knownHours)} estimated`}</span>
                 <span>{plural(workload.missingEstimateCount, 'without an estimate', 'without an estimate')}</span>
               </p>
             </div>
@@ -180,6 +183,22 @@ export function ChiefEditorDashboardPage() {
 
         {!error && workload && (
           <>
+            <section className="editor-next" aria-labelledby="editor-next-title">
+              <div className="editor-next__label">
+                <h2 id="editor-next-title">Next open review</h2>
+                <span>{plural(workload.openCount, 'version')} across your projects</span>
+              </div>
+              {nextReview ? (
+                <Link className="editor-next__action" to={`/chief-editor/reviews/${nextReview.id}`}>
+                  <span className="editor-next__identity">
+                    <span>{nextReview.projectName} · {nextReview.activityNumber}</span>
+                    <strong>{nextReview.activityName}</strong>
+                    <small>{nextReview.kind === 'WEEKLY' ? 'Weekly' : 'Final'} version · Cycle {nextReview.cycleNumber} · Submitted {formatDateTimeInAlmaty(nextReview.submittedAt)}</small>
+                  </span>
+                  <span className="editor-next__verb">Open review <ChevronRight size={19} aria-hidden="true" /></span>
+                </Link>
+              ) : <p className="editor-next__empty">No open versions are waiting. Choose a project to inspect its queue.</p>}
+            </section>
             <section className="capacity-strip" aria-labelledby="capacity-title">
               <div className="capacity-strip__intro">
                 <span aria-hidden="true"><Gauge size={20} /></span>
@@ -219,11 +238,13 @@ export function ChiefEditorDashboardPage() {
                   <p>
                     <strong>
                       {queueExceeds
-                        ? 'The open queue exceeds one week of your time.'
-                        : `The queue fits within your ${formatCheckingTime(availableHours)} week.`}
+                        ? 'Known queue hours exceed your weekly availability.'
+                        : completeForecast
+                          ? `The queue fits within your ${formatCheckingTime(availableHours)} week.`
+                          : `Known hours fit within your ${formatCheckingTime(availableHours)} week; more time may be needed.`}
                     </strong>
                     <span>
-                      {formatCheckingTime(knownHours)} estimated
+                      {knownHours == null ? 'Known estimate unavailable' : `${formatCheckingTime(knownHours)} known queue hours`}
                       {remainingHours != null && (remainingHours >= 0
                         ? ` · ${formatCheckingTime(remainingHours)} left`
                         : ` · ${formatCheckingTime(Math.abs(remainingHours))} over`)}
