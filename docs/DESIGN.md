@@ -1,6 +1,12 @@
 # Design
 
-Last updated: 2026-11-26
+Last updated: 2026-12-05
+
+## EL-UX-00 foundation (2026-12-05)
+
+The shared workspace now reads as a translation desk: a continuous ink navigation rail (`--workspace-ink: #173440`), a pale working canvas (`--background: #f0f3f2`), white editable surfaces, ruled separators (`--border: #cfdbd8`), and teal for action/state (`--brand: #117a73`). The visual hierarchy uses Inter Variable with stronger title scale and compact operational rows. The main work area expands to 1440px when space permits; role navigation becomes compact wrapped links on mobile. A context line in `WorkspaceLayout` names the role and current page. The sidebar control is the single navigation show/hide control. The earlier token values and floating-card shell notes below describe the pre-refactor design and are superseded by this section; `frontend/src/styles.css` is the live token source.
+
+The shell keeps the existing page-level workflows, server authorization and data meanings. Quantity presentation distinguishes missing values from measured zero, and manager progress continues to label units and separate reported translation, remaining estimates and rework.
 
 ## Translation workflow references
 

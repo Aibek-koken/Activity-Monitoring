@@ -3,6 +3,7 @@ import { AlertCircle, ClipboardList, RefreshCw, Search, SlidersHorizontal } from
 import { Link, useSearchParams } from 'react-router-dom'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { activityStatusLabels, formatDate, formatPages, statusClassName } from '../lib/activity-format'
+import { updateFilter } from '../lib/work-presentation'
 import { translatorActivityApi } from '../lib/api'
 import type { ActivityStatus, ActivitySummary } from '../types/activity'
 
@@ -97,21 +98,11 @@ export function TranslatorActivitiesPage() {
   ))
 
   const setQuery = (value: string) => {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current)
-      if (value) next.set('q', value)
-      else next.delete('q')
-      return next
-    }, { replace: true })
+    setSearchParams((current) => new URLSearchParams(updateFilter(current.toString(), 'q', value)), { replace: true })
   }
 
   const setAssignment = (value: 'all' | 'responsible' | 'assisting') => {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current)
-      if (value === 'all') next.delete('assignment')
-      else next.set('assignment', value)
-      return next
-    })
+    setSearchParams((current) => new URLSearchParams(updateFilter(current.toString(), 'assignment', value === 'all' ? null : value)))
   }
 
   const toggleAdvancedFilters = () => {

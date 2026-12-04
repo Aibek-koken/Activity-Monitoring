@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-05
 
+## EL-UX-00 shared design foundation — 2026-12-05
+
+Captured the pre-refactor baseline and 30 loaded before screenshots across Translator, Chief Editor and Project Manager route states at 1440×900, 1024×768 and 390×844. The open review detail uses the loaded audit capture because the disposable browser database had no open review. `docs/ux-guide/screens-before/INDEX.md` records routes, states, sizes and story IDs. `docs/ux-guide/runs/` now contains discovered commands, baseline results, shared pattern notes, decisions, backlog, viewport previews and the stage handoff.
+
+Reworked the shared protected workspace into an editorial desk with ink navigation, a wider ruled work surface, stronger Inter hierarchy, responsive role links, contextual location and one accessible navigation toggle. Added unit-aware quantity presentation and URL filter helper usage without changing backend rules or mutations. Reconciled the two stale Chief Editor/Project Manager auth browser expectations and retained role-isolation checks. Baseline: backend 117 tests with six PostgreSQL skips, frontend lint/build passed, frontend unit 96/97 and desktop auth 5/7 due pre-existing test expectations. After the foundation change, frontend tests, lint and build and the isolated desktop auth/shell browser checks passed; the shell check also measured no document overflow at 1440/1024/390 and visible keyboard focus. A broader all-project browser exploration was interrupted after tablet/desktop tests stalled; it is not a pass claim. The runner will perform its own validation and commit; no commit or push was made here.
+
 ## UX overnight runner prepared — 2026-12-05
 
 Prepared a five-stage UX refactor queue (`EL-UX-00` through `EL-UX-04`), a resumable Codex runner, a disposable PostgreSQL/API/Vite Playwright launcher, and operating notes. The runner uses a separate `ux-refactor-night` worktree, snapshots current uncommitted work there, runs a fresh Codex session per stage, validates and commits each passing stage, retries transient errors and bounded repair attempts, and stops only on an unresolved gate or protected-file change. No UX stage was launched. Queue JSON, Python syntax, Bash syntax, runner preflight and dry-run passed. A launcher smoke reached Playwright: desktop auth tests passed 5/7; the two failures expect obsolete Chief Editor/Project Manager headings and are explicitly assigned to the foundation-stage baseline reconciliation. The temporary database and app processes were cleaned up; existing product edits were preserved.

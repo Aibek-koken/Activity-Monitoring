@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 
 const accounts = [
   { role: 'Translator', path: '/translator', heading: 'Assigned activities' },
-  { role: 'Chief Editor', path: '/chief-editor', heading: 'Welcome, Elias' },
-  { role: 'Project Manager', path: '/project-manager', heading: 'Welcome, Oliver' },
+  { role: 'Chief Editor', path: '/chief-editor', heading: 'Your projects' },
+  { role: 'Project Manager', path: '/project-manager', heading: 'Staffing' },
 ] as const
 
 test.beforeEach(async ({ page }) => {
@@ -25,11 +25,17 @@ for (const account of accounts) {
     await expect(page.getByRole('heading', { name: new RegExp(account.heading) })).toBeVisible()
     if (account.role === 'Translator') {
       await expect(page.getByRole('region', { name: 'Assigned activities', exact: true })).toBeVisible()
-      await expect(page.getByText('Maya Chen', { exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Profile: Maya Chen' })).toBeVisible()
+    } else if (account.role === 'Chief Editor') {
+      await expect(page.getByRole('heading', { name: 'Assigned projects' })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible()
     } else {
-      await expect(page.getByRole('heading', { name: 'Your workspace' })).toBeVisible()
-      await expect(page.locator('.profile-details').getByText(account.role, { exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Current workload' })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible()
     }
+    const otherRolePath = account.role === 'Translator' ? '/chief-editor' : '/translator'
+    await page.goto(otherRolePath)
+    await expect(page).toHaveURL(new RegExp(`${account.path}$`))
     if (account.role === 'Project Manager') {
       await page.screenshot({ path: testInfo.outputPath('project-manager-workspace.png'), fullPage: true })
     }

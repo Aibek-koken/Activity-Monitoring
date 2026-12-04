@@ -193,10 +193,10 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
   const collapsed = collapseState.locationKey === locationKey ? collapseState.items : {}
 
   return (
-    <div className={`workspace-shell workspace-shell--refresh${navigationHidden ? ' workspace-shell--nav-hidden' : ''}`}>
+    <div className={`workspace-shell workspace-shell--refresh workspace-shell--${role.toLowerCase().replaceAll('_', '-')}${navigationHidden ? ' workspace-shell--nav-hidden' : ''}`}>
       <header className="workspace-topbar">
         <div className="workspace-topbar__identity">
-          <button aria-controls="workspace-navigation" aria-expanded={!navigationHidden} aria-label={navigationHidden ? 'Show navigation' : 'Hide navigation'} className="toolbar-navigation-toggle" onClick={toggleNavigation} type="button"><PanelLeftOpen size={20} aria-hidden="true" /></button><BrandMark compact />
+          <BrandMark compact />
         </div>
         <strong className="workspace-topbar__title">{title}</strong>
         <div className="workspace-topbar__actions">
@@ -255,6 +255,7 @@ export function WorkspaceLayout({ role, title, navItems, backTo, backLabel, chil
       </div>
 
       <main className="workspace-main">
+        <div className="workspace-context" aria-label="Current workspace"><span>{roleLabels[role]}</span><ChevronRight size={14} aria-hidden="true" /><strong>{title}</strong></div>
         {backTo && <div className="workspace-back-wrap"><Link className="workspace-back" to={backTo}><ArrowLeft size={17} aria-hidden="true" />{backLabel ?? 'Back'}</Link></div>}
         {children}
       </main>

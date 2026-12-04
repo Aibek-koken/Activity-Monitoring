@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { ApiError, managerProgressApi } from '../lib/api'
-import { activityStatusLabels, formatDate, formatDateTimeInAlmaty, formatVolume, formatWeekRange, statusClassName, toNumberOrNull } from '../lib/activity-format'
+import { activityStatusLabels, formatDate, formatDateTimeInAlmaty, formatWeekRange, statusClassName, toNumberOrNull } from '../lib/activity-format'
+import { displayQuantity } from '../lib/work-presentation'
 import type { ManagerActivityProgress, ManagerActivitySummary } from '../types/manager-progress'
 import type { ActivityStatus } from '../types/activity'
 
@@ -17,16 +18,11 @@ function progressError(error: unknown) {
   return 'Activity progress could not be loaded. Check your connection and retry.'
 }
 
-function amount(value: number | string | null | undefined) {
-  const numeric = toNumberOrNull(value)
-  return numeric === null ? 'Unknown' : formatVolume(numeric)
-}
-
 function Metric({ label, value, unit, note, icon }: { label: string; value?: number | string | null; unit: string; note: string; icon: ReactNode }) {
   const known = toNumberOrNull(value) !== null
   return <article className="manager-progress-metric" aria-label={label}>
     <div className="manager-progress-metric__label"><span>{label}</span>{icon}</div>
-    <div className="manager-progress-metric__value"><strong>{amount(value)}</strong>{known && <span>{unit}</span>}</div>
+    <div className="manager-progress-metric__value"><strong>{displayQuantity({ value, unit: '' })}</strong>{known && <span>{unit}</span>}</div>
     <small>{note}</small>
   </article>
 }
