@@ -23,10 +23,13 @@ const details: Record<ReminderType, string> = {
 
 function target(item: Reminder, search: string): string {
   if (item.type === 'RECORD_EDIT_REQUESTED') return '/project-manager#edit-requests'
-  if (!item.activityId) return `/translator${search}#activity-list`
+  if (!item.activityId) return item.type === 'DAILY_RECORD_REMINDER'
+    ? '/translator#daily-entry'
+    : `/translator${search}#activity-list`
   const anchor = item.type === 'CORRECTION_REQUESTED' ? 'correction'
     : item.type === 'WEEKLY_ESTIMATE_REMINDER' ? 'weekly-estimate'
-      : item.type === 'WEEKLY_SUBMISSION_REMINDER' ? 'weekly-submit' : 'daily-history'
+      : item.type === 'WEEKLY_SUBMISSION_REMINDER' ? 'weekly-submit'
+        : item.type === 'DAILY_RECORD_REMINDER' ? 'daily-entry' : 'daily-history'
   return `/translator/activities/${item.activityId}${search}#${anchor}`
 }
 
@@ -109,7 +112,10 @@ export function TranslatorNotificationCenter() {
         <div className="notification-item__content"><span>{labels[item.type]}</span><strong>{item.message}</strong>
           {item.activityNumber && <small>{item.activityNumber}</small>}
           {item.actionable === false && <small>Past reminder</small>}
-          <button className="notification-item__action" onClick={() => { setSelectedId(item.id); void read(item.id) }} type="button">Read details ›</button>
+          <div className="notification-item__links">
+            {(item.activityId || item.type === 'DAILY_RECORD_REMINDER') && item.actionable !== false && <Link className="notification-item__action" onClick={() => { void read(item.id); setIsOpen(false) }} to={target(item, location.search)}>Open {labels[item.type].toLowerCase()}</Link>}
+            <button className="notification-item__action" onClick={() => { setSelectedId(item.id); void read(item.id) }} type="button">Read details</button>
+          </div>
         </div>
         <button aria-label={`Delete ${labels[item.type].toLowerCase()} notification`} className="notification-item__delete" onClick={() => void remove(item.id)} type="button"><Trash2 size={16} /></button>
       </li>)}</ul>

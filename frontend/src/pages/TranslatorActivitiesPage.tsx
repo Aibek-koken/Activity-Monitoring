@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { AlertCircle, ClipboardList, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { activityStatusLabels, formatDate, formatPages, statusClassName } from '../lib/activity-format'
 import { updateFilter } from '../lib/work-presentation'
+import { todayLocalDateString } from '../lib/date'
 import { translatorActivityApi } from '../lib/api'
 import type { ActivityStatus, ActivitySummary } from '../types/activity'
 
@@ -13,7 +14,18 @@ function dateParam(value: string | null): string {
     : ''
 }
 
+function nextAction(activity: ActivitySummary): string {
+  if (activity.status === 'CORRECTION_REQUIRED') return 'Review corrections'
+  if (activity.status === 'FINISHED') return activity.responsible ? 'Submit final version' : 'View finished work'
+  if (activity.status === 'UNDER_CHECKING' || activity.status === 'CORRECTED') return 'View checking status'
+  if (activity.status === 'COMPLETED') return 'View completed work'
+  if (activity.progress?.lastRecordDate === todayLocalDateString()) return 'Continue work'
+  return 'Record daily work'
+}
+
 export function TranslatorActivitiesPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [activities, setActivities] = useState<ActivitySummary[]>([])
   const query = searchParams.get('q') ?? ''
@@ -97,6 +109,15 @@ export function TranslatorActivitiesPage() {
     && (!assignedTo || activity.assignedDate <= assignedTo)
   ))
 
+  useEffect(() => {
+    if (isLoading || error || location.hash !== '#daily-entry') return
+    const next = activities.find((item) => (
+      (item.status === 'ASSIGNED' || item.status === 'IN_PROGRESS')
+      && item.progress?.lastRecordDate !== todayLocalDateString()
+    )) ?? activities.find((item) => item.status === 'ASSIGNED' || item.status === 'IN_PROGRESS')
+    if (next) navigate(`/translator/activities/${next.id}${location.search}#daily-entry`, { replace: true })
+  }, [activities, error, isLoading, location.hash, location.search, navigate])
+
   const setQuery = (value: string) => {
     setSearchParams((current) => new URLSearchParams(updateFilter(current.toString(), 'q', value)), { replace: true })
   }
@@ -156,6 +177,7 @@ export function TranslatorActivitiesPage() {
       <div className="workspace-content translator-workspace">
         <header className="translator-hero">
           <h1>Assigned activities</h1>
+          <p>Find your text, record today’s work, or return to a version awaiting action.</p>
         </header>
 
         <section className="activity-toolbar" aria-label="Filter assigned activities" id="activity-list" ref={filterToolbarRef}>
@@ -188,6 +210,13 @@ export function TranslatorActivitiesPage() {
                 </button>
               ))}
             </div>
+            <label className="activity-status-control" htmlFor="activity-status-quick">
+              <span>Status</span>
+              <select id="activity-status-quick" onChange={(event) => setSearchParams((current) => new URLSearchParams(updateFilter(current.toString(), 'status', event.target.value || null)))} value={status ?? ''}>
+                <option value="">Current work</option>
+                {(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
             <button
               aria-controls="activity-more-filters"
               aria-expanded={isFilterOpen}
@@ -272,6 +301,7 @@ export function TranslatorActivitiesPage() {
 
         {!isLoading && !error && visibleActivities.length > 0 && (
           <section className="activity-list" aria-label="Assigned activities">
+            <div className="activity-list__heading"><h2>{visibleActivities.length} {visibleActivities.length === 1 ? 'activity' : 'activities'}</h2><span>Open a text to continue</span></div>
             {visibleActivities.map((activity) => (
               <Link className="activity-row" key={activity.id} to={`/translator/activities/${activity.id}${detailSearch ? `?${detailSearch}` : ''}`}>
                 <span className="activity-row__main">
@@ -286,9 +316,10 @@ export function TranslatorActivitiesPage() {
                   <span>{activity.responsible ? 'Responsible' : 'Assisting'}</span>
                 </span>
                 <span className="activity-row__progress">
-                  <strong>{formatPages(activity.progress.totalTranslatedVolume)}</strong>
-                  <span>Logged by you · {formatDate(activity.progress.lastRecordDate)}</span>
+                  <strong>{activity.progress?.totalTranslatedVolume == null ? 'Not reported' : formatPages(activity.progress.totalTranslatedVolume)}</strong>
+                  <span>Logged by you · {formatDate(activity.progress?.lastRecordDate)}</span>
                 </span>
+                <span className="activity-row__action">{nextAction(activity)} <span aria-hidden="true">↗</span></span>
               </Link>
             ))}
           </section>

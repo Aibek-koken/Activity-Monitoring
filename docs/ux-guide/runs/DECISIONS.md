@@ -7,3 +7,12 @@
 - Remove the duplicate top-bar navigation toggle. The sidebar control remains keyboard accessible and resolves the baseline ambiguous-button test.
 - Keep `null` as unknown in the new quantity presentation helper; never turn it into zero. Existing role pages still contain older formatters and will be reconciled when their role work is refined.
 - Freeze the before capture behind `UX_CAPTURE_BASELINE=1`; the normal browser gate cannot overwrite it.
+
+## EL-UX-01
+
+- Keep the two translator routes. List search, assignment, status and date filters remain in the URL and are copied into detail/back links. Status is visible beside the role filter; dates remain in More filters.
+- Treat the summary's translated volume as the signed-in translator's logged pages, never activity completion. Show weekly remaining, unfinished rework and total as separate values; absent values are shown as not set or not reported.
+- Put the lifecycle action, then the weekly estimate, then the daily entry above history. Deep links land directly on the form or correction panel. A general daily reminder selects an active assignment with no record today.
+- Keep the existing server authorization and one-time edit-request path. The UI also refuses to submit an old-record update without an approved request.
+- Use a read-only intercepted response for correction screenshots because the disposable demo database has a historical correction notification but no open correction review. The fixture is labeled in the screenshot index.
+- Run multiple write-through Playwright spec files with a fresh disposable database per file and one worker. Sprint 3 and Sprint 4 both change seeded activities, so the combined gate must not share their mutated state.

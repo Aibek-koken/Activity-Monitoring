@@ -185,14 +185,14 @@ describe('TranslatorActivityDetailPage', () => {
     expect(screen.getByText('Recorded pages will appear here.')).toBeInTheDocument()
   })
 
-  it('keeps the daily task first and combines finish guidance with the weekly estimate', async () => {
+  it('places the weekly estimate before daily history and retains the daily form', async () => {
     const user = userEvent.setup()
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
 
     renderPage()
     const dailyHeading = await screen.findByRole('heading', { name: 'Record daily work' })
     const estimateToggle = screen.getByRole('button', { name: /Weekly remaining estimate/ })
-    expect(dailyHeading.compareDocumentPosition(estimateToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(estimateToggle.compareDocumentPosition(dailyHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(estimateToggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByText(/logged by you/i)).toBeInTheDocument()
     expect(screen.queryByText(/Daily records show completed work/)).not.toBeInTheDocument()
@@ -570,6 +570,20 @@ describe('TranslatorActivityDetailPage', () => {
       workHours: null,
       editRequestId: 1502,
     })
+  })
+
+  it('does not send an existing-record update without manager approval', async () => {
+    vi.mocked(translatorActivityApi.get).mockResolvedValue({
+      ...baseActivity,
+      workRecords: [{ id: 603, recordDate: '2026-09-29', translatedVolume: 4, workHours: 1 }],
+      progress: { lastRecordDate: '2026-09-29', recordCount: 1, totalTranslatedVolume: 4 },
+    })
+    renderPage()
+    await screen.findByRole('heading', { name: 'Record daily work' })
+    fireEvent.change(screen.getByLabelText('Record date'), { target: { value: '2026-09-29' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Update record' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('A Project Manager must approve one edit')
+    expect(translatorActivityApi.updateWorkRecord).not.toHaveBeenCalled()
   })
 
   it('shows an activity with no records when last record date is absent', async () => {

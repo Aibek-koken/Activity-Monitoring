@@ -2,6 +2,19 @@
 # Disposable PostgreSQL + API + Vite for the UX Playwright suite.
 set -euo pipefail
 
+specs=()
+options=()
+for arg in "$@"; do
+  if [[ "$arg" == *.spec.ts ]]; then specs+=("$arg"); else options+=("$arg"); fi
+done
+if (( ${#specs[@]} > 1 )); then
+  # Write-through specs share seeded activity IDs. Give each file a fresh database.
+  for spec in "${specs[@]}"; do
+    bash "$0" "$spec" "${options[@]}"
+  done
+  exit 0
+fi
+
 frontend_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 repo_dir="$(cd "$frontend_dir/.." && pwd -P)"
 run_dir="$(mktemp -d "${TMPDIR:-/tmp}/easylang-ux-e2e.XXXXXX")"
@@ -96,4 +109,4 @@ wait_for Vite "http://127.0.0.1:$web_port/login" "$web_pid" "$web_log"
 
 cd "$frontend_dir"
 E2E_ISOLATED_DB=true E2E_BASE_URL="http://127.0.0.1:$web_port" \
-E2E_API_BASE_URL="http://127.0.0.1:$web_port/api" npm run test:e2e -- "$@"
+E2E_API_BASE_URL="http://127.0.0.1:$web_port/api" npm run test:e2e -- "$@" --workers=1

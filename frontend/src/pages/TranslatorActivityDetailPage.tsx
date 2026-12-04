@@ -123,6 +123,7 @@ export function TranslatorActivityDetailPage() {
     () => workRecords.find((record) => recordMatches(record, editingRecordId)) ?? null,
     [editingRecordId, workRecords],
   )
+  const requestedRecord = workRecords.find((record) => recordMatches(record, requestedRecordId)) ?? null
   const approvedEdit = editRequests.find((request) => request.workRecordId === editingRecordId && request.status === 'APPROVED')
   const isEstimateHistoryOnly = activity != null
     && activity.status !== 'ASSIGNED'
@@ -137,7 +138,7 @@ export function TranslatorActivityDetailPage() {
   const fillFormFromRecord = (record: WorkRecord, clearMessages = true) => {
     setEditingRecordId(record.id)
     setRecordDate(record.recordDate)
-    setTranslatedVolume(inputValue(toNumberOrNull(record.translatedVolume) ?? 0))
+    setTranslatedVolume(toNumberOrNull(record.translatedVolume) == null ? '' : inputValue(Number(record.translatedVolume)))
     setReworkPages(inputValue(toNumberOrNull(record.reworkPages) ?? 0) === '0' ? '' : inputValue(toNumberOrNull(record.reworkPages) ?? 0))
     const recordWorkTime = workTimeParts(record.workHours)
     setWorkHours(recordWorkTime.hours)
@@ -266,6 +267,12 @@ export function TranslatorActivityDetailPage() {
   }, [loadedActivityId, location.hash])
 
   useEffect(() => {
+    if (loadedActivityId && (location.hash === '#daily-entry' || location.hash === '#weekly-submit')) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView?.({ block: 'start' })
+    }
+  }, [loadedActivityId, location.hash])
+
+  useEffect(() => {
     if (loadedActivityId && (location.hash === '#correction' || location.hash === '#review-history')) {
       document.getElementById(location.hash.slice(1))?.scrollIntoView?.({ block: 'start' })
     }
@@ -335,6 +342,10 @@ export function TranslatorActivityDetailPage() {
         return
       }
       const recordToUpdate = editingRecord
+      if (recordToUpdate && !approvedEdit) {
+        setFormError('A Project Manager must approve one edit before this record can change.')
+        return
+      }
       const updatedActivity = recordToUpdate
         ? await translatorActivityApi.updateWorkRecord(activity.id, recordToUpdate.id, { ...payload, editRequestId: approvedEdit?.id })
         : await translatorActivityApi.createWorkRecord(activity.id, { recordDate, ...payload })
@@ -547,184 +558,34 @@ export function TranslatorActivityDetailPage() {
                 </div>
                 <div className="activity-detail__volume">
                   <span>Logged by you</span>
-                  <strong>{formatPages(activity.progress.totalTranslatedVolume)}</strong>
+                  <strong>{activity.progress?.totalTranslatedVolume == null ? 'Not reported' : formatPages(activity.progress.totalTranslatedVolume)}</strong>
                 </div>
               </header>
 
               <section className="rework-strip" aria-label="Pages remaining overview">
                 <div>
                   <span>This week remaining</span>
-                  <strong>{activity.rework?.hasWeeklyEstimate
-                    ? formatPages(activity.rework.remainingPages ?? 0)
+                  <strong>{activity.rework?.hasWeeklyEstimate && activity.rework.remainingPages != null
+                    ? formatPages(activity.rework.remainingPages)
                     : 'Not set'}</strong>
                 </div>
                 <div>
                   <span>Unfinished rework</span>
                   <strong className={hasOutstandingRework ? 'rework-strip__attention' : undefined}>
-                    {formatPages(activity.rework?.outstandingReworkPages ?? 0)}
+                    {activity.rework?.outstandingReworkPages == null ? 'Not reported' : formatPages(activity.rework.outstandingReworkPages)}
                   </strong>
                   {(toNumberOrNull(activity.rework?.correctionPages) ?? 0) > 0 && (
-                    <small>{formatVolume(activity.rework?.reworkRecordedPages ?? 0)} of {formatVolume(activity.rework?.correctionPages ?? 0)} reworked</small>
+                    <small>{activity.rework?.reworkRecordedPages == null ? 'Rework not reported' : formatVolume(activity.rework.reworkRecordedPages)} of {formatVolume(activity.rework?.correctionPages)} reworked</small>
                   )}
                 </div>
                 <div>
                   <span>Total remaining</span>
-                  <strong>{!activity.rework?.hasWeeklyEstimate && !hasOutstandingRework
+                  <strong>{activity.rework?.totalRemainingPages == null || (!activity.rework.hasWeeklyEstimate && !hasOutstandingRework)
                     ? 'Not set'
-                    : formatPages(activity.rework?.totalRemainingPages ?? 0)}</strong>
+                    : formatPages(activity.rework.totalRemainingPages)}</strong>
                 </div>
               </section>
 
-              {activity.permissions?.canEditWorkRecords && <section className="work-record-panel" aria-labelledby="record-form-title">
-                <div className="section-heading">
-                  <div>
-                    <h2 id="record-form-title">{editingRecord ? 'Edit daily record' : 'Record daily work'}</h2>
-                    <p>
-                      {editingRecord
-                        ? `You are editing ${formatDate(editingRecord.recordDate)}. The date stays locked; change the pages or hours only.`
-                        : isFinalCorrection
-                          ? 'Record rework pages and the time spent. Rework does not add first-time translated pages.'
-                          : 'Log the pages you translated on this date. You can choose a past date.'}
-                    </p>
-                  </div>
-                  {editingRecord && (
-                    <button className="button button--secondary" disabled={isSaving} type="button" onClick={startNewRecord}>
-                      <Plus size={17} aria-hidden="true" />
-                      New date
-                    </button>
-                  )}
-                </div>
-
-                <form className="work-record-form" noValidate onSubmit={(event) => void handleRecordSubmit(event)}>
-                  <div className="field-group">
-                    <label htmlFor="record-date">Record date</label>
-                    {editingRecord ? (
-                      <input
-                        className="readonly-field"
-                        id="record-date"
-                        readOnly
-                        type="text"
-                        value={formatDate(recordDate)}
-                      />
-                    ) : (
-                      <input
-                        aria-describedby={fieldErrors.recordDate ? 'record-date-error' : undefined}
-                        aria-invalid={fieldErrors.recordDate ? 'true' : 'false'}
-                        disabled={isSaving}
-                        id="record-date"
-                        max={latestAllowedDate}
-                        onChange={(event) => {
-                          const nextDate = event.target.value
-                          const existingRecord = workRecords.find((record) => record.recordDate === nextDate)
-                          if (existingRecord) {
-                            fillFormFromRecord(existingRecord)
-                          } else {
-                            setRecordDate(nextDate)
-                            setEditingRecordId(null)
-                            clearFieldError('recordDate')
-                          }
-                        }}
-                        type="date"
-                        value={recordDate}
-                      />
-                    )}
-                    {fieldErrors.recordDate && <p className="field-error" id="record-date-error">{fieldErrors.recordDate}</p>}
-                  </div>
-
-                  {!isFinalCorrection && (
-                  <div className="field-group">
-                    <label htmlFor="translated-volume">Translated pages</label>
-                    <input
-                      aria-describedby={fieldErrors.translatedVolume ? 'translated-volume-error' : undefined}
-                      aria-invalid={fieldErrors.translatedVolume ? 'true' : 'false'}
-                      disabled={isSaving}
-                      id="translated-volume"
-                      inputMode="decimal"
-                      onChange={(event) => {
-                        setTranslatedVolume(event.target.value)
-                        clearFieldError('translatedVolume')
-                      }}
-                      placeholder="0.00"
-                      type="text"
-                      value={translatedVolume}
-                    />
-                    {fieldErrors.translatedVolume && (
-                      <p className="field-error" id="translated-volume-error">{fieldErrors.translatedVolume}</p>
-                    )}
-                  </div>
-                  )}
-
-                  {(activity.permissions.hasOutstandingRework || isFinalCorrection) && (
-                    <div className="field-group">
-                      <label htmlFor="rework-pages">Pages reworked</label>
-                      <input
-                        aria-describedby={fieldErrors.reworkPages ? 'rework-pages-error' : 'rework-pages-hint'}
-                        aria-invalid={fieldErrors.reworkPages ? 'true' : 'false'}
-                        disabled={isSaving}
-                        id="rework-pages"
-                        inputMode="decimal"
-                        onChange={(event) => {
-                          setReworkPages(event.target.value)
-                          clearFieldError('reworkPages')
-                        }}
-                        placeholder="0"
-                        type="text"
-                        value={reworkPages}
-                      />
-                      <p className="field-hint" id="rework-pages-hint">
-                        Decreases unfinished rework only; hours below still count as working time.
-                      </p>
-                      {fieldErrors.reworkPages && <p className="field-error" id="rework-pages-error">{fieldErrors.reworkPages}</p>}
-                    </div>
-                  )}
-
-                  <div className="field-group">
-                    <label htmlFor="work-hours">Hours (optional)</label>
-                    <input
-                      aria-describedby={fieldErrors.workHours ? 'work-hours-error' : undefined}
-                      aria-invalid={fieldErrors.workHours ? 'true' : 'false'}
-                      disabled={isSaving}
-                      id="work-hours"
-                      inputMode="numeric"
-                      onChange={(event) => {
-                        setWorkHours(event.target.value)
-                        clearFieldError('workHours')
-                      }}
-                      placeholder="0"
-                      type="text"
-                      value={workHours}
-                    />
-                    {fieldErrors.workHours && <p className="field-error" id="work-hours-error">{fieldErrors.workHours}</p>}
-                  </div>
-
-                  <div className="field-group">
-                    <label htmlFor="work-minutes">Minutes</label>
-                    <input
-                      aria-describedby={fieldErrors.workMinutes ? 'work-minutes-error' : undefined}
-                      aria-invalid={fieldErrors.workMinutes ? 'true' : 'false'}
-                      disabled={isSaving}
-                      id="work-minutes"
-                      inputMode="numeric"
-                      onChange={(event) => {
-                        setWorkMinutes(event.target.value)
-                        clearFieldError('workMinutes')
-                      }}
-                      placeholder="0"
-                      type="text"
-                      value={workMinutes}
-                    />
-                    {fieldErrors.workMinutes && <p className="field-error" id="work-minutes-error">{fieldErrors.workMinutes}</p>}
-                  </div>
-
-                  <button aria-busy={isSaving} className="button button--primary" disabled={isSaving} type="submit">
-                    <Save size={17} aria-hidden="true" />
-                    {isSaving ? 'Saving…' : editingRecord ? 'Update record' : 'Save record'}
-                  </button>
-                </form>
-
-                {formError && <p className="form-alert" role="alert">{formError}</p>}
-                {formSuccess && <p aria-live="polite" className="form-success" role="status">{formSuccess}</p>}
-              </section>}
             </div>
 
             {activity.permissions?.canFinish && (
@@ -879,7 +740,7 @@ export function TranslatorActivityDetailPage() {
                         ? `Pages ${latestCorrectionReview.correctionPageNumbers.join(', ')} to redo`
                         : `${latestCorrectionReview.correctionPages} pages to redo`}</span>
                     )}
-                    <span>{formatPages(activity.rework?.outstandingReworkPages ?? 0)} still unfinished</span>
+                    <span>{activity.rework?.outstandingReworkPages == null ? 'Unfinished rework not reported' : `${formatPages(activity.rework.outstandingReworkPages)} still unfinished`}</span>
                   </div>
                   <div className="correction-panel__actions">
                     {(latestCorrectionReview?.annotationCount ?? 0) > 0 && latestCorrectionReview?.document && (
@@ -943,64 +804,7 @@ export function TranslatorActivityDetailPage() {
               </section>
             )}
 
-            {lifecycleError && <p className="form-alert" role="alert">{lifecycleError}</p>}
-            {lifecycleSuccess && <p aria-live="polite" className="form-success" role="status">{lifecycleSuccess}</p>}
-
-            {activity.responsible
-              && (reviews.length > 0 || isReviewsLoading || reviewsError != null
-                || activity.status === 'UNDER_CHECKING'
-                || activity.status === 'CORRECTION_REQUIRED'
-                || activity.status === 'COMPLETED') && (
-              <TranslatorReviewHistory
-                actionError={attachmentError}
-                attachingReviewId={attachingReviewId}
-                canAttachLegacy={activity.status === 'UNDER_CHECKING'}
-                error={reviewsError}
-                isLoading={isReviewsLoading}
-                isOpen={isReviewHistoryOpen}
-                onAttach={handleLegacyAttachment}
-                onOpenMarkedDocument={(review) => setMarkedReview(review)}
-                onRetry={() => void loadReviews(activity.id)}
-                onToggle={() => setIsReviewHistoryOpen((open) => !open)}
-                reviews={reviews}
-              />
-            )}
-
-            {isEstimateHistoryOnly ? (
-              <section className="record-section estimate-history-section" aria-labelledby="estimate-history-title" id="weekly-estimate">
-                <div className="history-disclosure">
-                  <div>
-                    <h2 id="estimate-history-title">Weekly estimate history</h2>
-                    <p>{(activity.weeklyEstimates ?? []).length} {(activity.weeklyEstimates ?? []).length === 1 ? 'record' : 'records'}</p>
-                  </div>
-                  <button
-                    aria-controls="finished-estimate-history-content"
-                    aria-expanded={isEstimateHistoryOpen}
-                    aria-label={isEstimateHistoryOpen ? 'Hide weekly estimate history' : 'Show weekly estimate history'}
-                    className="button button--secondary history-disclosure__toggle"
-                    onClick={() => setIsEstimateHistoryOpen((open) => !open)}
-                    type="button"
-                  >
-                    {isEstimateHistoryOpen ? 'Hide history' : 'Show history'}
-                    <ChevronDown aria-hidden="true" className={isEstimateHistoryOpen ? 'history-disclosure__chevron history-disclosure__chevron--open' : 'history-disclosure__chevron'} size={17} />
-                  </button>
-                </div>
-                <div className="history-content" hidden={!isEstimateHistoryOpen} id="finished-estimate-history-content">
-                  {(activity.weeklyEstimates ?? []).length === 0 ? (
-                    <p className="estimate-panel__note">No weekly estimates were recorded.</p>
-                  ) : (
-                    <ul className="estimate-history__list">
-                      {(activity.weeklyEstimates ?? []).map((estimate) => (
-                        <li key={estimate.id}>
-                          <span>{formatWeekRange(estimate.weekStartDate)} · Updated {formatDateTimeInAlmaty(estimate.updatedAt)}</span>
-                          <strong>{formatPages(estimate.remainingTextVolume)}</strong>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </section>
-            ) : (
+            {!isEstimateHistoryOnly && (
             <section className="estimate-disclosure" aria-labelledby="estimate-title" id="weekly-estimate">
               <button
                 aria-controls="estimate-content"
@@ -1083,6 +887,217 @@ export function TranslatorActivityDetailPage() {
                 </div>
               </div>
             </section>
+            )}
+            {activity.permissions?.canEditWorkRecords && <div className="activity-workspace-card activity-workspace-card--entry" id="daily-entry">
+              <section className="work-record-panel" aria-labelledby="record-form-title">
+                <div className="section-heading">
+                  <div>
+                    <h2 id="record-form-title">{editingRecord ? 'Edit daily record' : 'Record daily work'}</h2>
+                    <p>
+                      {editingRecord
+                        ? `You are editing ${formatDate(editingRecord.recordDate)}. The date stays locked; change the pages or hours only.`
+                        : isFinalCorrection
+                          ? 'Record rework pages and the time spent. Rework does not add first-time translated pages.'
+                          : 'Log the pages you translated on this date. You can choose a past date.'}
+                    </p>
+                  </div>
+                  {editingRecord && (
+                    <button className="button button--secondary" disabled={isSaving} type="button" onClick={startNewRecord}>
+                      <Plus size={17} aria-hidden="true" />
+                      New date
+                    </button>
+                  )}
+                </div>
+
+                <form className="work-record-form" noValidate onSubmit={(event) => void handleRecordSubmit(event)}>
+                  <div className="field-group">
+                    <label htmlFor="record-date">Record date</label>
+                    {editingRecord ? (
+                      <input
+                        className="readonly-field"
+                        id="record-date"
+                        readOnly
+                        type="text"
+                        value={formatDate(recordDate)}
+                      />
+                    ) : (
+                      <input
+                        aria-describedby={fieldErrors.recordDate ? 'record-date-error' : undefined}
+                        aria-invalid={fieldErrors.recordDate ? 'true' : 'false'}
+                        disabled={isSaving}
+                        id="record-date"
+                        max={latestAllowedDate}
+                        onChange={(event) => {
+                          const nextDate = event.target.value
+                          const existingRecord = workRecords.find((record) => record.recordDate === nextDate)
+                          if (existingRecord) {
+                            fillFormFromRecord(existingRecord)
+                          } else {
+                            setRecordDate(nextDate)
+                            setEditingRecordId(null)
+                            clearFieldError('recordDate')
+                          }
+                        }}
+                        type="date"
+                        value={recordDate}
+                      />
+                    )}
+                    {fieldErrors.recordDate && <p className="field-error" id="record-date-error">{fieldErrors.recordDate}</p>}
+                  </div>
+
+                  {!isFinalCorrection && (
+                  <div className="field-group">
+                    <label htmlFor="translated-volume">Translated pages</label>
+                    <input
+                      aria-describedby={fieldErrors.translatedVolume ? 'translated-volume-error' : undefined}
+                      aria-invalid={fieldErrors.translatedVolume ? 'true' : 'false'}
+                      disabled={isSaving}
+                      id="translated-volume"
+                      inputMode="decimal"
+                      onChange={(event) => {
+                        setTranslatedVolume(event.target.value)
+                        clearFieldError('translatedVolume')
+                      }}
+                      placeholder="0.00"
+                      type="text"
+                      value={translatedVolume}
+                    />
+                    {fieldErrors.translatedVolume && (
+                      <p className="field-error" id="translated-volume-error">{fieldErrors.translatedVolume}</p>
+                    )}
+                  </div>
+                  )}
+
+                  {(activity.permissions.hasOutstandingRework || isFinalCorrection) && (
+                    <div className="field-group">
+                      <label htmlFor="rework-pages">Pages reworked</label>
+                      <input
+                        aria-describedby={fieldErrors.reworkPages ? 'rework-pages-error' : 'rework-pages-hint'}
+                        aria-invalid={fieldErrors.reworkPages ? 'true' : 'false'}
+                        disabled={isSaving}
+                        id="rework-pages"
+                        inputMode="decimal"
+                        onChange={(event) => {
+                          setReworkPages(event.target.value)
+                          clearFieldError('reworkPages')
+                        }}
+                        placeholder="0"
+                        type="text"
+                        value={reworkPages}
+                      />
+                      <p className="field-hint" id="rework-pages-hint">
+                        Decreases unfinished rework only; hours below still count as working time.
+                      </p>
+                      {fieldErrors.reworkPages && <p className="field-error" id="rework-pages-error">{fieldErrors.reworkPages}</p>}
+                    </div>
+                  )}
+
+                  <div className="field-group">
+                    <label htmlFor="work-hours">Hours (optional)</label>
+                    <input
+                      aria-describedby={fieldErrors.workHours ? 'work-hours-error' : undefined}
+                      aria-invalid={fieldErrors.workHours ? 'true' : 'false'}
+                      disabled={isSaving}
+                      id="work-hours"
+                      inputMode="numeric"
+                      onChange={(event) => {
+                        setWorkHours(event.target.value)
+                        clearFieldError('workHours')
+                      }}
+                      placeholder="0"
+                      type="text"
+                      value={workHours}
+                    />
+                    {fieldErrors.workHours && <p className="field-error" id="work-hours-error">{fieldErrors.workHours}</p>}
+                  </div>
+
+                  <div className="field-group">
+                    <label htmlFor="work-minutes">Minutes</label>
+                    <input
+                      aria-describedby={fieldErrors.workMinutes ? 'work-minutes-error' : undefined}
+                      aria-invalid={fieldErrors.workMinutes ? 'true' : 'false'}
+                      disabled={isSaving}
+                      id="work-minutes"
+                      inputMode="numeric"
+                      onChange={(event) => {
+                        setWorkMinutes(event.target.value)
+                        clearFieldError('workMinutes')
+                      }}
+                      placeholder="0"
+                      type="text"
+                      value={workMinutes}
+                    />
+                    {fieldErrors.workMinutes && <p className="field-error" id="work-minutes-error">{fieldErrors.workMinutes}</p>}
+                  </div>
+
+                  <button aria-busy={isSaving} className="button button--primary" disabled={isSaving} type="submit">
+                    <Save size={17} aria-hidden="true" />
+                    {isSaving ? 'Saving…' : editingRecord ? 'Update record' : 'Save record'}
+                  </button>
+                </form>
+
+                {formError && <p className="form-alert" role="alert">{formError}</p>}
+                {formSuccess && <p aria-live="polite" className="form-success" role="status">{formSuccess}</p>}
+              </section>
+            </div>}
+
+            {isEstimateHistoryOnly && (
+              <section className="record-section estimate-history-section" aria-labelledby="estimate-history-title" id="weekly-estimate">
+                <div className="history-disclosure">
+                  <div>
+                    <h2 id="estimate-history-title">Weekly estimate history</h2>
+                    <p>{(activity.weeklyEstimates ?? []).length} {(activity.weeklyEstimates ?? []).length === 1 ? 'record' : 'records'}</p>
+                  </div>
+                  <button
+                    aria-controls="finished-estimate-history-content"
+                    aria-expanded={isEstimateHistoryOpen}
+                    aria-label={isEstimateHistoryOpen ? 'Hide weekly estimate history' : 'Show weekly estimate history'}
+                    className="button button--secondary history-disclosure__toggle"
+                    onClick={() => setIsEstimateHistoryOpen((open) => !open)}
+                    type="button"
+                  >
+                    {isEstimateHistoryOpen ? 'Hide history' : 'Show history'}
+                    <ChevronDown aria-hidden="true" className={isEstimateHistoryOpen ? 'history-disclosure__chevron history-disclosure__chevron--open' : 'history-disclosure__chevron'} size={17} />
+                  </button>
+                </div>
+                <div className="history-content" hidden={!isEstimateHistoryOpen} id="finished-estimate-history-content">
+                  {(activity.weeklyEstimates ?? []).length === 0 ? (
+                    <p className="estimate-panel__note">No weekly estimates were recorded.</p>
+                  ) : (
+                    <ul className="estimate-history__list">
+                      {(activity.weeklyEstimates ?? []).map((estimate) => (
+                        <li key={estimate.id}>
+                          <span>{formatWeekRange(estimate.weekStartDate)} · Updated {formatDateTimeInAlmaty(estimate.updatedAt)}</span>
+                          <strong>{formatPages(estimate.remainingTextVolume)}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {lifecycleError && <p className="form-alert" role="alert">{lifecycleError}</p>}
+            {lifecycleSuccess && <p aria-live="polite" className="form-success" role="status">{lifecycleSuccess}</p>}
+
+            {activity.responsible
+              && (reviews.length > 0 || isReviewsLoading || reviewsError != null
+                || activity.status === 'UNDER_CHECKING'
+                || activity.status === 'CORRECTION_REQUIRED'
+                || activity.status === 'COMPLETED') && (
+              <TranslatorReviewHistory
+                actionError={attachmentError}
+                attachingReviewId={attachingReviewId}
+                canAttachLegacy={activity.status === 'UNDER_CHECKING'}
+                error={reviewsError}
+                isLoading={isReviewsLoading}
+                isOpen={isReviewHistoryOpen}
+                onAttach={handleLegacyAttachment}
+                onOpenMarkedDocument={(review) => setMarkedReview(review)}
+                onRetry={() => void loadReviews(activity.id)}
+                onToggle={() => setIsReviewHistoryOpen((open) => !open)}
+                reviews={reviews}
+              />
             )}
 
             <section className="record-section" aria-labelledby="history-title">
@@ -1167,7 +1182,10 @@ export function TranslatorActivityDetailPage() {
                                   type="button"
                                   onClick={() => {
                                     const approved = editRequests.find((request) => request.workRecordId === record.id && request.status === 'APPROVED')
-                                    if (approved) fillFormFromRecord(record)
+                                    if (approved) {
+                                      fillFormFromRecord(record)
+                                      document.getElementById('daily-entry')?.scrollIntoView?.({ block: 'start' })
+                                    }
                                     else { setRequestedRecordId(record.id); setRequestReason(''); setRequestError(null) }
                                   }}
                                 >
@@ -1188,7 +1206,8 @@ export function TranslatorActivityDetailPage() {
             {requestedRecordId != null && <div className="notification-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setRequestedRecordId(null) }}>
               <section aria-modal="true" aria-labelledby="edit-request-title" className="notification-dialog" role="dialog">
                 <header><h2 id="edit-request-title">Request a record edit</h2><button aria-label="Close request" onClick={() => setRequestedRecordId(null)} type="button">×</button></header>
-                <p>Explain why this daily record needs a change. Your project manager can allow one edit.</p>
+                <p>Your Project Manager must approve one edit before this record can change.</p>
+                {requestedRecord && <p className="edit-request-context">{formatDate(requestedRecord.recordDate)} · {formatPages(requestedRecord.translatedVolume)} translated · {formatWorkHours(requestedRecord.workHours)} logged</p>}
                 <form onSubmit={(event) => void sendEditRequest(event)}>
                   <div className="field-group"><label htmlFor="edit-request-reason">Reason</label>
                     <textarea id="edit-request-reason" maxLength={1000} onChange={(event) => setRequestReason(event.target.value)} required value={requestReason} /></div>

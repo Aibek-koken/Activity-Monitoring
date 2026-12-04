@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-05
 
+## EL-UX-01 translator workspace — 2026-12-05
+
+Rebuilt the translator assigned list and activity work page around identity, next action, separate personal/remaining/rework quantities, direct reminder destinations and compact current-work panels. Search, role, status and date filters remain URL-backed through detail/back. Preserved weekly versus final upload, correction feedback and rework, notification history, one-time manager-approved old-record edits, review history and final receipt. Added focused unit and isolated Playwright path/viewport checks and loaded translator after screenshots at 1440×900, 1024×768 and 390×844. Frontend unit 103/103, lint, build and isolated translator Playwright 4/4 passed. The measured action counts, correction screenshot fixture limit and NOT RUN gates are recorded in `docs/ux-guide/runs/handoff-EL-UX-01.md`. No backend, schema, dependency, auth, CSRF or business mutation changed; no commit or push was made.
+
+Repair verification: `bash frontend/scripts/run-ux-e2e.sh e2e/sprint3.spec.ts e2e/sprint4.spec.ts --project=desktop` passed Sprint 3 2/2 and Sprint 4 2/2 on separate disposable databases. The stage handoff records the test adaptation and isolation decision.
+
 ## EL-UX-00 shared design foundation — 2026-12-05
 
 Captured the pre-refactor baseline and 30 loaded before screenshots across Translator, Chief Editor and Project Manager route states at 1440×900, 1024×768 and 390×844. The open review detail uses the loaded audit capture because the disposable browser database had no open review. `docs/ux-guide/screens-before/INDEX.md` records routes, states, sizes and story IDs. `docs/ux-guide/runs/` now contains discovered commands, baseline results, shared pattern notes, decisions, backlog, viewport previews and the stage handoff.
