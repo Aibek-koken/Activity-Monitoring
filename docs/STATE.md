@@ -1,6 +1,34 @@
 # State
 
-Last updated: 2026-12-03
+Last updated: 2026-12-05
+
+## UX overnight runner prepared — 2026-12-05
+
+Prepared a five-stage UX refactor queue (`EL-UX-00` through `EL-UX-04`), a resumable Codex runner, a disposable PostgreSQL/API/Vite Playwright launcher, and operating notes. The runner uses a separate `ux-refactor-night` worktree, snapshots current uncommitted work there, runs a fresh Codex session per stage, validates and commits each passing stage, retries transient errors and bounded repair attempts, and stops only on an unresolved gate or protected-file change. No UX stage was launched. Queue JSON, Python syntax, Bash syntax, runner preflight and dry-run passed. A launcher smoke reached Playwright: desktop auth tests passed 5/7; the two failures expect obsolete Chief Editor/Project Manager headings and are explicitly assigned to the foundation-stage baseline reconciliation. The temporary database and app processes were cleaned up; existing product edits were preserved.
+
+## UX research guide — 2026-12-05
+
+Created the research-only `docs/ux-guide/` (12 Markdown files plus representative 1440/1024/390px local screenshots) and `docs/ux-references/` source notes. Audited current role routes and selected live screens, the supplied requirements text, the latest local story workbook and current API types. The prompt's `docs/requirements/` paths do not exist here; the guide documents substitute sources and limits. No product code, migrations, tests or configuration were changed in this session. The local app and database were started for screenshots and stopped afterward; the database volume was preserved. Automated regression suites were not run for this documentation-only research.
+
+## UX references and night-runner research — 2026-12-04
+
+Reviewed `docs/DESIGN.md`, the Sprint 4 UX references, EasyLang's historical Sprint 4 runner, and the Night Runner workflow in `Desktop/Projects/own/Кора_Проект`. EasyLang's documented references cover translator task hierarchy (Lokalise; Smartcat and Phrase for future growth), PDF review (Smartcat LQA and Acrobat), and queue workload (Asana and monday.com). EasyLang's earlier runner uses an isolated worktree and JSON task queue; Kora's uses scoped tasks, one agent session per task, context packs, validation, file-policy checks, and a handoff. Kora's 52 tasks are complete and its `ECOM-*` mappings are project-specific. This was research only; no runner was started and no product code was changed.
+
+## Staffing save-button stability — 2026-12-03
+
+Fixed the staffing action column and button at 112px. Success/error messages wrap within that width, preventing grid columns and the Save team button from shifting when feedback appears or the button reads Saving….
+
+## Staffing workload table compactness — 2026-12-03
+
+Reduced the Project Manager workload table to a narrower 1380px desktop layout with tighter row padding. The Assigned translators column now shows a numeric count and native expandable list, with role labels kept inside the disclosure. Mobile rows use explicit data labels and no longer rely on hidden table headers, preventing status, metric, and replacement text from overlapping.
+
+## Back-link alignment — 2026-12-03
+
+Matched the back-link container to the refreshed content width (1440px maximum, no horizontal padding), so the project-name link aligns with the heading and cards rather than the old 1180px container.
+
+## Staffing alignment — 2026-12-03
+
+Removed the standalone None placeholder from supporting editors. Selected editor chips now appear below the picker, keeping responsible/supporting selects and Add/Save controls aligned.
 
 ## Remote sync and requested UI cleanup — 2026-12-03
 
