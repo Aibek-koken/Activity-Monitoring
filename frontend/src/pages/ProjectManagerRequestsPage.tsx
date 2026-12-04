@@ -30,7 +30,7 @@ export function ProjectManagerRequestsPage() {
     } finally { setSaving(null) }
   }
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Edit requests" backTo="/project-manager" backLabel="Back to staffing" navItems={managerNavigation(projects)}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Edit requests" backTo="/project-manager" backLabel="Command center" navItems={managerNavigation(projects)}>
     <div className="workspace-content manager-requests" id="edit-requests">
       <header><h1>Daily record edit requests</h1><p>Review the reason before allowing a one-time change.</p></header>
       {loading && <p role="status">Loading edit requests…</p>}

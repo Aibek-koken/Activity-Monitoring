@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 const accounts = [
   { role: 'Translator', path: '/translator', heading: 'Assigned activities' },
   { role: 'Chief Editor', path: '/chief-editor', heading: 'Your projects' },
-  { role: 'Project Manager', path: '/project-manager', heading: 'Staffing' },
+  { role: 'Project Manager', path: '/project-manager', heading: 'Manager command center' },
 ] as const
 
 test.beforeEach(async ({ page }) => {
@@ -30,7 +30,7 @@ for (const account of accounts) {
       await expect(page.getByRole('heading', { name: 'Assigned projects' })).toBeVisible()
       await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible()
     } else {
-      await expect(page.getByRole('heading', { name: 'Current workload' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Problematic activities' })).toBeVisible()
       await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible()
     }
     const otherRolePath = account.role === 'Translator' ? '/chief-editor' : '/translator'

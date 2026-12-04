@@ -38,7 +38,7 @@ test('shared workspace stays navigable and within each viewport', async ({ page 
     }
     if (role.name === 'Translator') {
       await page.goto(role.home)
-      await page.locator('a[href^="/translator/activities/"]').first().click()
+      await page.locator('.activity-row').first().click()
       await expect(page.locator('.workspace-shell')).toBeVisible()
       for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]] as const) {
         await page.setViewportSize({ width, height })
@@ -47,7 +47,7 @@ test('shared workspace stays navigable and within each viewport', async ({ page 
     }
     if (role.name === 'Project Manager') {
       await page.goto('/project-manager/projects')
-      const projectLink = page.locator('a[href^="/project-manager/projects/"]').first()
+      const projectLink = page.locator('.manager-project-row').first()
       if (await projectLink.count()) {
         await projectLink.click()
         await expect(page.locator('.workspace-shell')).toBeVisible()
@@ -55,7 +55,7 @@ test('shared workspace stays navigable and within each viewport', async ({ page 
       }
     }
     if (role.name === 'Project Manager') {
-      for (const [label, path] of [['Projects', '/project-manager/projects'], ['Chief Editors', '/project-manager/chief-editors'], ['Activity Progress', '/project-manager/progress'], ['Monitoring', '/project-manager/monitoring'], ['Edit requests', '/project-manager/requests'], ['Staffing', '/project-manager']] as const) {
+      for (const [label, path] of [['Projects', '/project-manager/projects'], ['Chief Editors', '/project-manager/chief-editors'], ['Activity Progress', '/project-manager/progress'], ['Monitoring', '/project-manager'], ['Edit requests', '/project-manager/requests'], ['Staffing', '/project-manager/staffing']] as const) {
         await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: label, exact: true }).click()
         await expect(page).toHaveURL(new RegExp(`${path}$`))
       }

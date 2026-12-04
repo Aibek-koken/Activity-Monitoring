@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProjectManagerMonitoringPage } from './ProjectManagerMonitoringPage'
 import { projectManagerApi, type ProblemActivitiesResponse, type TranslatorPerformanceResponse } from '../lib/api'
@@ -51,7 +52,7 @@ describe('ProjectManagerMonitoringPage', () => {
   afterEach(() => { cleanup(); vi.clearAllMocks() })
 
   it('lists flagged activities with their reasons and unit-aware amounts', async () => {
-    render(<ProjectManagerMonitoringPage />)
+    render(<MemoryRouter><ProjectManagerMonitoringPage /></MemoryRouter>)
     expect(await screen.findByText('Estimated total work rose from 80 to 100 words.')).toBeInTheDocument()
     expect(screen.getByText('Only 2% of the estimated total is complete.')).toBeInTheDocument()
     expect(screen.getByText('1 of 4 open activities need attention.')).toBeInTheDocument()
@@ -60,7 +61,7 @@ describe('ProjectManagerMonitoringPage', () => {
   })
 
   it('shows flagged translators and explains missing data instead of guessing', async () => {
-    render(<ProjectManagerMonitoringPage />)
+    render(<MemoryRouter><ProjectManagerMonitoringPage /></MemoryRouter>)
     const table = await screen.findByRole('table')
     const rows = within(table).getAllByRole('row')
     expect(within(rows[1]).getByText('Sloppy Sue')).toBeInTheDocument()
@@ -71,7 +72,7 @@ describe('ProjectManagerMonitoringPage', () => {
 
   it('shows a retryable error without hiding the other section', async () => {
     vi.mocked(projectManagerApi.problemActivities).mockRejectedValueOnce(new Error('offline'))
-    render(<ProjectManagerMonitoringPage />)
+    render(<MemoryRouter><ProjectManagerMonitoringPage /></MemoryRouter>)
     expect(await screen.findByRole('alert')).toHaveTextContent('We could not load problematic activities')
     expect(await screen.findByText('Sloppy Sue')).toBeInTheDocument()
     vi.mocked(projectManagerApi.problemActivities).mockResolvedValueOnce(problems)

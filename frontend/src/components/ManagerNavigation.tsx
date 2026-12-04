@@ -36,10 +36,10 @@ export function managerNavigation(projects: ManagerProject[]): WorkspaceNavItem[
         })),
       })),
     },
-    { to: '/project-manager', label: 'Staffing', icon: <UsersRound size={18} aria-hidden="true" />, end: true },
+    { to: '/project-manager/staffing', label: 'Staffing', icon: <UsersRound size={18} aria-hidden="true" />, end: true },
     { to: '/project-manager/chief-editors', label: 'Chief Editors', icon: <UsersRound size={18} aria-hidden="true" /> },
     { to: '/project-manager/progress', label: 'Activity Progress', icon: <BarChart3 size={18} aria-hidden="true" /> },
-    { to: '/project-manager/monitoring', label: 'Monitoring', icon: <Activity size={18} aria-hidden="true" /> },
+    { to: '/project-manager', label: 'Monitoring', icon: <Activity size={18} aria-hidden="true" />, end: true },
     { to: '/project-manager/requests', label: 'Edit requests', icon: <ClipboardCheck size={18} aria-hidden="true" /> },
   ]
 }

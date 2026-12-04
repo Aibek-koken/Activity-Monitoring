@@ -24,3 +24,11 @@
 - Preserve the original PDF and DOCX files. PDF marks stay linked between page and list. DOCX remains download-only with textual feedback and correction pages. Mobile PDF reading, time and decision are supported; precise drawing is described as better on a larger screen.
 - Confirm Approve and Return before the existing decision mutation. Return validation still requires feedback and correction page numbers. A closed route renders its result and downloads without edit controls; the backend remains authoritative for immutability.
 - Use exact viewport screenshots for long PDF review pages. Chromium's full-page capture repeated the sticky header in a mobile image; marks and decision have separate 390px evidence.
+
+## EL-UX-03
+
+- Make `/project-manager` the risk-first command center and retain `/project-manager/monitoring` as a compatible route. Move Staffing to `/project-manager/staffing`; keep Projects, Chief Editors, Progress and Edit requests as direct routes. Set the root Monitoring navigation to exact matching.
+- Show one selected activity at a time in Staffing. The left activity list is compact on mobile; the right decision desk joins identity, planned dates, current team, reported hours/volume, remaining and estimated-total snapshot, rework and replacement candidates. Candidate cards show API open-assignment counts; selection reveals assigned work from the manager dashboard before replacement. The count is scoped to the manager's projects, not a calendar or time-off measure.
+- Keep existing replacement, initial team, supporting translator, additional Chief Editor, review transfer and one-time edit approval mutations. A successful 200 response with no body now resolves normally in the shared request parser; the browser pass found this during replacement.
+- Sort high-severity activities first, preserve backend signal messages and percentages rather than derive new ones, and keep flag rules in a disclosure below the risk list. No historical chart is drawn from the latest-only estimate response.
+- Keep reported translated volume and rework separate, with units and unknown values intact. Do not add mixed-unit totals or combine unscored review load with known checking hours.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { AlertCircle, BarChart3, Clock, FileText, RefreshCw, RotateCcw, Search, CalendarDays } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
@@ -96,7 +97,8 @@ function ProgressDetail({ activityId }: { activityId: number }) {
 export function ProjectManagerProgressPage() {
   const { projects: managerProjects } = useManagerProjects()
   const [activities, setActivities] = useState<ManagerActivitySummary[]>([])
-  const [selected, setSelected] = useState<number | null>(null)
+  const [params] = useSearchParams()
+  const [selected, setSelected] = useState<number | null>(Number(params.get('activity')) || null)
   const [project, setProject] = useState('')
   const [status, setStatus] = useState<ActivityStatus | ''>('')
   const [search, setSearch] = useState('')
