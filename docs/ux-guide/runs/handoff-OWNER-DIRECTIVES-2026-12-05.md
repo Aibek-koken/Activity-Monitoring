@@ -14,7 +14,7 @@ This run applied the owner-directive package on top of the earlier guide-based r
 
 ### D2 — navigation fits the role
 - Chief Editor: flat **Review queue / Workload / My projects** sidebar with live indicators from existing endpoints. No project or review tree; record location lives in the breadcrumb.
-- Project Manager: flat **Command center / Projects / Activity monitoring / Staffing / Chief Editors / Edit requests**; Activity Progress and Monitoring are merged.
+- Project Manager: flat **Command center / Projects / Activity monitoring / Performance / Staffing / Chief Editors / Edit requests**; Activity Progress and Monitoring are merged. The command center is risk-only; the duplicated Projects block and the long Translator performance table moved to their own destinations.
 - No sidebar contains the current record. Nav config is unit-tested (`navigation.test.tsx`).
 
 ### D3 — one answer to “where am I”
@@ -49,6 +49,14 @@ This run applied the owner-directive package on top of the earlier guide-based r
 ### D8 — workbench
 - The four-button strip is gone. Document is the main region; the persistent right panel holds Marks, Expected time and Decision in that order. After a decision the panel is read-only.
 - At ≤1024 px a sticky bar shows the mark count and Decide; it opens a bottom sheet with the same three sections. Focus/order/Escape are preserved.
+
+### Owner follow-up after the first visual review (15:16–15:21)
+- The command center is now **risk-only**. The duplicated Projects block was removed; Translator performance is a first-class nav destination at `/project-manager/performance` so it does not require scrolling to the bottom of another page.
+- The rail brand block hides the wordmark completely and centres the logo mark; the previous clipped “EasyLang” spill is gone.
+- Translator filter controls all share one 40 px row (44 px mobile): search, status, role segmented control, More filters and Clear filters align on the same baseline.
+- Notification actions (“Open …” and “Read details”) share one chip row with equal height and baseline.
+- The performance table uses fixed column widths so the Assessment column fits at 1440 without horizontal scrolling.
+- A vivid palette pass replaced the flat grey: teal primary/gradient buttons, coloured status pills (blue/green/violet/amber/rose), tinted summary strips, coloured metric tops, gradient page rule and tinted backgrounds.
 
 ## Files changed
 
@@ -95,7 +103,7 @@ Budgets were not instrumented with the Playwright counter from the package; the 
 
 ## Gates
 
-- `cd frontend && npm test` — **PASS** 115/115 in 20 files (increased from 108; includes Undo, nav config and activity-detail coverage).
+- `cd frontend && npm test` — **PASS** 118/118 in 21 files (increased from 108; includes Undo, nav config, activity-detail and performance coverage).
 - `npm run lint` — **PASS**, 0 errors, 5 warnings (Fast Refresh file-shape warnings; no disabled rules).
 - `npm run build` — **PASS** (Vite chunk-size warning only).
 - `cd backend && mvn test` — **PASS** (untouched; 117 tests with the six PostgreSQL-gated skips in the prior run; H2 suite re-run in this session).

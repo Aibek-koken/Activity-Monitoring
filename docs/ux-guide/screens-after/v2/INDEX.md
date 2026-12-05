@@ -9,12 +9,15 @@ Captured 2026-12-05 from the running app at 1440×900, 1024×768 and 390×844 wi
 | translator | `translator-daily-*` | `/translator/activities/1/daily` | D5, D10 | US-06, US-07 |
 | translator | `translator-estimate-*` | `/translator/activities/1/estimate` | D5, D7 | US-09 |
 | translator | `translator-versions-*` | `/translator/activities/1/versions` | D5 | US-12, S4-A |
+| translator | `translator-notifications-390.png` | notification panel | D4, D10 | US-08 |
 | chief-editor | `editor-queue-*` | `/chief-editor` | D2, D9 | US-15, US-16 |
 | chief-editor | `editor-workload-*` | `/chief-editor/workload` | D2, D7, D9 | US-23 |
 | chief-editor | `editor-projects-*` | `/chief-editor/projects` | D2 | US-15 |
 | chief-editor | `editor-review-detail-*` | `/chief-editor/reviews/31` | D8 | US-17–US-22 |
 | chief-editor | `editor-decision-sheet-390-v2.png` | review sheet at 390 | D8 | US-17 |
 | project-manager | `manager-root-*` | `/project-manager` | D3, D7, D9 | US-32, US-34 |
+| project-manager | `manager-performance-*` | `/project-manager/performance` | D3, D5 | US-35 |
+| project-manager | `manager-rail-1440.png` | rail mode | D1 | US-02 |
 | project-manager | `manager-projects-*` | `/project-manager/projects` | D5 | US-24 |
 | project-manager | `manager-progress-*` | `/project-manager/progress` | D2, D7 | US-32, US-34 |
 | project-manager | `manager-staffing-*` | `/project-manager/staffing` | D4, D6, D10 | US-27–US-30 |

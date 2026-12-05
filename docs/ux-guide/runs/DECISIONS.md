@@ -52,3 +52,12 @@
 - D8: the old workbench strip was replaced by a persistent side panel; at ≤1024 it becomes a bottom sheet opened by the sticky mark/Decide bar.
 - D10: `ActivityLabel` is the only activity identity component; status labels come from `activityStatusLabels`; `displayQuantity(null)` now renders “Not reported” instead of “Unknown”. A locale-native date placeholder is accepted; helper text gives an ISO example (no custom picker, no dependency).
 - The old `ManagerProjectDetailPage` and the old activity-management route are left in the tree but unrouted; deleting historical user work was avoided.
+
+## Owner visual follow-up (2026-12-05 15:16–15:21)
+
+- `/project-manager` is risk-only. The duplicate Projects block was removed, and Translator performance moved to `/project-manager/performance` with its own nav item. This keeps three unrelated functions off one scrolling page.
+- The rail brand block renders the logo mark only; the wordmark is `display:none` in rail mode. This fixes the clipped “EasyLang” text.
+- The translator filter row uses one 40 px control height (44 px at ≤640) for search, select, segmented role control, More filters and Clear filters. The Clear action moved into the grid so it shares the baseline.
+- Notification actions are chip links with a 34 px height and centred flex alignment; they no longer sit on different baselines.
+- The performance table uses fixed column widths so Assessment fits at 1440 without horizontal scrolling.
+- Vivid palette: teal gradient primary, teal/mint accents, blue/green/violet/amber/rose status pills, tinted summary strips, coloured metric tops and a tri-colour page rule. Contrast was checked for the new text/background pairs (≥4.5:1 for normal text).

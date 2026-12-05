@@ -19,7 +19,7 @@ The browser launcher uses a fresh local database, random ports and demo accounts
 ## Owner-directive v2 verification (2026-12-05)
 
 ```bash
-cd frontend && npm test          # 115 passed, 20 files
+cd frontend && npm test          # 118 passed, 21 files
 cd frontend && npm run lint      # 0 errors, 5 warnings
 cd frontend && npm run build     # passed
 cd backend && mvn test           # 117 tests, 0 failures, 0 errors, 6 skipped

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Activity, BarChart3, ClipboardCheck, FolderKanban, Gauge, UsersRound } from 'lucide-react'
+import { Activity, BarChart3, ClipboardCheck, FolderKanban, Gauge, TrendingUp, UsersRound } from 'lucide-react'
 import { ApiError, projectManagerApi, type ManagerProject } from '../lib/api'
 import type { WorkspaceNavItem } from './WorkspaceLayout'
 
@@ -54,6 +54,7 @@ export function managerNavigation(projects?: ManagerProject[]): WorkspaceNavItem
     { to: '/project-manager', label: 'Command center', icon: <Gauge size={18} aria-hidden="true" />, end: true },
     { to: '/project-manager/projects', label: 'Projects', icon: <FolderKanban size={18} aria-hidden="true" /> },
     { to: '/project-manager/progress', label: 'Activity monitoring', icon: <BarChart3 size={18} aria-hidden="true" /> },
+    { to: '/project-manager/performance', label: 'Performance', icon: <TrendingUp size={18} aria-hidden="true" /> },
     { to: '/project-manager/staffing', label: 'Staffing', icon: <UsersRound size={18} aria-hidden="true" /> },
     { to: '/project-manager/chief-editors', label: 'Chief Editors', icon: <Activity size={18} aria-hidden="true" /> },
     { to: '/project-manager/requests', label: 'Edit requests', icon: <ClipboardCheck size={18} aria-hidden="true" /> },

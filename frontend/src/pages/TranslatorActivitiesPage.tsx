@@ -283,7 +283,7 @@ export function TranslatorActivitiesPage() {
               </div>
             </div>
             <div className="filter-field filter-field--action">
-              <span>More</span>
+              <span>Filters</span>
               <button
                 aria-controls="activity-more-filters"
                 aria-expanded={isFilterOpen}
@@ -296,6 +296,12 @@ export function TranslatorActivitiesPage() {
               >
                 <SlidersHorizontal aria-hidden="true" size={18} />
                 <span>{hasAdvancedFilters ? 'Filters active' : 'More filters'}</span>
+              </button>
+            </div>
+            <div className="filter-field filter-field--action">
+              <span>Reset</span>
+              <button className="button button--secondary" disabled={!query && !hasAdvancedFilters && assignment === 'all'} onClick={clearFilters} type="button">
+                Clear filters
               </button>
             </div>
           </div>
@@ -326,11 +332,6 @@ export function TranslatorActivitiesPage() {
               <button className="button button--primary button--compact" disabled={isDraftRangeInvalid} type="submit">Apply filters</button>
             </div>
           </form>
-          <div className="filter-bar__actions">
-            <button className="button button--secondary button--compact" disabled={!query && !hasAdvancedFilters && assignment === 'all'} onClick={clearFilters} type="button">
-              Clear filters
-            </button>
-          </div>
         </section>
 
         {isLoading && (
