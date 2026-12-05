@@ -79,3 +79,9 @@
 - Replaced the five-colour vivid pass with the owner-supplied portal reference: near-black sidebar, indigo primary/selected state, gold brand mark, white cards with thin grey borders and a very soft shadow, and grey secondary buttons.
 - Colour is now mostly carried by small surfaces: pastel status chips (blue/green/red/amber/violet), pale icon tiles, the indigo selected nav item and the indigo primary action. No page-wide gradients or rainbow rules remain.
 - Cards and list rows use a 1px #e5e7eb border with a soft two-layer shadow so they separate from the white canvas without becoming heavy.
+
+## Stronger outlines (2026-12-05)
+
+- Card borders were increased from the very light `#e5e7eb` to `#cfd7e3`/`#cbd4e1`, and the soft shadow gained a second, more visible layer.
+- The Chief Editors summary tiles and editor cards were added to the elevated-card group; the editor review list items became individual bordered cards.
+- Activity rows now have a clearer separator and hover state inside the list card.

@@ -5376,3 +5376,67 @@ body { background-image: none; }
 .overview-link:hover { border-color: #c7d2fe; background: #f8f9ff; }
 .app-topbar__brand .brand-mark__icon { color: #7c5a00; background: #fff2c2; border-radius: 8px; }
 .app-topbar__brand .brand-mark__copy strong { color: #111318; }
+
+/* ==========================================================================
+   Stronger component outlines — owner feedback 15:47
+   ========================================================================== */
+:root {
+  --border: #d8dee8;
+  --border-strong: #b8c2d1;
+}
+.profile-card,
+.activity-section-card,
+.activity-workspace-card,
+.activity-receipt,
+.manager-request,
+.review-queue,
+.assigned-projects,
+.capacity-strip,
+.review-document-panel,
+.review-side-v2 > section,
+.monitoring-section,
+.manager-project-list,
+.manager-create,
+.manager-activity-summary,
+.empty-state,
+.no-data-panel,
+.activity-list,
+.workload-panel,
+.manager-progress-detail,
+.record-table-wrapper,
+.editor-summary > div,
+.editor-card {
+  border-color: #cfd7e3;
+  box-shadow: 0 1px 2px hsl(220 22% 12% / .06), 0 8px 22px hsl(220 22% 12% / .075);
+}
+.summary-strip {
+  border-color: #cfd7e3;
+  box-shadow: 0 1px 2px hsl(220 22% 12% / .06), 0 8px 22px hsl(220 22% 12% / .07);
+}
+.activity-list { border-color: #c7d1df; }
+.activity-list > .activity-list__heading { border-bottom-color: #d8dee8; background: #f7f8fa; }
+.activity-row { border-bottom-color: #e0e5ee; }
+.activity-row:hover { background: #f7f8fb; }
+.editor-queue-row,
+.monitoring-activity-row {
+  border-color: #cfd7e3;
+  box-shadow: 0 1px 2px hsl(220 22% 12% / .06), 0 6px 16px hsl(220 22% 12% / .06);
+}
+.editor-queue-row:hover,
+.monitoring-activity-row:hover { border-color: #a5b4fc; }
+.monitoring-card { border-color: #cfd7e3; box-shadow: 0 1px 2px hsl(220 22% 12% / .06), 0 8px 22px hsl(220 22% 12% / .07); }
+.monitoring-card .monitoring-signals { border-color: #dfe5ee; }
+.editor-review-list { gap: 10px; }
+.editor-review { padding: 14px 16px; border: 1px solid #cfd7e3; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px hsl(220 22% 12% / .05), 0 4px 12px hsl(220 22% 12% / .05); }
+.editor-summary > div { border-radius: 10px; }
+.record-table th { border-bottom-color: #d8dee8; }
+.record-table th, .record-table td { border-bottom-color: #e0e5ee; }
+.field-group input, .field-group select, .field-group textarea,
+.filter-field input, .filter-field select, .filter-search, .editor-workspace select {
+  border-color: #cbd4e1;
+}
+.filter-bar .assignment-filter { border-color: #cbd4e1; }
+.filter-bar .activity-filter-button,
+.filter-bar .filter-field--action .button { border-color: #cbd4e1; }
+.activity-section-card .profile-card,
+.profile-card .profile-card { box-shadow: none; }
