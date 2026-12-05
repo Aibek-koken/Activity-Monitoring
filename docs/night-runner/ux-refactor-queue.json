@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "name": "EasyLang UX refactor",
+  "tasks": [
+    {
+      "id": "EL-UX-00",
+      "title": "Shared design foundation and baseline",
+      "stories": ["US-01", "US-02", "US-36"],
+      "guide": ["02-current-ui-audit.md", "04-ux-rules.md", "05-design-system.md", "10-implementation-plan.md"],
+      "goal": "Establish an intentional, visually distinct EasyLang design direction and a coherent responsive shell for all roles. Capture the existing state before changing the UI. This stage may substantially redesign shared styles, navigation, components and page framing while preserving every workflow.",
+      "work": [
+        "Record baseline backend/frontend test, lint, build and isolated Playwright results. Discover actual commands and write runs/COMMANDS.md and runs/BASELINE.md; distinguish pre-existing failures. The preparation smoke found two stale auth Playwright heading expectations for Chief Editor and Project Manager; update those tests to assert current role isolation and meaningful workspace content, without deleting or weakening security assertions, before requiring a green stage gate.",
+        "Capture loaded before screenshots at 1440x900, 1024x768 and 390x844 for main routes in every role. Record routes and states in INDEX files. Discard loading-only captures.",
+        "Design and implement a cohesive token system, typography, spacing, color, focus, shell, responsive role navigation and contextual page headers. Make the new visual language recognizably different from the current card-heavy UI, grounded in translation work.",
+        "Create reusable status, quantity, date, filter, data-row, feedback and state patterns only where they remove real duplication. Include tests for unknown versus zero, mixed units, Almaty time, filter round-trip and keyboard access.",
+        "Ensure existing pages remain usable inside the new shell. Create runs/COMPONENTS.md with imports and usage; do not defer basic shell integration to role stages."
+      ],
+      "acceptance": [
+        "All existing role routes still render and navigation reaches each role's main screens within two interactions.",
+        "No horizontal page overflow at 1440, 1024 or 390px on changed screens; keyboard focus is visible.",
+        "Before evidence, baseline results and component notes exist; reported PASS claims have command or screenshot evidence."
+      ],
+      "e2e": ["e2e/auth.spec.ts", "--project=desktop"]
+    },
+    {
+      "id": "EL-UX-01",
+      "title": "Translator workspace",
+      "stories": ["US-03", "US-04", "US-05", "US-06", "US-07", "US-08", "US-09", "US-10", "US-11", "US-12", "US-13", "US-14", "S4-A", "S4-B"],
+      "guide": ["06-translator.md", "04-ux-rules.md", "05-design-system.md"],
+      "goal": "Rebuild the translator's assigned-work list and activity page around today's next action, with fast daily entry, weekly estimate, version submission, correction and history. Preserve historical S4-C–F flows.",
+      "work": [
+        "Make search by number/name and role/status filters clear, URL-backed and persistent through detail/back. Show activity identity, own logged volume with unit, status and next action without pretending personal volume is whole-activity progress.",
+        "Put the current permitted action and its context near the top of the activity page. Reduce repeated panels and keep daily entry, weekly estimate, weekly/final upload, correction and histories legible at 390px.",
+        "Make daily and weekly reminders open the actual form or correction content. Preserve notification history and the one-time manager approval needed to edit an old daily record.",
+        "Show remaining pages, unfinished rework and total separately; preserve weekly versus final versions, file immutability and the final receipt.",
+        "Add meaningful UI and Playwright coverage for task paths and loaded/empty/error/read-only states. Record measured interaction budgets and screenshots."
+      ],
+      "acceptance": [
+        "Daily record <=3 interactions, estimate from reminder <=3 unless the team can safely meet 2, weekly upload <=3, correction context <=2.",
+        "At 390px, daily, estimate, weekly/final upload and correction flows are usable with no horizontal page overflow.",
+        "No direct old-record edit bypasses manager approval; unknown never displays as zero."
+      ],
+      "e2e": ["e2e/sprint3.spec.ts", "e2e/sprint4.spec.ts", "--project=desktop"]
+    },
+    {
+      "id": "EL-UX-02",
+      "title": "Chief Editor review workspace",
+      "stories": ["US-15", "US-16", "US-17", "US-18", "US-19", "US-20", "US-21", "US-22", "US-23"],
+      "guide": ["07-chief-editor.md", "04-ux-rules.md", "05-design-system.md"],
+      "goal": "Make the next review obvious and the document, marks, time estimate and immutable decision one coherent workbench.",
+      "work": [
+        "Put actionable open versions before the availability form on desktop and mobile. Preserve project ownership and filters; assemble a cross-project shortcut from existing APIs only when accurate and performant.",
+        "Redesign PDF workbench and linked marks for fast review. Keep DOCX download-only and the original document immutable.",
+        "Keep checking-time entry and Approve/Return decision discoverable at 390px. A return needs feedback and correction pages; after deciding, the result is read-only.",
+        "Show whole-queue known hours against saved availability, with unscored versions separate. Add queue, decision, mobile and state tests and screenshots."
+      ],
+      "acceptance": [
+        "Next open review <=2 interactions and decision after marking <=2; counts recorded in the handoff.",
+        "Queue, read, time and decision work at 390px without horizontal page overflow; PDF marking may remain desktop-first if explained.",
+        "Closed review cannot be changed through UI; unknown expected time is not zero."
+      ],
+      "e2e": ["e2e/sprint4.spec.ts", "--project=desktop"]
+    },
+    {
+      "id": "EL-UX-03",
+      "title": "Project Manager command center",
+      "stories": ["US-24", "US-27", "US-28", "US-29", "US-30", "US-31", "US-32", "US-33", "US-34", "US-35", "US-36"],
+      "guide": ["08-project-manager.md", "04-ux-rules.md", "05-design-system.md"],
+      "goal": "Make risk visible immediately, consolidate activity context and let managers staff work without switching between disconnected views.",
+      "work": [
+        "Make the manager entry screen show problematic activities and projects first; retain deep links, staffing, progress, Chief Editors and edit requests.",
+        "Unify each activity's identity, status, responsible person, dates, reported hours/volume, latest estimated total and flags. Show a weekly history only if existing data truly provides it; otherwise explain the gap and backlog it.",
+        "Replace repeated per-row mobile staffing forms with a contextual decision surface. Show a candidate's other work and assignment load near the assign/replace action; never call it calendar availability.",
+        "Preserve additional Chief Editor assignment, review transfer and one-time record-edit approvals. Clearly label units, missing data and mixed-unit groups.",
+        "Add manager UI/Playwright tests and screenshots at all widths; measure risk, comparison and replacement paths."
+      ],
+      "acceptance": [
+        "Risk visible in <=1 interaction; candidate load/other work <=2; replacement <=4.",
+        "No repeated replacement form per mobile row; no horizontal page overflow at 1440, 1024 or 390px.",
+        "No invented historical points, percentages, calendar availability or cross-unit sums."
+      ],
+      "e2e": ["e2e/auth.spec.ts", "e2e/sprint4.spec.ts", "--project=desktop"]
+    },
+    {
+      "id": "EL-UX-04",
+      "title": "Cross-role integration and morning report",
+      "stories": ["US-01", "US-02", "US-07", "US-12", "US-13", "US-14", "US-17", "US-19", "US-21", "US-22", "US-32", "US-34", "US-35", "S4-A", "S4-B"],
+      "guide": ["09-cross-role-flows.md", "11-traceability-matrix.md", "04-ux-rules.md", "05-design-system.md"],
+      "goal": "Prove that the three redesigned workspaces form one working product, fix cross-role inconsistencies and deliver an evidence-based report.",
+      "work": [
+        "Run a real isolated translator -> Chief Editor -> translator correction -> editor approval -> manager progress scenario, using existing API/UI setup and disposable data.",
+        "Check status vocabulary, activity labels, person display, Almaty dates, units, feedback and back/filter behavior across all roles. Fix observed inconsistencies in any frontend file.",
+        "Measure every interaction budget. Capture loaded after screenshots at the same widths and routes as before, write INDEX and comparison notes.",
+        "Run frontend tests, lint, build, backend tests and full isolated Playwright suite; compare to baseline. Write MORNING_REPORT.md with achieved scope, misses, screenshots, decisions and backlog."
+      ],
+      "acceptance": [
+        "Cross-role test and all baseline-green checks pass; any regression is fixed or clearly blocked, not silently waived.",
+        "Traceability covers every current workbook ID and S4-A/B; budget misses and unverified states are explicit.",
+        "Screenshots show loaded data, with no horizontal page overflow at 1440, 1024 or 390px."
+      ],
+      "e2e": []
+    }
+  ]
+}
