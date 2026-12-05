@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-05
 
+## UX integration into main — 2026-12-05
+
+Reviewed and committed the pending manager staffing UI, UX research, screenshots, and five-stage runner files. Merged the completed `ux-refactor-night` branch into `main`; the merge result matches the tested UX branch tree. Fixed an asynchronous manager progress deep-link test timeout without changing its assertion. Verification: frontend 107/107 unit tests, lint, and production build passed; backend Maven tests passed. The prior full isolated Playwright run passed 37 tests with 23 intentional skips (see `docs/ux-guide/runs/MORNING_REPORT.md`). Remote feature branches and the local backup branch were already ancestors of `main`; the old detached Sprint 4 worktree has uncommitted historical files and was preserved rather than merged into current code. Local PostgreSQL, backend, and Vite were started for browser review.
+
 ## EL-UX-04 cross-role integration and morning report — 2026-12-05
 
 Exercised a final PDF through translator submission, Chief Editor return with feedback, translator correction, Chief Editor cycle-2 approval and manager Activity Progress on a disposable PostgreSQL database. A separate live path covered a daily-record edit request, manager approval and one-use correction; the weekly version/rework path also passed. Almaty notification receipt time, plain-language manager request states and a direct manager progress link resolve observed cross-role inconsistencies. The isolated Playwright launcher now waits for the transactional demo seed after health readiness, fixing a first-login race. Loaded live screenshots at 1440×900, 1024×768 and 390×844, paired comparison, all measured action budgets, exact verification and remaining DOCX evidence gap are in `docs/ux-guide/runs/MORNING_REPORT.md` and `handoff-EL-UX-04.md`. The final editor recapture uses a rendered one-page PDF and passed 2/2. Frontend 107/107, lint, build, backend 117 tests (6 skipped) and full isolated Playwright 37 passed (23 intentional skips). No backend product code, migration, dependency, auth or business mutation changed. No commit, push or runner invocation was made.
