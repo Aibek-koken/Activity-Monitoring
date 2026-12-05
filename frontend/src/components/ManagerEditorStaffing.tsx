@@ -83,16 +83,6 @@ function ProjectEditorRow({ project, editors, onSaved }: {
     </label>
     <div className="manager-editor-row__support">
       <span>Supporting editors</span>
-      <div className="manager-editor-chips">
-        {additionalIds.length === 0 && <small>None</small>}
-        {additionalIds.map((id) => {
-          const editor = editors.find((item) => item.id === id)
-          return <span className="manager-editor-chip" key={id}>
-            {editor?.name ?? `Editor #${id}`}
-            <button aria-label={`Remove ${editor?.name ?? 'editor'} from ${project.name}`} onClick={() => { setAdditionalIds((current) => current.filter((value) => value !== id)); setMessage('') }} type="button">×</button>
-          </span>
-        })}
-      </div>
       <div className="manager-editor-add">
         <select aria-label={`Add supporting editor to ${project.name}`} onChange={(event) => setNewEditorId(event.target.value)} value={newEditorId}>
           <option value="">Choose an editor</option>
@@ -100,6 +90,15 @@ function ProjectEditorRow({ project, editors, onSaved }: {
         </select>
         <button aria-label={`Add selected supporting editor to ${project.name}`} className="button button--secondary button--compact" disabled={!newEditorId} onClick={addEditor} type="button">Add</button>
       </div>
+      {additionalIds.length > 0 && <div className="manager-editor-chips">
+        {additionalIds.map((id) => {
+          const editor = editors.find((item) => item.id === id)
+          return <span className="manager-editor-chip" key={id}>
+            {editor?.name ?? `Editor #${id}`}
+            <button aria-label={`Remove ${editor?.name ?? 'editor'} from ${project.name}`} onClick={() => { setAdditionalIds((current) => current.filter((value) => value !== id)); setMessage('') }} type="button">×</button>
+          </span>
+        })}
+      </div>}
     </div>
     <div className="manager-editor-row__actions">
       <button aria-label={`Save editorial team for ${project.name}`} className="button button--primary button--compact" disabled={!dirty || saving} onClick={() => void save()} type="button">{saving ? 'Saving…' : 'Save team'}</button>
