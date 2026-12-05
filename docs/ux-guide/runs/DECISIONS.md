@@ -67,3 +67,9 @@
 - The page background is pure white (`#ffffff`); the earlier ambient gradient was removed. Cards remain white, while actions and data components carry the colour.
 - Primary buttons use a saturated cyan-teal gradient with dark ink text for contrast. Secondary buttons use a bright teal border. Status chips, summary strips, metric cards, filter chips and page rules use the vivid blue/green/violet/amber/rose palette.
 - Risk cards are tinted by severity (rose for high, amber for watch) and their action links are teal chips.
+
+## Component elevation (2026-12-05)
+
+- Cards and list containers on the white canvas use a light teal border plus a soft two-layer shadow, so they no longer blend into the page.
+- Translator activity rows and editor queue rows are grouped in elevated list cards; editor and monitoring rows also get a card treatment of their own.
+- The duplicate “Next open review” block was removed from the editor queue; the “Open next version” action and the first queue row already carry that review, and the queue now starts higher.

@@ -133,28 +133,6 @@ export function ChiefEditorDashboardPage() {
           tone={summaryTone}
         />
 
-        {nextReview && (
-          <section aria-labelledby="next-review-title" className="editor-queue-section">
-            <div className="section-heading-v2">
-              <div>
-                <h2 id="next-review-title">Next open review</h2>
-                <p>Newest submitted version across your projects.</p>
-              </div>
-            </div>
-            <Link className="editor-queue-row" to={`/chief-editor/reviews/${nextReview.id}`} style={{ borderTop: '1px solid var(--border)' }}>
-              <span className="editor-queue-row__identity">
-                <ActivityLabel name={nextReview.activityName} number={nextReview.activityNumber} project={nextReview.projectName} />
-                <small>{versionLabel(nextReview.kind)} version · Cycle {nextReview.cycleNumber} · Submitted {formatDateTimeInAlmaty(nextReview.submittedAt)}</small>
-              </span>
-              <span className="editor-queue-row__meta">
-                <strong>{nextReview.expectedCheckingHours == null ? 'Estimate needed' : `${formatCheckingTime(nextReview.expectedCheckingHours)} expected`}</strong>
-                <small>{nextReview.annotationCount} marks</small>
-              </span>
-              <ChevronRight aria-hidden="true" size={18} />
-            </Link>
-          </section>
-        )}
-
         <FilterBar label="Filter the review queue">
           <FilterField className="filter-field--search" htmlFor="review-search" label="Search">
             <input

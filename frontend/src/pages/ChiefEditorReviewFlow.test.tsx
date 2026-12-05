@@ -175,8 +175,6 @@ describe('Chief Editor review flow', () => {
     expect(screen.getByText(/Unscored: 1 version has no checking-time estimate/)).toBeInTheDocument()
     expect(await screen.findByText('Weekly availability is not set')).toBeInTheDocument()
 
-    const nextReview = screen.getByRole('heading', { name: 'Next open review' }).closest('section')!
-    expect(within(nextReview).getByRole('link', { name: /Privacy policy translation/ })).toHaveAttribute('href', '/chief-editor/reviews/902')
     expect(screen.getAllByRole('link', { name: /Privacy policy translation/ })[0]).toHaveAttribute('href', '/chief-editor/reviews/902')
     expect(screen.getByLabelText('Project')).toHaveValue('')
     expect(screen.getByLabelText('Version')).toHaveValue('')

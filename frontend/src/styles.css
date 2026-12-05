@@ -5067,3 +5067,82 @@ body { background-image: none; }
   text-decoration: none;
 }
 .monitoring-card__actions a:hover { background: #99f6e4; }
+
+/* ==========================================================================
+   Component separation on the white canvas
+   ========================================================================== */
+:root {
+  --shadow-card: 0 1px 2px hsl(174 50% 16% / .05), 0 10px 28px hsl(174 50% 16% / .08);
+}
+.profile-card,
+.activity-section-card,
+.activity-workspace-card,
+.activity-receipt,
+.manager-request,
+.review-queue,
+.assigned-projects,
+.capacity-strip,
+.review-document-panel,
+.review-queue-section,
+.review-side-v2 > section,
+.monitoring-section,
+.manager-project-list,
+.manager-create,
+.manager-activity-summary,
+.empty-state,
+.no-data-panel,
+.activity-list,
+.workload-panel,
+.manager-progress-detail,
+.manager-decision-identity,
+.manager-decision-progress,
+.manager-decision-candidates,
+.manager-decision-list,
+.monitoring-section,
+.record-table-wrapper {
+  border: 1px solid #cfe5e0;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px hsl(174 50% 16% / .05), 0 10px 28px hsl(174 50% 16% / .08);
+}
+.activity-section-card,
+.monitoring-section,
+.profile-card { padding: 22px; }
+.activity-list { overflow: hidden; }
+.activity-list > .activity-list__heading { padding: 16px 18px; border-bottom: 1px solid #e3efec; background: linear-gradient(90deg, #f2fffc 0%, #ffffff 70%); }
+.activity-row { padding-right: 18px; padding-left: 18px; }
+.activity-row:last-child { border-bottom: 0; }
+
+.editor-queue-row {
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border: 1px solid #d3e7e2;
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px hsl(174 50% 16% / .06);
+}
+.editor-queue-row:first-child { border-top: 1px solid #d3e7e2; }
+.editor-queue-row:hover { border-color: #14b8a6; box-shadow: 0 8px 20px hsl(174 60% 28% / .12); }
+
+.monitoring-activity-row {
+  margin-bottom: 8px;
+  padding: 14px 16px;
+  border: 1px solid #d3e7e2;
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow: 0 3px 10px hsl(174 50% 16% / .05);
+}
+.monitoring-activity-row:first-child { border-top: 1px solid #d3e7e2; }
+.monitoring-activity-row:hover { border-color: #14b8a6; background: #f2fffc; }
+
+.monitoring-card { box-shadow: 0 6px 20px hsl(174 50% 16% / .08); }
+.overview-metric, .activity-progress-card, .project-section-card, .editor-project-card {
+  box-shadow: 0 5px 16px hsl(174 50% 16% / .07);
+}
+.project-section-card:hover, .editor-project-card:hover { box-shadow: 0 10px 26px hsl(174 60% 26% / .14); }
+.summary-strip { box-shadow: 0 6px 20px hsl(174 50% 16% / .07); }
+.translator-next { box-shadow: 0 8px 22px hsl(174 50% 16% / .08); }
+.next-step-panel, .correction-panel { box-shadow: 0 8px 22px hsl(174 50% 16% / .08); }
+.manager-project-row:hover { background: #f2fffc; }
+.record-table-wrapper { overflow: hidden; }
+.record-table { border-radius: 9px; }
