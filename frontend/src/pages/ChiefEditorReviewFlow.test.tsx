@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import type { ChiefEditorReview } from '../types/review'
@@ -137,69 +137,63 @@ describe('Chief Editor review flow', () => {
     localStorage.removeItem('easylang:navigation-hidden')
   })
 
-  it('moves the brand to the header and keeps navigation hidden until reopened', async () => {
+  it('renders the editor sidebar as one unit with live indicators and a rail toggle', async () => {
     installFetch()
     renderAt('/chief-editor')
 
-    const navigation = await screen.findByRole('navigation', { name: 'Workspace navigation' })
-    expect(await within(navigation).findByRole('link', { name: 'Central Asia Legal Portal' }, { timeout: 10000 })).toBeInTheDocument()
-    expect(screen.getByLabelText('EasyLang Activity Monitoring').closest('header')).toBeInTheDocument()
-    const toggle = screen.getByRole('button', { name: 'Hide navigation' })
-    expect(toggle.closest('header')).toBeNull()
-    expect(toggle.parentElement).toBe(navigation.closest('aside')?.parentElement)
-    fireEvent.click(screen.getByRole('button', { name: 'Hide navigation' }))
-    expect(navigation).not.toBeVisible()
-    expect(screen.getByRole('button', { name: 'Show navigation' })).toHaveAttribute('aria-expanded', 'false')
+    const navigation = await screen.findByRole('navigation', { name: 'Chief Editor navigation' })
+    expect(within(navigation).getByRole('link', { name: /Review queue/ })).toHaveAttribute('href', '/chief-editor')
+    expect(within(navigation).getByRole('link', { name: /Workload/ })).toHaveAttribute('href', '/chief-editor/workload')
+    expect(within(navigation).getByRole('link', { name: /My projects/ })).toHaveAttribute('href', '/chief-editor/projects')
+    await waitFor(() => {
+      expect(within(navigation).getByRole('link', { name: /Review queue/ }).textContent).toContain('2')
+      expect(within(navigation).getByRole('link', { name: /My projects/ }).textContent).toContain('2')
+    })
+    expect(screen.queryByRole('link', { name: 'Central Asia Legal Portal' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /Central Asia Legal Portal/ }))
-    expect(await screen.findByRole('heading', { name: 'Open versions' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Show navigation' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Show navigation' }))
-    expect(within(screen.getByRole('navigation', { name: 'Workspace navigation' })).getByText('Central Asia Legal Portal')).toHaveAttribute('aria-current', 'page')
+    const collapse = screen.getByRole('button', { name: 'Collapse navigation' })
+    expect(collapse).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(collapse)
+    expect(screen.getByRole('button', { name: 'Expand navigation' })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Expand navigation' }))
+    expect(screen.getByRole('button', { name: 'Collapse navigation' })).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('shows assigned projects, the open review queue, and one compact workload summary', async () => {
+  it('shows the cross-project queue, one summary strip, and the next open review', async () => {
     installFetch()
     renderAt('/chief-editor')
 
-    expect(await screen.findByRole('heading', { name: 'Your projects' })).toBeInTheDocument()
-    const navigation = screen.getByRole('navigation', { name: 'Workspace navigation' })
-    expect(await within(navigation).findByRole('link', { name: 'Central Asia Legal Portal' }, { timeout: 10000 })).toHaveAttribute('href', '/chief-editor?project=21')
-    expect(within(navigation).getByRole('link', { name: 'Retail Launch Localization' })).toHaveAttribute('href', '/chief-editor?project=22')
-    fireEvent.click(within(navigation).getByRole('button', { name: 'Collapse Projects' }))
-    expect(within(navigation).queryByRole('link', { name: 'Retail Launch Localization' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Central Asia Legal Portal/ }))
-    expect(await screen.findByRole('heading', { name: 'Open versions' }, { timeout: 10000 })).toBeInTheDocument()
-    expect(within(navigation).getByRole('button', { name: 'Collapse Projects' })).toHaveAttribute('aria-expanded', 'true')
-    expect(within(navigation).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/chief-editor')
-    expect(within(navigation).getByText('Central Asia Legal Portal')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Back to projects' })).toHaveAttribute('href', '/chief-editor')
-    expect(screen.queryByRole('button', { name: 'All projects' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Review queue' })).toBeInTheDocument()
+    const navigation = screen.getByRole('navigation', { name: 'Chief Editor navigation' })
+    expect(within(navigation).getByRole('link', { name: /Review queue/ })).toHaveAttribute('href', '/chief-editor')
+    expect(within(navigation).getByRole('link', { name: /My projects/ })).toHaveAttribute('href', '/chief-editor/projects')
+    expect(screen.getByRole('link', { name: 'Workload' })).toHaveAttribute('href', '/chief-editor/workload')
+
+    expect(screen.getByText('Open versions')).toBeInTheDocument()
+    expect(screen.getByText('Known queue hours')).toBeInTheDocument()
+    expect(await screen.findByText('3 h 30 min')).toBeInTheDocument()
+    expect(screen.getByText(/Unscored: 1 version has no checking-time estimate/)).toBeInTheDocument()
+    expect(await screen.findByText('Weekly availability is not set')).toBeInTheDocument()
+
+    const nextReview = screen.getByRole('heading', { name: 'Next open review' }).closest('section')!
+    expect(within(nextReview).getByRole('link', { name: /Privacy policy translation/ })).toHaveAttribute('href', '/chief-editor/reviews/902')
+    expect(screen.getAllByRole('link', { name: /Privacy policy translation/ })[0]).toHaveAttribute('href', '/chief-editor/reviews/902')
+    expect(screen.getByLabelText('Project')).toHaveValue('')
+    expect(screen.getByLabelText('Version')).toHaveValue('')
+
     fireEvent.click(screen.getByRole('button', { name: 'Help' }))
     expect(screen.getByRole('dialog', { name: 'Chief Editor guide' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Close help' }))
     fireEvent.click(screen.getByRole('button', { name: 'Profile: Elena Petrova' }))
     expect(screen.getByRole('status')).toHaveTextContent('editor@easylang.local')
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
-    expect(screen.getAllByText('Privacy policy translation').length).toBeGreaterThan(0)
-    expect(screen.getByText('2 open versions')).toBeInTheDocument()
-    expect(screen.getByText('3 h 30 min estimated')).toBeInTheDocument()
-    expect(screen.getByText('1 without an estimate')).toBeInTheDocument()
-    const nextReview = screen.getByRole('heading', { name: 'Next open review' }).closest('section')!
-    const availability = screen.getByLabelText('Available hours / week')
-    expect(nextReview.compareDocumentPosition(availability) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(nextReview).getByRole('link', { name: /Privacy policy translation/ })).toHaveAttribute('href', '/chief-editor/reviews/902')
-    expect(screen.getAllByRole('link', { name: /Privacy policy translation/ })[0]).toHaveAttribute(
-      'href',
-      '/chief-editor/reviews/902',
-    )
   })
 
   it('shows document download, expected time, feedback, and both decisions for an open review', async () => {
     installFetch()
     renderAt('/chief-editor/reviews/902')
 
-    expect(await screen.findByRole('heading', { name: 'Privacy policy translation' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Privacy policy translation — Cycle 2' })).toBeInTheDocument()
     expect(screen.getByText('Cycle 2')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Download original/ })).toHaveAttribute(
       'href',
@@ -210,31 +204,30 @@ describe('Chief Editor review flow', () => {
     expect(screen.getByLabelText('Feedback')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Approve version' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Return for correction' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Make decision' })).toHaveAttribute('href', '#review-decision-title')
+    expect(document.querySelector('.review-workbench-nav')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Marks' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Expected time' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Decision' })).toBeInTheDocument()
     expect(screen.queryByText(/preview/i)).not.toBeInTheDocument()
-    const navigation = screen.getByRole('navigation', { name: 'Workspace navigation' })
-    expect(within(navigation).getByRole('link', { name: 'Central Asia Legal Portal' })).toHaveAttribute(
-      'href', '/chief-editor?project=21',
-    )
-    expect(within(navigation).getByText('EL-2026-001 · Cycle 2')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Back to project' })).toHaveAttribute('href', '/chief-editor?project=21')
-    fireEvent.click(within(navigation).getByRole('link', { name: 'Central Asia Legal Portal' }))
-    expect(await screen.findByRole('heading', { name: 'Open versions' })).toBeInTheDocument()
-    expect(window.location.search).toBe('?project=21')
+    const navigation = screen.getByRole('navigation', { name: 'Chief Editor navigation' })
+    expect(within(navigation).getByRole('link', { name: /Review queue/ })).toHaveAttribute('href', '/chief-editor')
+    expect(screen.getByRole('link', { name: 'Back to Central Asia Legal Portal' })).toHaveAttribute('href', '/chief-editor?project=21')
+    fireEvent.click(within(navigation).getByRole('link', { name: /Review queue/ }))
+    expect(await screen.findByRole('heading', { name: 'Review queue' })).toBeInTheDocument()
+    expect(window.location.search).toBe('')
   })
 
   it('compares known whole-queue hours with saved availability while keeping unscored reviews separate', async () => {
     installFetch()
-    renderAt('/chief-editor')
-    const availability = await screen.findByLabelText('Available hours / week')
-    expect(screen.getByText('1 without an estimate')).toBeInTheDocument()
+    renderAt('/chief-editor/workload')
+    const availability = await screen.findByLabelText('Hours I can review per week')
+    expect(screen.getByText(/Unscored: 1 version is not included in the hours above/)).toBeInTheDocument()
     fireEvent.change(availability, { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save availability' }))
-    expect(await screen.findByText('Known queue hours exceed your weekly availability.')).toBeInTheDocument()
-    expect(screen.getByText('1 version has no estimate yet.')).toBeInTheDocument()
+    expect(await screen.findByText('Over your 2 h week by 1 h 30 min')).toBeInTheDocument()
     fireEvent.change(availability, { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save availability' }))
-    expect(await screen.findByText(/Known hours fit within your 5 h week; more time may be needed/)).toBeInTheDocument()
+    expect(await screen.findByText('Known hours fit within your 5 h week')).toBeInTheDocument()
   })
 
   it('saves hours and minutes with CSRF and refreshes the visible value', async () => {
@@ -262,7 +255,7 @@ describe('Chief Editor review flow', () => {
     const fetchMock = installFetch()
     renderAt('/chief-editor/reviews/902')
 
-    await screen.findByRole('heading', { name: 'Privacy policy translation' })
+    await screen.findByRole('heading', { name: 'Privacy policy translation — Cycle 2' })
     fireEvent.click(screen.getByRole('button', { name: 'Return for correction' }))
     expect(screen.getByText('Enter feedback before returning the version.')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/decision'))).toBe(false)

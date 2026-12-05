@@ -49,6 +49,7 @@ describe('Project Manager project flow', () => {
   it('creates a project with a responsible Chief Editor and opens its detail route', async () => {
     vi.mocked(projectManagerApi.createProject).mockResolvedValue({ ...project, activities: [] })
     renderAt('/project-manager/projects')
+    fireEvent.click(screen.getByRole('button', { name: 'New project' }))
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'New Legal Portal' } })
     fireEvent.change(await screen.findByLabelText('Responsible Chief Editor'), { target: { value: '9' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }))

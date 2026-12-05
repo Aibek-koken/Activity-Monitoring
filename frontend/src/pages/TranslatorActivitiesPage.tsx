@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { AlertCircle, ClipboardList, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
+import { AlertCircle, ArrowRight, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { ActivityLabel, StatusBadge } from '../components/Presentation'
+import { PageTemplate } from '../components/PageTemplate'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
-import { activityStatusLabels, formatDate, formatPages, statusClassName } from '../lib/activity-format'
+import { activityStatusLabels, formatDate, formatPages, toNumberOrNull } from '../lib/activity-format'
 import { updateFilter } from '../lib/work-presentation'
 import { todayLocalDateString } from '../lib/date'
 import { translatorActivityApi } from '../lib/api'
@@ -21,6 +23,19 @@ function nextAction(activity: ActivitySummary): string {
   if (activity.status === 'COMPLETED') return 'View completed work'
   if (activity.progress?.lastRecordDate === todayLocalDateString()) return 'Continue work'
   return 'Record daily work'
+}
+
+function nextActionSection(activity: ActivitySummary): string {
+  if (activity.status === 'CORRECTION_REQUIRED' || activity.status === 'FINISHED' || activity.status === 'COMPLETED') return 'versions'
+  if (activity.status === 'ASSIGNED' || activity.status === 'IN_PROGRESS') {
+    return activity.progress?.lastRecordDate === todayLocalDateString() ? 'overview' : 'daily'
+  }
+  return 'overview'
+}
+
+function activityPath(activity: ActivitySummary, search: string): string {
+  const suffix = search ? `?${search}` : ''
+  return `/translator/activities/${activity.id}/${nextActionSection(activity)}${suffix}`
 }
 
 export function TranslatorActivitiesPage() {
@@ -53,7 +68,7 @@ export function TranslatorActivitiesPage() {
   const [draftStatus, setDraftStatus] = useState<ActivityStatus | ''>('')
   const [draftFrom, setDraftFrom] = useState('')
   const [draftTo, setDraftTo] = useState('')
-  const filterToolbarRef = useRef<HTMLElement>(null)
+  const filterToolbarRef = useRef<HTMLDivElement>(null)
   const filterButtonRef = useRef<HTMLButtonElement>(null)
   const isDraftRangeInvalid = Boolean(draftFrom && draftTo && draftFrom > draftTo)
 
@@ -77,25 +92,6 @@ export function TranslatorActivitiesPage() {
     return () => window.clearTimeout(handle)
   }, [loadActivities, query])
 
-  useEffect(() => {
-    if (!isFilterOpen) return
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (!filterToolbarRef.current?.contains(event.target as Node)) setIsFilterOpen(false)
-    }
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsFilterOpen(false)
-        filterButtonRef.current?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', closeOnOutsideClick)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [isFilterOpen])
-
   const visibleActivities = useMemo(() => activities.filter((activity) => (
     (assignment === 'all' || activity.responsible === (assignment === 'responsible'))
     && (status ? activity.status === status : activity.status !== 'UNDER_CHECKING')
@@ -115,15 +111,26 @@ export function TranslatorActivitiesPage() {
       (item.status === 'ASSIGNED' || item.status === 'IN_PROGRESS')
       && item.progress?.lastRecordDate !== todayLocalDateString()
     )) ?? activities.find((item) => item.status === 'ASSIGNED' || item.status === 'IN_PROGRESS')
-    if (next) navigate(`/translator/activities/${next.id}${location.search}#daily-entry`, { replace: true })
+    if (next) navigate(`/translator/activities/${next.id}/daily${location.search}`, { replace: true })
   }, [activities, error, isLoading, location.hash, location.search, navigate])
 
-  const setQuery = (value: string) => {
-    setSearchParams((current) => new URLSearchParams(updateFilter(current.toString(), 'q', value)), { replace: true })
+  const today = todayLocalDateString()
+  const needsRecordToday = activities.filter((activity) => (
+    (activity.status === 'ASSIGNED' || activity.status === 'IN_PROGRESS')
+    && activity.progress?.lastRecordDate !== today
+  ))
+  const correctionsWaiting = activities.filter((activity) => activity.status === 'CORRECTION_REQUIRED')
+  const nextActivity = needsRecordToday[0]
+    ?? correctionsWaiting[0]
+    ?? activities.find((activity) => activity.status === 'FINISHED')
+    ?? visibleActivities[0]
+
+  const setFilter = (key: string, value: string | null) => {
+    setSearchParams((current) => new URLSearchParams(updateFilter(current.toString(), key, value)), { replace: key === 'q' })
   }
 
   const setAssignment = (value: 'all' | 'responsible' | 'assisting') => {
-    setSearchParams((current) => new URLSearchParams(updateFilter(current.toString(), 'assignment', value === 'all' ? null : value)))
+    setFilter('assignment', value === 'all' ? null : value)
   }
 
   const toggleAdvancedFilters = () => {
@@ -163,100 +170,167 @@ export function TranslatorActivitiesPage() {
     filterButtonRef.current?.focus()
   }
 
-  return (
-    <WorkspaceLayout
-      navItems={[{
-        end: true,
-        icon: <ClipboardList size={18} aria-hidden="true" />,
-        label: 'Activities',
-        to: '/translator',
-      }]}
-      role="TRANSLATOR"
-      title="Assigned activities"
-    >
-      <div className="workspace-content translator-workspace">
-        <header className="translator-hero">
-          <h1>Assigned activities</h1>
-          <p>Find your text, record today’s work, or return to a version awaiting action.</p>
-        </header>
+  useEffect(() => {
+    if (!isFilterOpen) return
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!filterToolbarRef.current?.contains(event.target as Node)) setIsFilterOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsFilterOpen(false)
+        filterButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [isFilterOpen])
 
-        <section className="activity-toolbar" aria-label="Filter assigned activities" id="activity-list" ref={filterToolbarRef}>
-          <label className="search-field" htmlFor="activity-search">
-            <Search size={18} aria-hidden="true" />
-            <span className="sr-only">Search by activity number or name</span>
-            <input
-              id="activity-search"
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by number or name"
-              type="search"
-              value={query}
-            />
-          </label>
-          <div className="activity-toolbar__controls">
-            <div aria-label="Filter by assignment" className="assignment-filter" role="group">
-              {([
-                ['all', 'All'],
-                ['responsible', 'Responsible'],
-                ['assisting', 'Assisting'],
-              ] as const).map(([value, label]) => (
-                <button
-                  aria-pressed={assignment === value}
-                  className="assignment-filter__option"
-                  key={value}
-                  onClick={() => setAssignment(value)}
-                  type="button"
-                >
-                  {label}
-                </button>
-              ))}
+  const clearFilters = () => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      for (const key of ['q', 'assignment', 'status', 'from', 'to']) next.delete(key)
+      return next
+    })
+  }
+
+  return (
+    <WorkspaceLayout role="TRANSLATOR" title="Assigned activities">
+      <PageTemplate
+        actions={nextActivity ? (
+          <Link className="button button--primary" data-primary-action="true" to={activityPath(nextActivity, detailSearch)}>
+            {needsRecordToday.length > 0 ? 'Record today’s work' : nextAction(nextActivity)}
+            <ArrowRight aria-hidden="true" size={17} />
+          </Link>
+        ) : undefined}
+        description="Your assigned texts, the next action for each, and the work due today."
+        title="Assigned activities"
+      >
+        <section aria-label="Today at a glance" className="summary-strip" data-testid="translator-today">
+          <div className="summary-strip__headline">
+            <p data-testid="translator-today-answer">
+              {needsRecordToday.length > 0
+                ? `${needsRecordToday.length} ${needsRecordToday.length === 1 ? 'activity needs' : 'activities need'} a record today`
+                : 'No daily record is waiting today'}
+            </p>
+            <small>
+              {correctionsWaiting.length > 0
+                ? `${correctionsWaiting.length} correction ${correctionsWaiting.length === 1 ? 'request is' : 'requests are'} waiting`
+                : 'No correction requests are waiting'}
+            </small>
+          </div>
+          <dl className="summary-strip__metrics">
+            <div>
+              <dt>Due today</dt>
+              <dd data-testid="translator-today-due">{needsRecordToday.length}</dd>
             </div>
-            <label className="activity-status-control" htmlFor="activity-status-quick">
+            <div>
+              <dt>Corrections</dt>
+              <dd data-testid="translator-today-corrections">{correctionsWaiting.length}</dd>
+            </div>
+            <div>
+              <dt>Next action</dt>
+              <dd data-testid="translator-today-next">{nextActivity ? nextAction(nextActivity) : 'Nothing waiting'}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-label="Filter assigned activities" className="filter-bar" ref={filterToolbarRef}>
+          <div className="filter-bar__grid">
+            <label className="filter-field filter-field--search" htmlFor="activity-search">
+              <span>Search</span>
+              <span className="filter-search">
+                <Search aria-hidden="true" size={17} />
+                <input
+                  id="activity-search"
+                  onChange={(event) => setFilter('q', event.target.value || null)}
+                  placeholder="Activity number or name"
+                  type="search"
+                  value={query}
+                />
+              </span>
+            </label>
+            <label className="filter-field" htmlFor="activity-status-quick">
               <span>Status</span>
-              <select id="activity-status-quick" onChange={(event) => setSearchParams((current) => new URLSearchParams(updateFilter(current.toString(), 'status', event.target.value || null)))} value={status ?? ''}>
+              <select id="activity-status-quick" onChange={(event) => setFilter('status', event.target.value || null)} value={status ?? ''}>
                 <option value="">Current work</option>
-                {(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </label>
-            <button
-              aria-controls="activity-more-filters"
-              aria-expanded={isFilterOpen}
-              aria-label={hasAdvancedFilters ? 'More filters (active)' : 'More filters'}
-              className={`button activity-filter-button${hasAdvancedFilters ? ' activity-filter-button--active' : ''}`}
-              onClick={toggleAdvancedFilters}
-              ref={filterButtonRef}
-              title="More filters"
-              type="button"
-            >
-              <SlidersHorizontal aria-hidden="true" size={18} />
-            </button>
+            <div className="filter-field">
+              <span id="assignment-label">My role</span>
+              <div aria-label="Filter by assignment" className="assignment-filter" role="group">
+                {([
+                  ['all', 'All'],
+                  ['responsible', 'Responsible'],
+                  ['assisting', 'Assisting'],
+                ] as const).map(([value, label]) => (
+                  <button
+                    aria-pressed={assignment === value}
+                    className="assignment-filter__option"
+                    key={value}
+                    onClick={() => setAssignment(value)}
+                    type="button"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="filter-field filter-field--action">
+              <span>More</span>
+              <button
+                aria-controls="activity-more-filters"
+                aria-expanded={isFilterOpen}
+                aria-label={hasAdvancedFilters ? 'More filters (active)' : 'More filters'}
+                className={`button activity-filter-button${hasAdvancedFilters ? ' activity-filter-button--active' : ''}`}
+                onClick={toggleAdvancedFilters}
+                ref={filterButtonRef}
+                title="More filters"
+                type="button"
+              >
+                <SlidersHorizontal aria-hidden="true" size={18} />
+                <span>{hasAdvancedFilters ? 'Filters active' : 'More filters'}</span>
+              </button>
+            </div>
           </div>
           <form className="activity-filter-popover" hidden={!isFilterOpen} id="activity-more-filters" onSubmit={applyAdvancedFilters}>
-              <strong>More filters</strong>
+            <strong>More filters</strong>
+            <div className="field-group">
+              <label htmlFor="activity-status-filter">Status</label>
+              <select id="activity-status-filter" onChange={(event) => setDraftStatus(event.target.value as ActivityStatus | '')} value={draftStatus}>
+                <option value="">Exclude under checking</option>
+                {(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="activity-filter-popover__dates">
               <div className="field-group">
-                <label htmlFor="activity-status-filter">Status</label>
-                <select id="activity-status-filter" onChange={(event) => setDraftStatus(event.target.value as ActivityStatus | '')} value={draftStatus}>
-                  <option value="">Exclude under checking</option>
-                  {(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
+                <label htmlFor="activity-assigned-from">Assigned from</label>
+                <input aria-invalid={isDraftRangeInvalid} id="activity-assigned-from" onChange={(event) => setDraftFrom(event.target.value)} type="date" value={draftFrom} />
               </div>
-              <div className="activity-filter-popover__dates">
-                <div className="field-group">
-                  <label htmlFor="activity-assigned-from">Assigned from</label>
-                  <input aria-invalid={isDraftRangeInvalid} id="activity-assigned-from" onChange={(event) => setDraftFrom(event.target.value)} type="date" value={draftFrom} />
-                </div>
-                <div className="field-group">
-                  <label htmlFor="activity-assigned-to">Assigned to</label>
-                  <input aria-invalid={isDraftRangeInvalid} id="activity-assigned-to" onChange={(event) => setDraftTo(event.target.value)} type="date" value={draftTo} />
-                </div>
+              <div className="field-group">
+                <label htmlFor="activity-assigned-to">Assigned to</label>
+                <input aria-invalid={isDraftRangeInvalid} id="activity-assigned-to" onChange={(event) => setDraftTo(event.target.value)} type="date" value={draftTo} />
               </div>
-              {isDraftRangeInvalid && <p className="field-error" role="alert">Start date must be on or before end date.</p>}
-              <div className="activity-filter-popover__actions">
-                <button className="button button--ghost button--compact" onClick={clearAdvancedFilters} type="button">Clear</button>
-                <button className="button button--primary button--compact" disabled={isDraftRangeInvalid} type="submit">Apply filters</button>
-              </div>
+            </div>
+            {isDraftRangeInvalid && <p className="field-error" role="alert">Start date must be on or before end date.</p>}
+            <div className="activity-filter-popover__actions">
+              <button className="button button--ghost button--compact" onClick={clearAdvancedFilters} type="button">Clear</button>
+              <button className="button button--primary button--compact" disabled={isDraftRangeInvalid} type="submit">Apply filters</button>
+            </div>
           </form>
+          <div className="filter-bar__actions">
+            <button className="button button--secondary button--compact" disabled={!query && !hasAdvancedFilters && assignment === 'all'} onClick={clearFilters} type="button">
+              Clear filters
+            </button>
+          </div>
         </section>
 
         {isLoading && (
@@ -291,40 +365,47 @@ export function TranslatorActivitiesPage() {
               ? 'No current activities'
               : query.trim() || hasAdvancedFilters ? 'No matching activities' : assignment !== 'all' ? 'No activities in this role' : 'No assigned activities'}</h2>
             <p>{hasHiddenUnderCheckingActivities
-              ? 'Activities under checking are hidden from the quick view. Open More filters and choose Under checking to see them.'
+              ? 'Activities under checking are hidden from the current view. Choose Under checking in the status filter to see them.'
               : query.trim()
-              ? assignment !== 'all' || hasAdvancedFilters ? 'Try a different search or filter.' : 'Try a different activity number or name.'
+              ? 'Try a different activity number or name.'
               : hasAdvancedFilters ? 'Try a different status or assigned-date range.'
               : assignment !== 'all' ? 'Choose another assignment filter to see your activities.' : 'Assigned translation work will appear here.'}</p>
+            {(query || hasAdvancedFilters || assignment !== 'all') && (
+              <button className="button button--secondary" onClick={clearFilters} type="button">Clear filters</button>
+            )}
           </section>
         )}
 
         {!isLoading && !error && visibleActivities.length > 0 && (
-          <section className="activity-list" aria-label="Assigned activities">
-            <div className="activity-list__heading"><h2>{visibleActivities.length} {visibleActivities.length === 1 ? 'activity' : 'activities'}</h2><span>Open a text to continue</span></div>
-            {visibleActivities.map((activity) => (
-              <Link className="activity-row" key={activity.id} to={`/translator/activities/${activity.id}${detailSearch ? `?${detailSearch}` : ''}`}>
-                <span className="activity-row__main">
-                  <strong>{activity.activityNumber}</strong>
-                  <span>{activity.activityName}</span>
-                  <small>{activity.projectName}</small>
-                </span>
-                <span className="activity-row__meta">
-                  <span className={statusClassName(activity.status)}>
-                    {activityStatusLabels[activity.status]}
+          <section className="activity-list" aria-label="Assigned activities" id="activity-list">
+            <div className="activity-list__heading">
+              <h2>{visibleActivities.length} {visibleActivities.length === 1 ? 'activity' : 'activities'}</h2>
+              <span>Open a text to continue</span>
+            </div>
+            {visibleActivities.map((activity) => {
+              const recordCount = activity.progress?.recordCount ?? 0
+              const hasRecords = recordCount > 0
+              const total = toNumberOrNull(activity.progress?.totalTranslatedVolume)
+              return (
+                <Link className="activity-row" key={activity.id} to={`/translator/activities/${activity.id}${detailSearch ? `?${detailSearch}` : ''}`}>
+                  <span className="activity-row__main">
+                    <ActivityLabel name={activity.activityName} number={activity.activityNumber} project={activity.projectName} />
+                    <small>{activity.responsible ? 'Responsible' : 'Assisting'}</small>
                   </span>
-                  <span>{activity.responsible ? 'Responsible' : 'Assisting'}</span>
-                </span>
-                <span className="activity-row__progress">
-                  <strong>{activity.progress?.totalTranslatedVolume == null ? 'Not reported' : formatPages(activity.progress.totalTranslatedVolume)}</strong>
-                  <span>Logged by you · {formatDate(activity.progress?.lastRecordDate)}</span>
-                </span>
-                <span className="activity-row__action">{nextAction(activity)} <span aria-hidden="true">↗</span></span>
-              </Link>
-            ))}
+                  <span className="activity-row__meta">
+                    <StatusBadge status={activity.status} />
+                  </span>
+                  <span className="activity-row__progress">
+                    <strong>{hasRecords ? formatPages(total) : total == null ? 'Not reported' : '—'}</strong>
+                    <span>{hasRecords ? `Logged by you · ${formatDate(activity.progress?.lastRecordDate)}` : 'No records yet'}</span>
+                  </span>
+                  <span className="activity-row__action">{nextAction(activity)} <span aria-hidden="true">↗</span></span>
+                </Link>
+              )
+            })}
           </section>
         )}
-      </div>
+      </PageTemplate>
     </WorkspaceLayout>
   )
 }

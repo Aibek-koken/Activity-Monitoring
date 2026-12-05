@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FeedbackProvider } from '../components/Feedback'
 import { reminderApi, translatorActivityApi } from '../lib/api'
 import type { ActivitySummary } from '../types/activity'
 import { TranslatorActivitiesPage } from './TranslatorActivitiesPage'
@@ -50,7 +51,9 @@ const assignedActivities: ActivitySummary[] = [
 function renderPage(url = '/translator') {
   return render(
     <MemoryRouter initialEntries={[url]}>
-      <TranslatorActivitiesPage />
+      <FeedbackProvider>
+        <TranslatorActivitiesPage />
+      </FeedbackProvider>
     </MemoryRouter>,
   )
 }
@@ -70,6 +73,8 @@ describe('TranslatorActivitiesPage', () => {
     vi.mocked(reminderApi.markRead).mockReset()
     vi.mocked(reminderApi.markRead).mockResolvedValue(undefined)
     vi.mocked(reminderApi.markAllRead).mockResolvedValue(undefined)
+    vi.mocked(reminderApi.delete).mockReset()
+    vi.mocked(reminderApi.delete).mockResolvedValue(undefined)
   })
 
   afterEach(() => {
@@ -106,7 +111,8 @@ describe('TranslatorActivitiesPage', () => {
     renderPage()
     await runDebouncedLoad()
     expect(screen.getByText('Not reported')).toBeInTheDocument()
-    expect(screen.getByText('0 pages')).toBeInTheDocument()
+    expect(screen.queryByText('0 pages')).not.toBeInTheDocument()
+    expect(screen.getAllByText('No records yet')).toHaveLength(2)
   })
 
   it('shows daily, weekly, and correction notifications in the top-right notification panel', async () => {
@@ -129,7 +135,7 @@ describe('TranslatorActivitiesPage', () => {
     const dailyItem = screen.getByText("Record today's translated volume.").closest('li')!
     expect(within(dailyItem).getByRole('link', { name: 'Open daily record' })).toHaveAttribute('href', '/translator#daily-entry')
     const correctionItem = screen.getByText('Corrections requested for EL-2026-001').closest('li')!
-    expect(within(correctionItem).getByRole('link', { name: 'Open correction requested' })).toHaveAttribute('href', '/translator/activities/101?assignment=responsible#correction')
+    expect(within(correctionItem).getByRole('link', { name: 'Open correction requested' })).toHaveAttribute('href', '/translator/activities/101/versions?assignment=responsible')
     fireEvent.click(within(dailyItem).getByRole('button', { name: 'Read details' }))
     await act(async () => {})
     expect(reminderApi.markRead).toHaveBeenCalledWith(1)
@@ -139,6 +145,10 @@ describe('TranslatorActivitiesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await act(async () => {})
     expect(screen.queryByText("Record today's translated volume.")).not.toBeInTheDocument()
+    expect(reminderApi.delete).not.toHaveBeenCalled()
+    expect(screen.getByTestId('feedback-message')).toHaveTextContent('Notification removed')
+    await act(async () => { await vi.advanceTimersByTimeAsync(10050) })
+    expect(reminderApi.delete).toHaveBeenCalledWith(1)
     expect(screen.getByText('Add an estimate for EL-2026-002.')).toBeInTheDocument()
   })
 

@@ -15,3 +15,14 @@ Run from the repository root unless a command changes directory.
 | Broad browser exploration | `cd frontend && bash ./scripts/run-ux-e2e.sh` | All Playwright projects and specs; exploratory for this stage. |
 
 The browser launcher uses a fresh local database, random ports and demo accounts. It is distinct from `npm run test:e2e`, which expects a separately running stack.
+
+## Owner-directive v2 verification (2026-12-05)
+
+```bash
+cd frontend && npm test          # 115 passed, 20 files
+cd frontend && npm run lint      # 0 errors, 5 warnings
+cd frontend && npm run build     # passed
+cd backend && mvn test           # 117 tests, 0 failures, 0 errors, 6 skipped
+```
+
+Live sweep: temporary Playwright scripts (`frontend/.ux-check*.mjs`) using system Chrome; 58 route/width checks, zero overflow after the 1024 px editorial-team fix. Evidence in `docs/ux-guide/screens-after/v2/`.

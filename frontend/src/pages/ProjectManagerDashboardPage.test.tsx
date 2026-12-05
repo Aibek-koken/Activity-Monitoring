@@ -29,7 +29,7 @@ describe('manager staffing decision desk', () => {
     render(<MemoryRouter><ProjectManagerDashboardPage /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: 'Replace responsible translator' })).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { name: 'Replace responsible translator' })).toHaveLength(1)
-    expect(await screen.findAllByText('Unknown')).toHaveLength(3)
+    expect(await screen.findAllByText('Not reported')).toHaveLength(3)
     expect(screen.getByText('12 words')).toBeInTheDocument()
     expect(screen.getByText('2 records without hours')).toBeInTheDocument()
     expect(screen.getByText('Needs attention.')).toBeInTheDocument()
@@ -37,6 +37,8 @@ describe('manager staffing decision desk', () => {
     const context = screen.getByRole('heading', { name: 'Noor Patel’s other work' }).parentElement!
     expect(within(context).getByText(/EL-102 · Guide/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Replace with Noor Patel' }))
+    expect(screen.getByRole('heading', { name: 'Replace the responsible translator?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm replacement' }))
     await waitFor(() => expect(projectManagerApi.replaceTranslator).toHaveBeenCalledWith(1, 20))
   })
 })

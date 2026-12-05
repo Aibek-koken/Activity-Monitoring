@@ -17,13 +17,15 @@ import {
   X,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useMutationFeedback } from '../components/Feedback'
+import { PageTemplate } from '../components/PageTemplate'
 import { PdfReviewViewer } from '../components/PdfReviewViewer'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { chiefEditorNavigation } from '../components/ChiefEditorNavigation'
 import { formatCheckingTime, formatDate, formatDateTimeInAlmaty, formatPages, toNumberOrNull } from '../lib/activity-format'
 import { ApiError, chiefEditorApi } from '../lib/api'
 import { parseCorrectionPages } from '../lib/correction-pages'
-import type { AnnotationKind, AssignedProject, ChiefEditorReview, ReviewAnnotation, ReviewResult } from '../types/review'
+import type { AnnotationKind, AssignedProject, ChiefEditorReview, ReviewAnnotation, ReviewResult, ReviewWorkload } from '../types/review'
 
 const resultLabels: Record<ReviewResult, string> = {
   APPROVED: 'Approved',
@@ -59,8 +61,11 @@ export function ChiefEditorReviewDetailPage() {
   const navigate = useNavigate()
   const { reviewId: reviewIdParam } = useParams()
   const reviewId = Number(reviewIdParam)
+  const { notify, flash } = useMutationFeedback()
   const [review, setReview] = useState<ChiefEditorReview | null>(null)
   const [projects, setProjects] = useState<AssignedProject[]>([])
+  const [workload, setWorkload] = useState<ReviewWorkload | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [hours, setHours] = useState('')
   const [minutes, setMinutes] = useState('')
   const [feedback, setFeedback] = useState('')
@@ -113,12 +118,20 @@ export function ChiefEditorReviewDetailPage() {
 
   useEffect(() => {
     void chiefEditorApi.projects().then((result) => setProjects(result.projects)).catch(() => {})
+    void chiefEditorApi.workload().then(setWorkload).catch(() => {})
   }, [])
 
   useEffect(() => {
     if (activeAnnotationId == null) return
     document.querySelector('.annotation-item--active')?.scrollIntoView?.({ block: 'nearest' })
   }, [activeAnnotationId])
+
+  useEffect(() => {
+    if (!sheetOpen) return
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setSheetOpen(false) }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [sheetOpen])
 
   const saveExpectedTime = async (event: FormEvent) => {
     event.preventDefault()
@@ -135,6 +148,7 @@ export function ChiefEditorReviewDetailPage() {
     setIsSavingTime(true)
     setTimeError(null)
     setTimeSaved(false)
+    const previousHours = toNumberOrNull(review?.expectedCheckingHours)
     try {
       const value = Math.round(totalMinutes / 60 * 100) / 100
       const updated = await chiefEditorApi.updateExpectedTime(reviewId, value)
@@ -143,6 +157,19 @@ export function ChiefEditorReviewDetailPage() {
       setHours(String(Math.floor(savedMinutes / 60)))
       setMinutes(String(savedMinutes % 60))
       setTimeSaved(true)
+      notify({
+        message: `Checking time saved · ${updated.activityNumber} · ${formatCheckingTime(value)}`,
+        tone: 'success',
+        undo: previousHours == null ? undefined : {
+          mode: 'inverse',
+          run: async () => {
+            await chiefEditorApi.updateExpectedTime(reviewId, previousHours)
+            await loadReview()
+          },
+          revertedMessage: `Checking time restored to ${formatCheckingTime(previousHours)}`,
+        },
+      })
+      flash('expected-time-panel', 'Updated')
     } catch (caught) {
       setTimeError(errorMessage(caught, 'Expected time could not be saved.'))
     } finally {
@@ -164,6 +191,7 @@ export function ChiefEditorReviewDetailPage() {
       }
     }
     setDecisionError(null)
+    setSheetOpen(false)
     decisionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setPendingDecision(result)
   }
@@ -210,6 +238,8 @@ export function ChiefEditorReviewDetailPage() {
     setReview((current) => current ? { ...current, annotations: [...current.annotations, created] } : current)
     setActiveAnnotationId(created.id)
     setAnnotationError(null)
+    notify({ message: `Mark added · ${review?.activityNumber ?? 'Review'} · page ${created.pageNumber}`, tone: 'success' })
+    flash(`annotation-${created.id}`, 'Added')
   }
 
   const startEditing = (annotation: ReviewAnnotation) => {
@@ -227,6 +257,7 @@ export function ChiefEditorReviewDetailPage() {
       setAnnotationError('Keep a comment, selected text, or suggested replacement.')
       return
     }
+    const previous = editingAnnotation
     try {
       const updated = await chiefEditorApi.updateAnnotation(reviewId, editingAnnotation.id, {
         pageNumber: editingAnnotation.pageNumber,
@@ -241,29 +272,59 @@ export function ChiefEditorReviewDetailPage() {
         : current)
       setEditingAnnotation(null)
       setAnnotationError(null)
+      notify({
+        message: `Mark updated · ${review?.activityNumber ?? 'Review'} · page ${updated.pageNumber}`,
+        tone: 'success',
+        undo: {
+          mode: 'inverse',
+          run: async () => {
+            await chiefEditorApi.updateAnnotation(reviewId, previous.id, {
+              pageNumber: previous.pageNumber,
+              kind: previous.kind,
+              rects: previous.rects,
+              quotedText: previous.quotedText ?? null,
+              comment: previous.comment ?? null,
+              suggestedReplacement: previous.suggestedReplacement ?? null,
+            })
+            await loadReview()
+          },
+          revertedMessage: 'Mark change reverted',
+        },
+      })
+      flash(`annotation-${updated.id}`, 'Updated')
     } catch (caught) {
       setAnnotationError(errorMessage(caught, 'The annotation could not be updated.'))
     }
   }
 
   const deleteAnnotation = async (annotationId: number) => {
-    try {
-      await chiefEditorApi.deleteAnnotation(reviewId, annotationId)
-      setReview((current) => current
-        ? { ...current, annotations: current.annotations.filter((item) => item.id !== annotationId) }
-        : current)
-      if (editingAnnotation?.id === annotationId) setEditingAnnotation(null)
-      if (activeAnnotationId === annotationId) setActiveAnnotationId(null)
-      setDeleteCandidateId(null)
-      if (rememberSkipDelete) {
-        localStorage.setItem('easylang:skip-mark-delete-confirm', 'true')
-        setSkipDeleteConfirm(true)
-      }
-      setAnnotationError(null)
-    } catch (caught) {
-      setAnnotationError(errorMessage(caught, 'The annotation could not be deleted.'))
-      if (caught instanceof ApiError && caught.status === 404) void loadReview()
+    const annotation = review?.annotations.find((item) => item.id === annotationId)
+    if (!annotation || !review) return
+    setReview((current) => current
+      ? { ...current, annotations: current.annotations.filter((item) => item.id !== annotationId) }
+      : current)
+    if (editingAnnotation?.id === annotationId) setEditingAnnotation(null)
+    if (activeAnnotationId === annotationId) setActiveAnnotationId(null)
+    setDeleteCandidateId(null)
+    if (rememberSkipDelete) {
+      localStorage.setItem('easylang:skip-mark-delete-confirm', 'true')
+      setSkipDeleteConfirm(true)
     }
+    setAnnotationError(null)
+    notify({
+      message: `Mark removed · ${review.activityNumber} · page ${annotation.pageNumber}`,
+      tone: 'success',
+      undo: {
+        mode: 'deferred',
+        commit: () => chiefEditorApi.deleteAnnotation(reviewId, annotationId),
+        restore: () => {
+          setReview((current) => current
+            ? { ...current, annotations: [...current.annotations, annotation].sort((a, b) => a.id - b.id) }
+            : current)
+        },
+        restoredMessage: `Mark restored · ${review.activityNumber} · page ${annotation.pageNumber}`,
+      },
+    })
   }
 
   const isOpen = review?.result == null
@@ -277,18 +338,40 @@ export function ChiefEditorReviewDetailPage() {
   }, [review?.annotations])
 
   return (
-    <WorkspaceLayout
-      navItems={chiefEditorNavigation(projects, review?.projectId ?? null, review ? {
-        projectId: review.projectId,
-        projectName: review.projectName,
-        label: `${review.activityNumber} · Cycle ${review.cycleNumber}`,
-      } : undefined)}
-      backTo={review ? `/chief-editor?project=${review.projectId}` : '/chief-editor'}
-      backLabel={review ? 'Back to project' : 'Back to projects'}
-      role="CHIEF_EDITOR"
-      title="Review detail"
-    >
-      <div className="workspace-content chief-editor-workspace chief-editor-review-detail">
+    <WorkspaceLayout navItems={chiefEditorNavigation(projects, workload)} role="CHIEF_EDITOR" title="Review detail">
+      <PageTemplate
+        actions={review?.document ? (
+          <>
+            <a className="button button--secondary" href={review.document.downloadUrl}>
+              <Download size={17} aria-hidden="true" /> Download original
+            </a>
+            {review.document.annotatedDownloadUrl && totalAnnotations > 0 && (
+              <a className="button button--secondary" href={review.document.annotatedDownloadUrl}>
+                <Download size={17} aria-hidden="true" /> PDF with notes
+              </a>
+            )}
+          </>
+        ) : undefined}
+        backLabel={review ? review.projectName : 'Review queue'}
+        backTo={review ? `/chief-editor?project=${review.projectId}` : '/chief-editor'}
+        breadcrumb={review ? [
+          { label: 'Review queue', to: '/chief-editor' },
+          { label: review.projectName, to: `/chief-editor?project=${review.projectId}` },
+          { label: `${review.activityNumber} · Cycle ${review.cycleNumber}` },
+        ] : [{ label: 'Review queue', to: '/chief-editor' }]}
+        description={review ? (
+          <span className="page-description-line">
+            <span className={`review-kind review-kind--${review.kind.toLowerCase()}`}>{kindLabels[review.kind]}</span>
+            <span>Cycle {review.cycleNumber}</span>
+            <span className={`review-result review-result--${review.result?.toLowerCase() ?? 'open'}`}>
+              {review.result ? resultLabels[review.result] : 'Open review'}
+            </span>
+            <span>Submitted {formatDateTimeInAlmaty(review.submittedAt)}</span>
+            {review.kind === 'WEEKLY' && review.weekStartDate ? <span>Week of {formatDate(review.weekStartDate)}</span> : null}
+          </span>
+        ) : undefined}
+        title={review ? `${review.activityName} — Cycle ${review.cycleNumber}` : 'Review detail'}
+      >
         {isLoading && (
           <section className="review-loading" aria-busy="true" aria-label="Loading review detail">
             <span className="skeleton skeleton--title" />
@@ -315,47 +398,9 @@ export function ChiefEditorReviewDetailPage() {
 
         {!isLoading && review && (
           <>
-            <header className="review-detail-heading">
-              <div>
-                <div className="review-detail-heading__context">
-                  <span>{review.activityNumber}</span>
-                  <span className={`review-kind review-kind--${review.kind.toLowerCase()}`}>{kindLabels[review.kind]}</span>
-                  <span>Cycle {review.cycleNumber}</span>
-                  <span className={`review-result review-result--${review.result?.toLowerCase() ?? 'open'}`}>
-                    {review.result ? resultLabels[review.result] : 'Open review'}
-                  </span>
-                </div>
-                <h1>{review.activityName}</h1>
-                <p>
-                  {review.projectName}
-                  {' · '}
-                  Submitted {formatDateTimeInAlmaty(review.submittedAt)}
-                  {review.kind === 'WEEKLY' && review.weekStartDate
-                    ? ` · Week of ${formatDate(review.weekStartDate)}`
-                    : ''}
-                </p>
-              </div>
-              {review.document && (
-                <div className="review-heading-actions">
-                  <a className="button button--secondary" href={review.document.downloadUrl}>
-                    <Download size={17} aria-hidden="true" /> Download original
-                  </a>
-                  {review.document.annotatedDownloadUrl && totalAnnotations > 0 && (
-                    <a className="button button--secondary" href={review.document.annotatedDownloadUrl}>
-                      <Download size={17} aria-hidden="true" /> PDF with notes
-                    </a>
-                  )}
-                </div>
-              )}
-            </header>
+            {sheetOpen && <div aria-hidden="true" className="app-scrim" onClick={() => setSheetOpen(false)} />}
 
-            <nav className="review-workbench-nav" aria-label="Review workbench sections">
-              <a href="#review-document-title">Document</a>
-              <a href="#annotation-panel-title">Marks <span>{totalAnnotations}</span></a>
-              {isOpen ? <><a href="#expected-time-title">Checking time</a><a className="review-workbench-nav__decision" href="#review-decision-title">Make decision</a></> : <a className="review-workbench-nav__decision" href="#review-history-title">View decision</a>}
-            </nav>
-
-            <div className="review-workbench">
+            <div className="review-workbench-v2">
               <section className="review-document-panel" aria-labelledby="review-document-title">
                 <div className="review-section-heading">
                   <span aria-hidden="true"><FileText size={19} /></span>
@@ -409,12 +454,15 @@ export function ChiefEditorReviewDetailPage() {
                 )}
               </section>
 
-              <aside className="review-side">
-                <section className="annotation-panel" aria-labelledby="annotation-panel-title">
+              <aside className={`review-side review-side-v2${sheetOpen ? ' review-side-v2--open' : ''}`} id="review-side">
+                <button className="button button--secondary button--compact review-sheet-close" onClick={() => setSheetOpen(false)} type="button">
+                  <X size={16} aria-hidden="true" /> Close actions
+                </button>
+                <section className="annotation-panel" aria-labelledby="annotation-panel-title" id="annotation-panel">
                   <div className="review-section-heading review-section-heading--compact">
                     <span aria-hidden="true"><Highlighter size={18} /></span>
                     <div>
-                      <h2 id="annotation-panel-title">Feedback marks</h2>
+                      <h2 id="annotation-panel-title">Marks</h2>
                       <p>{totalAnnotations === 0 ? 'No marks yet' : `${totalAnnotations} on this version`}</p>
                     </div>
                   </div>
@@ -433,6 +481,7 @@ export function ChiefEditorReviewDetailPage() {
                         return (
                           <li
                             className={`annotation-item${activeAnnotationId === annotation.id ? ' annotation-item--active' : ''}`}
+                            id={`annotation-${annotation.id}`}
                             key={annotation.id}
                           >
                             <button
@@ -515,7 +564,7 @@ export function ChiefEditorReviewDetailPage() {
 
                 {isOpen ? (
                   <>
-                    <section className="review-time-panel review-side-card" aria-labelledby="expected-time-title">
+                    <section className="review-time-panel review-side-card" aria-labelledby="expected-time-title" id="expected-time-panel">
                       <div className="review-section-heading review-section-heading--compact">
                         <span aria-hidden="true"><Clock3 size={18} /></span>
                         <div>
@@ -572,7 +621,7 @@ export function ChiefEditorReviewDetailPage() {
                       </form>
                     </section>
 
-                    <section className="review-decision-panel review-side-card" aria-labelledby="review-decision-title">
+                    <section className="review-decision-panel review-side-card" aria-labelledby="review-decision-title" id="review-decision-panel">
                       <div className="review-section-heading review-section-heading--compact">
                         <span aria-hidden="true"><ClipboardCheck size={19} /></span>
                         <div>
@@ -709,8 +758,15 @@ export function ChiefEditorReviewDetailPage() {
                 )}
               </aside>
             </div>
+            <div className="review-mobile-bar">
+              <strong>{totalAnnotations} {totalAnnotations === 1 ? 'mark' : 'marks'}</strong>
+              <button className="button button--primary" onClick={() => setSheetOpen(true)} type="button">
+                {isOpen ? 'Decide' : 'View decision'}
+              </button>
+            </div>
           </>
         )}
+      </PageTemplate>
         {deleteCandidateId != null && <div className="notification-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteCandidateId(null) }}>
           <section aria-labelledby="mark-delete-title" aria-modal="true" className="notification-dialog" role="dialog">
             <header><h2 id="mark-delete-title">Delete this mark?</h2><button aria-label="Cancel deletion" onClick={() => setDeleteCandidateId(null)} type="button"><X size={20} /></button></header>
@@ -733,7 +789,6 @@ export function ChiefEditorReviewDetailPage() {
             </div>
           </section>
         </div>}
-      </div>
     </WorkspaceLayout>
   )
 }

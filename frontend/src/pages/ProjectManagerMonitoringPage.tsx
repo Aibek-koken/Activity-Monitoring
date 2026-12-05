@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AlertCircle, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
+import { PageTemplate } from '../components/PageTemplate'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { formatDate, formatVolume } from '../lib/activity-format'
 import {
@@ -75,7 +76,7 @@ function ProblemActivitiesSection() {
   return <section className="profile-card monitoring-section" aria-labelledby="problem-activities-title">
     <div className="profile-card__heading"><div>
       <h2 id="problem-activities-title">Problematic activities</h2>
-      <p>{state.status === 'ready' ? `Checked ${formatDate(state.data.asOf)} · ${state.data.monitoredActivities} open activities monitored` : 'Checking open activity signals.'}</p>
+      <p>{state.status === 'ready' ? `Checked ${formatDate(state.data.asOf)}.` : 'Checking open activity signals.'}</p>
     </div></div>
     {state.status === 'loading' && <p role="status" aria-busy="true">Checking activities…</p>}
     {state.status === 'error' && <SectionError message={state.message} onRetry={() => void reload()} />}
@@ -130,14 +131,35 @@ function TranslatorPerformanceSection() {
 
 export function ProjectManagerMonitoringPage() {
   const { projects } = useManagerProjects()
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Monitoring" navItems={managerNavigation(projects)}>
-    <div className="workspace-content">
-      <section className="workspace-hero manager-risk-hero">
-        <div><h1>Manager command center</h1><p>Flagged activities first. Open the activity, inspect reported evidence, or make a staffing decision from the same signal.</p></div>
-      </section>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Manager command center" navItems={managerNavigation(projects)}>
+    <PageTemplate
+      description="Flagged activities first, with the evidence that triggered each signal. Then your projects and the people doing the work."
+      title="Manager command center"
+    >
       <ProblemActivitiesSection />
-      <nav className="manager-risk-hero__links" aria-label="Manager actions"><Link className="button button--secondary" to="/project-manager/projects">Projects</Link><Link className="button button--secondary" to="/project-manager/staffing">Staffing desk</Link><Link className="button button--secondary" to="/project-manager/progress">Activity Progress</Link><Link className="button button--secondary" to="/project-manager/chief-editors">Chief Editors</Link><Link className="button button--secondary" to="/project-manager/requests">Edit requests</Link></nav>
+      <section className="activity-section-card" aria-labelledby="manager-projects-title">
+        <div className="section-heading-v2">
+          <div>
+            <h2 id="manager-projects-title">Projects</h2>
+            <p>Open a project to see its activities, editorial team and creation page.</p>
+          </div>
+          <Link className="button button--secondary button--compact" to="/project-manager/projects">All projects</Link>
+        </div>
+        {projects.length === 0 ? (
+          <p className="manager-empty">No projects yet. Create one from Projects.</p>
+        ) : (
+          <div className="project-sections-grid">
+            {projects.slice(0, 6).map((project) => (
+              <Link className="project-section-card" key={project.id} to={`/project-manager/projects/${project.id}`}>
+                <strong>{project.name}</strong>
+                <span>{project.activities.length} {project.activities.length === 1 ? 'activity' : 'activities'} · {project.status.replaceAll('_', ' ').toLowerCase()}</span>
+                <span>{project.responsibleChiefEditorName ? `Chief Editor: ${project.responsibleChiefEditorName}` : 'No responsible Chief Editor'}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
       <TranslatorPerformanceSection />
-    </div>
+    </PageTemplate>
   </WorkspaceLayout>
 }

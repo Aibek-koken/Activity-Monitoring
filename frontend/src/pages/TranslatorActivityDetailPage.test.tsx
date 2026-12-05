@@ -135,6 +135,10 @@ function renderPage(url = '/translator/activities/101') {
     <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/translator/activities/:activityId" element={<TranslatorActivityDetailPage />} />
+        <Route path="/translator/activities/:activityId/daily" element={<TranslatorActivityDetailPage section="daily" />} />
+        <Route path="/translator/activities/:activityId/estimate" element={<TranslatorActivityDetailPage section="estimate" />} />
+        <Route path="/translator/activities/:activityId/versions" element={<TranslatorActivityDetailPage section="versions" />} />
+        <Route path="/translator/activities/:activityId/overview" element={<TranslatorActivityDetailPage section="overview" />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -176,7 +180,7 @@ describe('TranslatorActivityDetailPage', () => {
   it('shows an empty daily history state', async () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
     await screen.findByRole('heading', { name: 'Daily history' })
     expect(screen.queryByRole('heading', { name: 'No daily records yet' })).not.toBeInTheDocument()
@@ -185,32 +189,30 @@ describe('TranslatorActivityDetailPage', () => {
     expect(screen.getByText('Recorded pages will appear here.')).toBeInTheDocument()
   })
 
-  it('places the weekly estimate before daily history and retains the daily form', async () => {
-    const user = userEvent.setup()
+  it('keeps one function per route with route-backed section navigation', async () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
 
-    renderPage()
-    const dailyHeading = await screen.findByRole('heading', { name: 'Record daily work' })
-    const estimateToggle = screen.getByRole('button', { name: /Weekly remaining estimate/ })
-    expect(estimateToggle.compareDocumentPosition(dailyHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(estimateToggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByText(/logged by you/i)).toBeInTheDocument()
-    expect(screen.queryByText(/Daily records show completed work/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'When the translation is done' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Update remaining estimate' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Save estimate' })).not.toBeInTheDocument()
+    renderPage('/translator/activities/101/overview')
 
-    await user.click(estimateToggle)
-    expect(estimateToggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByLabelText('Remaining pages')).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Privacy policy translation — Overview' })).toBeInTheDocument()
+    const sections = screen.getByRole('navigation', { name: 'Sections' })
+    expect(within(sections).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Overview', 'Daily record', 'Weekly estimate', 'Versions',
+    ])
+    expect(within(sections).getByRole('link', { name: 'Daily record' })).toHaveAttribute('href', '/translator/activities/101/daily')
+    expect(within(sections).getByRole('link', { name: 'Weekly estimate' })).toHaveAttribute('href', '/translator/activities/101/estimate')
+    expect(screen.getByTestId('translator-next-action')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Record daily work' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Remaining pages')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Daily records show completed work/)).not.toBeInTheDocument()
   })
 
   it('opens the weekly estimate directly from a reminder link', async () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
 
-    renderPage('/translator/activities/101#weekly-estimate')
+    renderPage('/translator/activities/101/estimate')
 
-    expect(await screen.findByRole('button', { name: /Weekly remaining estimate/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findByRole('heading', { name: 'Weekly remaining estimate' })).toBeInTheDocument()
     expect(screen.getByLabelText('Remaining pages')).toBeVisible()
   })
 
@@ -225,8 +227,8 @@ describe('TranslatorActivityDetailPage', () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
     vi.mocked(translatorActivityApi.saveCurrentEstimate).mockResolvedValue(saved)
 
-    renderPage()
-    await user.click(await screen.findByRole('button', { name: /Weekly remaining estimate/ }))
+    renderPage('/translator/activities/101/estimate')
+    await screen.findByRole('heading', { name: 'Weekly remaining estimate' })
     await user.type(screen.getByLabelText('Remaining pages'), '-1')
     await user.click(screen.getByRole('button', { name: 'Save estimate' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a non-negative number')
@@ -237,8 +239,6 @@ describe('TranslatorActivityDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save estimate' }))
     expect(translatorActivityApi.saveCurrentEstimate).toHaveBeenCalledWith(101, 0)
     expect(await screen.findByText('0 pages left')).toBeInTheDocument()
-    expect(screen.getByText('Oct 19–Oct 25, 2026 · Updated Oct 22, 17:00')).not.toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Show estimate history' }))
     expect(screen.getByText('Oct 19–Oct 25, 2026 · Updated Oct 22, 17:00')).toBeInTheDocument()
   })
 
@@ -251,11 +251,10 @@ describe('TranslatorActivityDetailPage', () => {
       permissions: { ...baseActivity.permissions, canEditWeeklyEstimate: false },
     })
 
-    renderPage()
-    await screen.findByRole('button', { name: /Weekly remaining estimate/ })
+    renderPage('/translator/activities/101/estimate')
+    await screen.findByRole('heading', { name: 'Weekly remaining estimate' })
     expect(screen.queryByRole('button', { name: 'Save estimate' })).not.toBeInTheDocument()
     expect(screen.getByText('120 pages left')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Weekly remaining estimate/ }))
     expect(screen.getByText('Only the responsible translator can update this estimate.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finish translation' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Submit for checking' })).not.toBeInTheDocument()
@@ -270,12 +269,10 @@ describe('TranslatorActivityDetailPage', () => {
       permissions: { canEditWorkRecords: false, canEditWeeklyEstimate: false, canFinish: false, canSubmitForChecking: true, hasResponsibleChiefEditor: true },
     })
 
-    renderPage()
+    renderPage('/translator/activities/101/estimate')
 
     const estimateHistory = (await screen.findByRole('heading', { name: 'Weekly estimate history' })).closest('section')
     expect(estimateHistory).not.toBeNull()
-    expect(within(estimateHistory!).getByText('Oct 19–Oct 25, 2026 · Updated Oct 22, 17:00')).not.toBeVisible()
-    fireEvent.click(within(estimateHistory!).getByRole('button', { name: 'Show weekly estimate history' }))
     expect(within(estimateHistory!).getByText('Oct 19–Oct 25, 2026 · Updated Oct 22, 17:00')).toBeVisible()
     expect(within(estimateHistory!).getByText('0 pages')).toBeVisible()
     expect(screen.queryByText('No estimate yet')).not.toBeInTheDocument()
@@ -305,7 +302,7 @@ describe('TranslatorActivityDetailPage', () => {
     vi.mocked(translatorActivityApi.finish).mockResolvedValue(finished)
     vi.mocked(translatorActivityApi.submitForChecking).mockResolvedValue(submitted)
 
-    renderPage()
+    renderPage('/translator/activities/101/versions')
     await screen.findByRole('button', { name: 'Finish translation' })
     await user.click(screen.getByRole('button', { name: 'Finish translation' }))
     expect(screen.getByText(/Finishing locks daily records/)).toBeInTheDocument()
@@ -390,7 +387,7 @@ describe('TranslatorActivityDetailPage', () => {
       ] })
     vi.mocked(translatorActivityApi.resubmitForChecking).mockResolvedValue(resubmitted)
 
-    renderPage('/translator/activities/101#correction')
+    renderPage('/translator/activities/101/versions')
 
     const correctionPanel = (await screen.findByRole('heading', { name: 'Corrections requested' })).closest('section')
     expect(correctionPanel).not.toBeNull()
@@ -446,7 +443,7 @@ describe('TranslatorActivityDetailPage', () => {
       },
     })
 
-    renderPage('/translator/activities/101#details')
+    renderPage('/translator/activities/101/versions')
     await screen.findByRole('heading', { name: 'Under checking' })
     await user.click(screen.getByRole('button', { name: 'Show review history' }))
     const legacy = new File(['%PDF-1.7'], 'legacy-translation.pdf', { type: 'application/pdf' })
@@ -465,7 +462,7 @@ describe('TranslatorActivityDetailPage', () => {
       permissions: { canEditWorkRecords: false, canEditWeeklyEstimate: false, canFinish: false, canSubmitForChecking: false, hasResponsibleChiefEditor: false },
     })
 
-    renderPage()
+    renderPage('/translator/activities/101/versions')
     expect(await screen.findByRole('heading', { name: 'Waiting for Chief Editor assignment' })).toBeInTheDocument()
     expect(screen.getByText(/Project Manager must assign/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Submit unavailable' })).toBeDisabled()
@@ -498,9 +495,9 @@ describe('TranslatorActivityDetailPage', () => {
       }],
     })
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
-    expect(await screen.findByRole('heading', { name: 'Privacy policy translation' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Privacy policy translation — Daily record' })).toBeInTheDocument()
     expect(screen.getAllByText('EL-2026-001')).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Show history' }))
@@ -512,9 +509,9 @@ describe('TranslatorActivityDetailPage', () => {
   it('renders records whose work hours are absent, null or set', async () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(activityWithOmittedWorkHours)
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
-    expect(await screen.findByRole('heading', { name: 'Onboarding email sequence' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Onboarding email sequence — Daily record' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Show history' }))
     expect(screen.getByRole('row', { name: /Sep 30, 2026/ })).toHaveTextContent('Not entered')
     expect(screen.getByRole('row', { name: /Sep 29, 2026/ })).toHaveTextContent('Not entered')
@@ -531,7 +528,7 @@ describe('TranslatorActivityDetailPage', () => {
     })
     vi.mocked(editRequestApi.translatorList).mockResolvedValue({ requests: [approvedRequest(601)] })
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
     await screen.findByRole('heading', { name: 'Daily history' })
     await user.click(screen.getByRole('button', { name: 'Show history' }))
@@ -558,7 +555,7 @@ describe('TranslatorActivityDetailPage', () => {
     vi.mocked(translatorActivityApi.updateWorkRecord).mockResolvedValue(baseActivity)
     vi.mocked(editRequestApi.translatorList).mockResolvedValue({ requests: [approvedRequest(602)] })
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
     await screen.findByRole('heading', { name: 'Daily history' })
     await user.click(screen.getByRole('button', { name: 'Show history' }))
@@ -578,7 +575,7 @@ describe('TranslatorActivityDetailPage', () => {
       workRecords: [{ id: 603, recordDate: '2026-09-29', translatedVolume: 4, workHours: 1 }],
       progress: { lastRecordDate: '2026-09-29', recordCount: 1, totalTranslatedVolume: 4 },
     })
-    renderPage()
+    renderPage('/translator/activities/101/daily')
     await screen.findByRole('heading', { name: 'Record daily work' })
     fireEvent.change(screen.getByLabelText('Record date'), { target: { value: '2026-09-29' } })
     fireEvent.click(screen.getByRole('button', { name: 'Update record' }))
@@ -589,19 +586,20 @@ describe('TranslatorActivityDetailPage', () => {
   it('shows an activity with no records when last record date is absent', async () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(activityWithoutRecords)
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
     await screen.findByRole('heading', { name: 'Daily history' })
     fireEvent.click(screen.getByRole('button', { name: 'Show history' }))
     expect(screen.getByRole('heading', { name: 'No daily records yet' })).toBeInTheDocument()
-    expect(screen.getAllByText('0 pages').length).toBeGreaterThan(0)
+    expect(screen.getByText('Not reported')).toBeInTheDocument()
+    expect(screen.queryByText('0 pages')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Record daily work' })).toBeInTheDocument()
   })
 
   it('shows inline validation before saving a daily record', async () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
     await screen.findByRole('heading', { name: 'Record daily work' })
     fireEvent.click(screen.getByRole('button', { name: 'Save record' }))
@@ -614,7 +612,7 @@ describe('TranslatorActivityDetailPage', () => {
     const user = userEvent.setup()
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
     await screen.findByRole('heading', { name: 'Record daily work' })
     await user.type(screen.getByLabelText('Translated pages'), '4.5')
@@ -647,7 +645,7 @@ describe('TranslatorActivityDetailPage', () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
     vi.mocked(translatorActivityApi.createWorkRecord).mockResolvedValue(updatedActivity)
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
     await screen.findByRole('heading', { name: 'Record daily work' })
     await user.type(screen.getByLabelText('Translated pages'), '4.5')
@@ -684,7 +682,7 @@ describe('TranslatorActivityDetailPage', () => {
     }] })
     vi.mocked(translatorActivityApi.submitWeeklyVersion).mockResolvedValue(submitted)
 
-    renderPage()
+    renderPage('/translator/activities/101/versions')
     await screen.findByRole('heading', { name: "This week's version" })
     const weekly = new File(['%PDF-1.7'], 'week-43.pdf', { type: 'application/pdf' })
     await user.upload(screen.getByLabelText('Weekly translation document'), weekly)
@@ -728,7 +726,7 @@ describe('TranslatorActivityDetailPage', () => {
     }] })
     vi.mocked(translatorActivityApi.createWorkRecord).mockResolvedValue(correction)
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
     await screen.findByRole('heading', { name: 'Corrections requested' })
     await user.type(screen.getByLabelText('Pages reworked'), '2')
     await user.type(screen.getByLabelText('Hours (optional)'), '1')
@@ -760,7 +758,7 @@ describe('TranslatorActivityDetailPage', () => {
     vi.mocked(translatorActivityApi.updateWorkRecord).mockResolvedValue(baseActivity)
     vi.mocked(editRequestApi.translatorList).mockResolvedValue({ requests: [approvedRequest(700)] })
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
 
     await screen.findByRole('heading', { name: 'Record daily work' })
     await user.click(screen.getByRole('button', { name: 'Show history' }))
@@ -790,7 +788,7 @@ describe('TranslatorActivityDetailPage', () => {
         workRecords: [{ id: 700, recordDate: '2026-09-29', translatedVolume: 5.75, workHours: null }],
       })
       vi.mocked(editRequestApi.translatorList).mockResolvedValue({ requests: [approvedRequest(700)] })
-      renderPage()
+      renderPage('/translator/activities/101/daily')
 
       await screen.findByRole('heading', { name: 'Record daily work' })
       fireEvent.click(screen.getByRole('button', { name: 'Show history' }))
@@ -804,19 +802,18 @@ describe('TranslatorActivityDetailPage', () => {
     }
   })
 
-  it('shows the activity in the sidebar and keeps list filters on its parent link', async () => {
+  it('keeps list filters on the breadcrumb and Back link without a translator sidebar', async () => {
     vi.mocked(translatorActivityApi.get).mockResolvedValue(baseActivity)
 
-    renderPage('/translator/activities/101?q=privacy&assignment=responsible')
+    renderPage('/translator/activities/101/overview?q=privacy&assignment=responsible')
 
-    await screen.findByRole('heading', { name: 'Privacy policy translation' })
-    const navigation = screen.getByRole('navigation', { name: 'Workspace navigation' })
-    expect(within(navigation).getByRole('link', { name: 'Activities' })).toHaveAttribute(
+    await screen.findByRole('heading', { name: 'Privacy policy translation — Overview' })
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(breadcrumb).getByRole('link', { name: 'Assigned activities' })).toHaveAttribute(
       'href', '/translator?q=privacy&assignment=responsible',
     )
-    expect(within(navigation).getByText('EL-2026-001')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Back to activities' })).toHaveAttribute('href', '/translator?q=privacy&assignment=responsible')
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Activities' })).toHaveAttribute('href', '/translator?q=privacy&assignment=responsible')
+    expect(screen.queryByRole('navigation', { name: 'Workspace navigation' })).not.toBeInTheDocument()
   })
 
   it('filters the expanded history by inclusive dates and restores all records', async () => {
@@ -830,7 +827,7 @@ describe('TranslatorActivityDetailPage', () => {
       ],
     })
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
     await screen.findByRole('heading', { name: 'Daily history' })
     fireEvent.click(screen.getByRole('button', { name: 'Show history' }))
     expect(screen.getAllByRole('button', { name: 'Request edit' })).toHaveLength(3)
@@ -858,7 +855,7 @@ describe('TranslatorActivityDetailPage', () => {
       workRecords: [{ id: 701, recordDate: '2026-09-30', translatedVolume: 8.25 }],
     })
 
-    renderPage()
+    renderPage('/translator/activities/101/daily')
     await screen.findByRole('heading', { name: 'Daily history' })
     fireEvent.click(screen.getByRole('button', { name: 'Show history' }))
     fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-09-29' } })

@@ -40,3 +40,15 @@
 - Show notification receipt instants in Asia/Almaty and manager edit-request states as explicit user-facing decisions. Keep date-only work record values as date-only values.
 - Isolate every Playwright spec file in its own disposable database for the full matrix. This preserves seeded activity IDs and makes write-through specs independent. The launcher handles an empty options array in Bash 3.2 and waits for the transactional demo seed before browser sign-in; Actuator health alone can answer before those rows commit.
 - Keep PDF as the live integration document. DOCX remains download-only and is listed as unverified browser evidence, not claimed as a live pass.
+
+## Owner-directive v2 (2026-12-05)
+
+- D1 supersedes the earlier shell: one `--sidebar-w` (256/64/0), brand block inside the sidebar, 44×44 top-bar toggle, off-canvas below 1024 with focus trap. The translator has no sidebar because its only main screen is the assigned list.
+- D2 supersedes the tree navigation: Chief Editor sidebar is Review queue / Workload / My projects with live indicators; Project Manager navigation is flat and merges Activity Progress + Monitoring. No current-record node exists anywhere.
+- D3: page location is a canonical breadcrumb plus a deterministic Back link; the top bar never renders a page title. Mobile shows Back only.
+- D4: feedback is a provider-level live region with `data-flash` badges; key mutations are wired. A scanner that fails unwrapped call sites was not written (backlog).
+- D4a: Undo is DEFERRED for notification/mark/supporting-translator removal and INVERSE for estimate, checking time, availability, project name, activity details and mark edit. Everything else is NONE with a reason in `UNDO_MATRIX.md`.
+- D5: translator activity and PM project/activity are route-backed sections. The list row still opens the activity overview; the weekly-version budget is therefore a measured miss (4 vs ≤3) and is logged instead of hidden.
+- D8: the old workbench strip was replaced by a persistent side panel; at ≤1024 it becomes a bottom sheet opened by the sticky mark/Decide bar.
+- D10: `ActivityLabel` is the only activity identity component; status labels come from `activityStatusLabels`; `displayQuantity(null)` now renders “Not reported” instead of “Unknown”. A locale-native date placeholder is accepted; helper text gives an ISO example (no custom picker, no dependency).
+- The old `ManagerProjectDetailPage` and the old activity-management route are left in the tree but unrouted; deleting historical user work was avoided.

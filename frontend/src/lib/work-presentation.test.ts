@@ -4,7 +4,7 @@ import { formatDateTimeInAlmaty, formatDate } from './activity-format'
 
 describe('shared work presentation', () => {
   it('separates unknown from measured zero', () => {
-    expect(displayQuantity({ value: null, unit: 'pages' })).toBe('Unknown')
+    expect(displayQuantity({ value: null, unit: 'pages' })).toBe('Not reported')
     expect(displayQuantity({ value: 0, unit: 'pages' })).toBe('0 pages')
     expect(displayQuantity({ value: '1.234', unit: 'pages' })).toBe('1.234 pages')
   })

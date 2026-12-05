@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react'
+import { useMutationFeedback } from '../components/Feedback'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
+import { PageTemplate } from '../components/PageTemplate'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { ApiError, managerEditorApi } from '../lib/api'
 import type { ManagerEditor, ManagerOpenReview, ManagerProject, ManagerProjectEditors } from '../types/manager-editor'
 
-const capacityLabels = { AVAILABLE: 'Available', FULL: 'Full', OVERLOADED: 'Overloaded', UNKNOWN: 'Unknown' } as const
+const capacityLabels = { AVAILABLE: 'Has capacity', FULL: 'Full', OVERLOADED: 'Overloaded', UNKNOWN: 'Not reported' } as const
 const numberFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 function hours(value: number | string | null | undefined) {
-  return value == null ? 'Unknown' : numberFormat.format(Number(value)) + ' h'
+  return value == null ? 'Not reported' : numberFormat.format(Number(value)) + ' h'
 }
 function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
@@ -52,6 +54,7 @@ function EditorCard({ editor, assignment }: { editor: ManagerEditor; assignment?
 type PendingAction = { kind: 'assign'; editor: ManagerEditor } | { kind: 'transfer'; editor: ManagerEditor; review: ManagerOpenReview }
 
 function ProjectEditors({ projectId, onBusy }: { projectId: number; onBusy: (busy: boolean) => void }) {
+  const { notify, flash } = useMutationFeedback()
   const [data, setData] = useState<ManagerProjectEditors | null>(null)
   const [reviews, setReviews] = useState<ManagerOpenReview[]>([])
   const [loading, setLoading] = useState(true)
@@ -105,9 +108,13 @@ function ProjectEditors({ projectId, onBusy }: { projectId: number; onBusy: (bus
       if (pending.kind === 'assign') {
         await managerEditorApi.assign(projectId, pending.editor.editorId)
         setMessage(pending.editor.fullName + ' was assigned as an additional editor.')
+        notify({ message: `Editor assigned · ${pending.editor.fullName} · ${data?.projectName ?? 'Project'}`, tone: 'success' })
+        flash('assigned-editors-heading', 'Assigned')
       } else {
         await managerEditorApi.transfer(projectId, pending.review.reviewId, pending.editor.editorId, pending.review.editorId)
         setMessage('Review for ' + pending.review.activityNumber + ' was transferred to ' + pending.editor.fullName + '.')
+        notify({ message: `Review transferred · ${pending.review.activityNumber} · ${pending.editor.fullName}`, tone: 'success' })
+        flash('open-reviews-heading', 'Transferred')
       }
       reload()
     } catch (caught) {
@@ -139,7 +146,7 @@ function ProjectEditors({ projectId, onBusy }: { projectId: number; onBusy: (bus
       <div className="editor-summary">
         <div><span>Open reviews</span><strong>{reviews.length}</strong></div>
         <div><span>Additional editors</span><strong>{assigned.filter((item) => !item.responsible).length}</strong></div>
-        <div><span>Available candidates</span><strong>{eligible.length}</strong></div>
+        <div><span>Candidates within capacity</span><strong>{eligible.length}</strong></div>
       </div>
       <section className="profile-card" aria-labelledby="assigned-editors-heading">
         <div className="profile-card__heading"><div><h2 id="assigned-editors-heading">Assigned editors</h2><p>The responsible editor remains accountable for the project.</p></div></div>
@@ -218,19 +225,29 @@ export function ProjectManagerEditorsPage() {
   }, [refresh])
 
   return <WorkspaceLayout role="PROJECT_MANAGER" title="Chief Editors" navItems={managerNavigation(navigationProjects)}>
-    <div className="workspace-content editor-workspace">
-      <section className="workspace-hero editor-hero">
-        <div><h1>Chief Editors</h1><p>Review editorial workload, add support and transfer open reviews.</p></div>
-        <label>Project<select value={selected ?? ''} disabled={loading || busy || !projects.length}
-          onChange={(event) => setSelected(Number(event.target.value))}>
-          {projects.length === 0 && <option value="">No projects</option>}
-          {projects.map((project) => <option key={project.projectId} value={project.projectId}>{project.projectName}</option>)}
-        </select></label>
-      </section>
-      {loading && <p role="status">Loading projects…</p>}
-      {error && <div className="inline-error" role="alert"><AlertCircle size={20} aria-hidden="true" /><p>{error}</p><button className="button button--secondary" type="button" onClick={() => { setLoading(true); setRefresh((current) => current + 1) }}>Retry</button></div>}
-      {!loading && !error && selected === null && <div className="empty-state"><h2>No projects yet</h2><p>Your assigned projects will appear here.</p></div>}
-      {!loading && !error && selected !== null && <ProjectEditors key={selected} projectId={selected} onBusy={setBusy} />}
-    </div>
+    <PageTemplate
+      backLabel="Command center"
+      backTo="/project-manager"
+      breadcrumb={[
+        { label: 'Command center', to: '/project-manager' },
+        { label: 'Chief Editors' },
+      ]}
+      description="Review editorial assignment load, add support and transfer open reviews."
+      title="Chief Editors"
+    >
+      <div className="editor-workspace">
+        <label className="filter-field">Project
+          <select value={selected ?? ''} disabled={loading || busy || !projects.length}
+            onChange={(event) => setSelected(Number(event.target.value))}>
+            {projects.length === 0 && <option value="">No projects</option>}
+            {projects.map((project) => <option key={project.projectId} value={project.projectId}>{project.projectName}</option>)}
+          </select>
+        </label>
+        {loading && <p role="status">Loading projects…</p>}
+        {error && <div className="inline-error" role="alert"><AlertCircle size={20} aria-hidden="true" /><p>{error}</p><button className="button button--secondary" type="button" onClick={() => { setLoading(true); setRefresh((current) => current + 1) }}>Retry</button></div>}
+        {!loading && !error && selected === null && <div className="empty-state"><h2>No projects yet</h2><p>Your assigned projects will appear here.</p></div>}
+        {!loading && !error && selected !== null && <ProjectEditors key={selected} projectId={selected} onBusy={setBusy} />}
+      </div>
+    </PageTemplate>
   </WorkspaceLayout>
 }

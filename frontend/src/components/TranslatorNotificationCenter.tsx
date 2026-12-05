@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
+import { useMutationFeedback } from './Feedback'
 import { reminderApi } from '../lib/api'
 import { formatDateTimeInAlmaty } from '../lib/activity-format'
 import type { Reminder, ReminderType } from '../types/reminder'
@@ -23,19 +24,20 @@ const details: Record<ReminderType, string> = {
 }
 
 function target(item: Reminder, search: string): string {
-  if (item.type === 'RECORD_EDIT_REQUESTED') return '/project-manager#edit-requests'
+  if (item.type === 'RECORD_EDIT_REQUESTED') return '/project-manager/requests'
   if (!item.activityId) return item.type === 'DAILY_RECORD_REMINDER'
     ? '/translator#daily-entry'
-    : `/translator${search}#activity-list`
-  const anchor = item.type === 'CORRECTION_REQUESTED' ? 'correction'
-    : item.type === 'WEEKLY_ESTIMATE_REMINDER' ? 'weekly-estimate'
-      : item.type === 'WEEKLY_SUBMISSION_REMINDER' ? 'weekly-submit'
-        : item.type === 'DAILY_RECORD_REMINDER' ? 'daily-entry' : 'daily-history'
-  return `/translator/activities/${item.activityId}${search}#${anchor}`
+    : `/translator${search}`
+  const section = item.type === 'CORRECTION_REQUESTED' ? 'versions'
+    : item.type === 'WEEKLY_ESTIMATE_REMINDER' ? 'estimate'
+      : item.type === 'WEEKLY_SUBMISSION_REMINDER' ? 'versions'
+        : 'daily'
+  return `/translator/activities/${item.activityId}/${section}${search}`
 }
 
 export function TranslatorNotificationCenter() {
   const location = useLocation()
+  const { notify } = useMutationFeedback()
   const [items, setItems] = useState<Reminder[]>([])
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
@@ -76,14 +78,30 @@ export function TranslatorNotificationCenter() {
     } catch { setError('The notification could not be marked as read.') }
   }
   const remove = async (id: number) => {
-    try {
-      await reminderApi.delete(id)
-      const item = items.find((entry) => entry.id === id)
-      setItems((current) => current.filter((entry) => entry.id !== id))
-      if (item && !item.readAt && item.actionable !== false) setUnreadCount((count) => Math.max(0, count - 1))
-      setSelectedId(null)
-      if (totalPages > 1) await load(page > 0 && items.length === 1 ? page - 1 : page)
-    } catch { setError('The notification could not be deleted.') }
+    const item = items.find((entry) => entry.id === id)
+    if (!item) return
+    const previousItems = items
+    const previousUnread = unreadCount
+    const previousPage = page
+    setItems((current) => current.filter((entry) => entry.id !== id))
+    if (!item.readAt && item.actionable !== false) setUnreadCount((count) => Math.max(0, count - 1))
+    setSelectedId(null)
+    notify({
+      message: `Notification removed · ${labels[item.type]}${item.activityNumber ? ` · ${item.activityNumber}` : ''}`,
+      tone: 'success',
+      undo: {
+        mode: 'deferred',
+        commit: async () => {
+          await reminderApi.delete(id)
+          if (totalPages > 1) await load(previousPage > 0 && previousItems.length === 1 ? previousPage - 1 : previousPage)
+        },
+        restore: () => {
+          setItems(previousItems)
+          setUnreadCount(previousUnread)
+        },
+        restoredMessage: `Notification restored · ${labels[item.type]}`,
+      },
+    })
   }
   const markAll = async () => {
     try {

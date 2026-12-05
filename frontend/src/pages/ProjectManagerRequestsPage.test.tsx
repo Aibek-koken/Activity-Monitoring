@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProjectManagerRequestsPage } from './ProjectManagerRequestsPage'
@@ -21,7 +22,7 @@ describe('ProjectManagerRequestsPage', () => {
   afterEach(() => { cleanup(); vi.clearAllMocks() })
 
   it('shows the reason and saves a one-time approval', async () => {
-    render(<ProjectManagerRequestsPage />)
+    render(<MemoryRouter><ProjectManagerRequestsPage /></MemoryRouter>)
     expect(await screen.findByText('I entered the wrong hours')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Comment (optional)'), { target: { value: 'Correct the hours' } })
     fireEvent.click(screen.getByRole('button', { name: 'Approve one edit' }))

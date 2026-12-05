@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProjectManagerEditorsPage } from './ProjectManagerEditorsPage'
@@ -42,7 +43,7 @@ describe('ProjectManagerEditorsPage', () => {
   afterEach(() => { cleanup(); vi.resetAllMocks() })
 
   it('shows actual queue metrics and excludes unknown capacity from assignment choices', async () => {
-    render(<ProjectManagerEditorsPage />)
+    render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
     expect(await screen.findByText('Elias Brooks')).toBeInTheDocument()
     expect(screen.getByText('Overloaded')).toBeInTheDocument()
     expect(screen.getByText('Forecast incomplete — spare capacity is not confirmed.')).toBeInTheDocument()
@@ -52,7 +53,7 @@ describe('ProjectManagerEditorsPage', () => {
   })
 
   it('confirms assignment and reloads the project', async () => {
-    render(<ProjectManagerEditorsPage />)
+    render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
     fireEvent.change(await screen.findByLabelText('Choose additional editor'), { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Assign editor' }))
     expect(managerEditorApi.assign).not.toHaveBeenCalled()
@@ -65,7 +66,7 @@ describe('ProjectManagerEditorsPage', () => {
 
   it('transfers only after confirmation with the expected current editor', async () => {
     vi.mocked(managerEditorApi.projectEditors).mockResolvedValue({ ...project, assignedEditors: [...project.assignedEditors, { editor: candidate, responsible: false }], candidates: [unknown] })
-    render(<ProjectManagerEditorsPage />)
+    render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
     fireEvent.change(await screen.findByLabelText('Transfer EL-001 to'), { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Transfer' }))
     expect(managerEditorApi.transfer).not.toHaveBeenCalled()
@@ -80,14 +81,14 @@ describe('ProjectManagerEditorsPage', () => {
 
   it('shows the no-project state', async () => {
     vi.mocked(managerEditorApi.projects).mockResolvedValue({ projects: [] })
-    render(<ProjectManagerEditorsPage />)
+    render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
     expect(await screen.findByText('No projects yet')).toBeInTheDocument()
     expect(managerEditorApi.projectEditors).not.toHaveBeenCalled()
   })
 
   it('allows retry after a project fetch fails', async () => {
     vi.mocked(managerEditorApi.projectEditors).mockRejectedValueOnce(new Error('offline'))
-    render(<ProjectManagerEditorsPage />)
+    render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     expect(await screen.findByText('Assigned editors')).toBeInTheDocument()
