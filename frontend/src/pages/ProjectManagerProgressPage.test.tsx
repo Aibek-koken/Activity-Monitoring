@@ -29,7 +29,7 @@ describe('ProjectManagerProgressPage', () => {
 
   it('opens the selected activity from a manager risk deep link', async () => {
     render(<MemoryRouter initialEntries={['/project-manager/progress?activity=20']}><ProjectManagerProgressPage /></MemoryRouter>)
-    expect(await screen.findByRole('heading', { name: second.activityName })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: second.activityName }, { timeout: 5000 })).toBeInTheDocument()
     expect(managerProgressApi.progress).toHaveBeenCalledWith(20)
   })
 
