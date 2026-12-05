@@ -1,6 +1,6 @@
 # Handoff — owner directives D1–D10 (v2)
 
-Date: 2026-12-05 · Branch: `ux-refactor-night` · Status: **DONE_WITH_BACKLOG**
+Date: 2026-12-05 · Branch: `ux-refactor-night` · Status: **DONE_WITH_BACKLOG** · Commit: `9d46f15`
 
 This run applied the owner-directive package on top of the earlier guide-based refactor. The nine owner screenshots were treated as the primary evidence; the guide supplied layout detail where the directives were silent.
 
