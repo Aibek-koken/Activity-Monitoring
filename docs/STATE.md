@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-05
 
+Local relaunch on 2026-12-05: Docker Desktop and PostgreSQL were restarted, followed by the Spring Boot API and Vite. The page at `http://localhost:5173` and API health endpoint both returned HTTP 200; the page was opened in Yandex Browser.
+
 ## UX integration into main — 2026-12-05
 
 Reviewed and committed the pending manager staffing UI, UX research, screenshots, and five-stage runner files. Merged the completed `ux-refactor-night` branch into `main`; the merge result matches the tested UX branch tree. Fixed an asynchronous manager progress deep-link test timeout without changing its assertion. Verification: frontend 107/107 unit tests, lint, and production build passed; backend Maven tests passed. The prior full isolated Playwright run passed 37 tests with 23 intentional skips (see `docs/ux-guide/runs/MORNING_REPORT.md`). The remote feature branches and local backup branch were already ancestors of `main` and were removed after the integration push; `main` is the only remaining local and remote branch. The old detached Sprint 4 worktree has uncommitted historical files and was preserved rather than merged into current code. Local PostgreSQL, backend, and Vite started successfully; the web page and API health endpoint both returned HTTP 200.
