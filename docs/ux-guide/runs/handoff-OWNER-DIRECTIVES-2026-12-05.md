@@ -56,7 +56,7 @@ This run applied the owner-directive package on top of the earlier guide-based r
 - Translator filter controls all share one 40 px row (44 px mobile): search, status, role segmented control, More filters and Clear filters align on the same baseline.
 - Notification actions (“Open …” and “Read details”) share one chip row with equal height and baseline.
 - The performance table uses fixed column widths so the Assessment column fits at 1440 without horizontal scrolling.
-- A vivid palette pass replaced the flat grey: teal primary/gradient buttons, coloured status pills (blue/green/violet/amber/rose), tinted summary strips, coloured metric tops, gradient page rule and tinted backgrounds.
+- A vivid palette pass replaced the flat grey: a pure white page canvas, saturated cyan-teal primary buttons with dark ink text, coloured status pills (blue/green/violet/amber/rose), tinted summary strips, coloured metric tops, tinted risk cards and a gradient page rule.
 
 ## Files changed
 

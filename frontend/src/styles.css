@@ -4895,3 +4895,175 @@ body {
 .record-table.monitoring-table td:last-child { width: 38%; text-align: left; white-space: normal; }
 .record-table.monitoring-table .monitoring-signals { display: flex; flex-wrap: wrap; }
 .record-table.monitoring-table .monitoring-signals li { width: 100%; }
+
+/* ==========================================================================
+   White canvas + vivid components — owner feedback 2026-12-05
+   ========================================================================== */
+html, body, #root, .app-shell { background: #ffffff; }
+body { background-image: none; }
+:root {
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #eefbf8;
+  --foreground: #0f2a30;
+  --muted: #51666e;
+  --muted-soft: #71858b;
+  --border: #d6e6e2;
+  --border-strong: #a8cec7;
+  --primary: #0f766e;
+  --primary-hover: #0b5f59;
+  --brand: #14b8a6;
+  --brand-soft: #ccfbf1;
+  --focus: #2563eb;
+  --danger: #e11d48;
+  --danger-soft: #ffe4e6;
+  --workspace-ink: #07313a;
+  --workspace-ink-soft: #a5d6d4;
+  --accent-blue: #2563eb;
+  --accent-blue-soft: #dbe7ff;
+  --accent-violet: #7c3aed;
+  --accent-violet-soft: #ede4ff;
+  --accent-amber: #d97706;
+  --accent-amber-soft: #fff0cf;
+  --accent-rose: #e11d48;
+  --accent-rose-soft: #ffe4e6;
+}
+
+/* Bright primary action: saturated cyan-teal with dark ink for contrast. */
+.button--primary {
+  color: #042f2e;
+  border-color: transparent;
+  background: linear-gradient(135deg, #2dd4bf 0%, #14b8a6 48%, #0d9488 100%);
+  box-shadow: 0 10px 24px hsl(172 78% 34% / .28);
+}
+.button--primary:not(:disabled):hover {
+  color: #02211f;
+  background: linear-gradient(135deg, #22c7b3 0%, #10a596 48%, #0b7f75 100%);
+  box-shadow: 0 12px 28px hsl(172 78% 30% / .34);
+}
+.button--primary:disabled { color: #3c5654; }
+.button--secondary {
+  border-color: #2dd4bf;
+  color: #0b6b63;
+  background: #ffffff;
+}
+.button--secondary:not(:disabled):hover { border-color: #0d9488; background: #d5f6ef; }
+.button--ghost { color: #0d8f84; }
+.button--ghost:hover { background: #d5f6ef; }
+
+/* Top bar and sidebar stay crisp; active navigation gets a vivid accent. */
+.app-topbar { background: #ffffff; border-bottom-color: #cfe6e1; }
+.app-topbar__toggle { color: #0d9488; border-color: #8fe3d6; background: #f2fffc; }
+.app-topbar__toggle:hover { background: #ccfbf1; border-color: #14b8a6; }
+.app-sidebar {
+  background: linear-gradient(180deg, #07313a 0%, #0a4350 52%, #062b34 100%);
+  border-right-color: #0f5b66;
+}
+.app-sidebar__link[aria-current='page'] {
+  background: linear-gradient(90deg, #0d9488 0%, #0b7c74 55%, #075f5b 100%);
+  box-shadow: inset 3px 0 #5eead4, 0 6px 18px hsl(174 80% 20% / .28);
+}
+.app-sidebar__indicator { background: #0d9488; color: #ecfffb; }
+.app-sidebar__indicator--positive { background: #14b8a6; color: #032f2c; }
+.app-sidebar__indicator--warning { background: #e11d48; color: #ffffff; }
+.app-sidebar__role { color: #7dd3c7; }
+
+/* Vivid status and version chips. */
+.status-pill { border-radius: 999px; }
+.status-pill--assigned { color: #1e40af; background: #dbeafe; }
+.status-pill--in-progress { color: #047857; background: #bbf7d0; }
+.status-pill--finished { color: #5b21b6; background: #ddd6fe; }
+.status-pill--under-checking { color: #92400e; background: #fde68a; }
+.status-pill--correction-required { color: #9f1239; background: #fecdd3; }
+.status-pill--corrected { color: #9a3412; background: #fed7aa; }
+.status-pill--completed { color: #047857; background: #bbf7d0; }
+.review-kind--weekly { color: #1e40af; background: #dbeafe; }
+.review-kind--final { color: #5b21b6; background: #ddd6fe; }
+.review-result--open { color: #1e40af; background: #dbeafe; }
+.review-result--approved { color: #047857; background: #bbf7d0; }
+.review-result--correction_requested { color: #9f1239; background: #fecdd3; }
+.monitoring-badge--high { color: #9f1239; background: #fecdd3; }
+.monitoring-badge--medium { color: #92400e; background: #fde68a; }
+
+/* Coloured components instead of flat grey cards. */
+.summary-strip {
+  border-left: 5px solid #14b8a6;
+  background: linear-gradient(90deg, #ccfbf1 0%, #f5fffd 55%, #ffffff 100%);
+}
+.summary-strip--warning {
+  border-left-color: #e11d48;
+  background: linear-gradient(90deg, #ffe4e6 0%, #fff8f9 55%, #ffffff 100%);
+}
+.summary-strip__headline p { color: #065f56; }
+.summary-strip__metrics > div:nth-child(1) dd { color: #1d4ed8; }
+.summary-strip__metrics > div:nth-child(2) dd { color: #0d9488; }
+.summary-strip__metrics > div:nth-child(3) dd { color: #d97706; }
+.summary-strip__link { color: #0d9488; font-weight: 800; }
+
+.overview-metric, .activity-progress-card, .project-section-card, .editor-project-card {
+  border-top: 4px solid #14b8a6;
+  background: linear-gradient(180deg, #f4fffc 0%, #ffffff 78%);
+}
+.overview-metric:nth-child(2), .activity-progress-card:nth-child(2), .project-section-card:nth-child(2), .editor-project-card:nth-child(2) { border-top-color: #3b82f6; background: linear-gradient(180deg, #f1f6ff 0%, #ffffff 78%); }
+.overview-metric:nth-child(3), .activity-progress-card:nth-child(3), .project-section-card:nth-child(3), .editor-project-card:nth-child(3) { border-top-color: #8b5cf6; background: linear-gradient(180deg, #f7f2ff 0%, #ffffff 78%); }
+.overview-metric:nth-child(4), .activity-progress-card:nth-child(4), .project-section-card:nth-child(4), .editor-project-card:nth-child(4) { border-top-color: #f59e0b; background: linear-gradient(180deg, #fff8e8 0%, #ffffff 78%); }
+.overview-metric strong, .activity-progress-card strong { color: #0b6b63; }
+.overview-metric span, .activity-progress-card span { color: #51666e; }
+
+.translator-next {
+  border-left: 5px solid #14b8a6;
+  background: linear-gradient(90deg, #d5f6ef 0%, #ffffff 70%);
+}
+.activity-section-card, .activity-workspace-card, .profile-card { border-color: #d6e6e2; }
+
+.section-nav__item[aria-current='page'] {
+  border-bottom-color: #14b8a6;
+  color: #065f56;
+  background: linear-gradient(180deg, transparent 0%, #d5f6ef 100%);
+}
+.section-nav__item:hover { background: #e8fbf7; }
+
+/* Filters: bright active chips and a visible reset. */
+.filter-bar .assignment-filter__option[aria-pressed='true'] {
+  color: #042f2e;
+  background: linear-gradient(135deg, #2dd4bf, #14b8a6);
+  font-weight: 800;
+}
+.filter-bar .activity-filter-button { border-color: #2dd4bf; color: #0b6b63; background: #f2fffc; }
+.filter-bar .activity-filter-button--active { color: #042f2e; background: linear-gradient(135deg, #2dd4bf, #14b8a6); border-color: #14b8a6; }
+.filter-search { border-color: #a8cec7; background: #ffffff; }
+.filter-field > span { color: #405b63; }
+
+/* Rows and accents. */
+.activity-row:hover, .monitoring-activity-row:hover, .editor-queue-row:hover { background: linear-gradient(90deg, #ccfbf1 0%, #ffffff 80%); }
+.activity-row__progress strong, .activity-row__action { color: #0d9488; }
+.manager-project-row__status { color: #047857; background: #bbf7d0; }
+.notification-trigger[aria-expanded='true'] { background: #0d9488; }
+.notification-item__links a.notification-item__action { color: #065f56; background: #ccfbf1; }
+.notification-item__links a.notification-item__action:hover { background: #99f6e4; }
+.notification-item__links button.notification-item__action:hover { border-color: #14b8a6; color: #0b6b63; background: #f2fffc; }
+.page-header::after { height: 4px; opacity: .9; background: linear-gradient(90deg, #2dd4bf 0%, #3b82f6 52%, #8b5cf6 100%); }
+.page-breadcrumbs a, .page-back, .overview-link strong { color: #0d9488; }
+.overview-link:hover { border-color: #14b8a6; background: #f2fffc; }
+.monitoring-card--high {
+  background: linear-gradient(180deg, #fff3f5 0%, #ffffff 70%);
+  border-color: #ffd0da;
+  border-left-color: #e11d48;
+}
+.monitoring-card--medium {
+  background: linear-gradient(180deg, #fff9eb 0%, #ffffff 70%);
+  border-color: #fde2a8;
+  border-left-color: #d97706;
+}
+.monitoring-card .monitoring-signals { background: #ffffff; border: 1px solid #d6e6e2; }
+.monitoring-card__actions a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: #0b6b63;
+  background: #ccfbf1;
+  text-decoration: none;
+}
+.monitoring-card__actions a:hover { background: #99f6e4; }

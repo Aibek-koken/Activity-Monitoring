@@ -61,3 +61,9 @@
 - Notification actions are chip links with a 34 px height and centred flex alignment; they no longer sit on different baselines.
 - The performance table uses fixed column widths so Assessment fits at 1440 without horizontal scrolling.
 - Vivid palette: teal gradient primary, teal/mint accents, blue/green/violet/amber/rose status pills, tinted summary strips, coloured metric tops and a tri-colour page rule. Contrast was checked for the new text/background pairs (≥4.5:1 for normal text).
+
+## White canvas follow-up (2026-12-05)
+
+- The page background is pure white (`#ffffff`); the earlier ambient gradient was removed. Cards remain white, while actions and data components carry the colour.
+- Primary buttons use a saturated cyan-teal gradient with dark ink text for contrast. Secondary buttons use a bright teal border. Status chips, summary strips, metric cards, filter chips and page rules use the vivid blue/green/violet/amber/rose palette.
+- Risk cards are tinted by severity (rose for high, amber for watch) and their action links are teal chips.
