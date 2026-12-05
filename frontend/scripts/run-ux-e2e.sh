@@ -7,10 +7,18 @@ options=()
 for arg in "$@"; do
   if [[ "$arg" == *.spec.ts ]]; then specs+=("$arg"); else options+=("$arg"); fi
 done
+if (( ${#specs[@]} == 0 )); then
+  # A full-suite invocation still needs one disposable database per spec file.
+  for path in "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"/e2e/*.spec.ts; do
+    specs+=("e2e/${path##*/}")
+  done
+fi
 if (( ${#specs[@]} > 1 )); then
   # Write-through specs share seeded activity IDs. Give each file a fresh database.
   for spec in "${specs[@]}"; do
-    bash "$0" "$spec" "${options[@]}"
+    if (( ${#options[@]} )); then bash "$0" "$spec" "${options[@]}"
+    else bash "$0" "$spec"
+    fi
   done
   exit 0
 fi
@@ -98,6 +106,17 @@ pg_started=1
 ) >"$api_log" 2>&1 &
 api_pid=$!
 wait_for API "http://127.0.0.1:$api_port/actuator/health" "$api_pid" "$api_log"
+
+# Actuator can answer before the transactional demo ApplicationRunner commits.
+# Browser sign-in must wait for the seeded user and activity to become visible.
+for _ in $(seq 1 90); do
+  seeded=$("$pg_bin/psql" -h 127.0.0.1 -p "$pg_port" -U easylang -d "$db_name" -Atqc \
+    "SELECT EXISTS (SELECT 1 FROM app_users WHERE email = 'translator@easylang.local') AND EXISTS (SELECT 1 FROM activities WHERE activity_number = 'EL-2026-002')" 2>/dev/null || true)
+  if [[ "$seeded" == t ]]; then break; fi
+  if ! kill -0 "$api_pid" 2>/dev/null; then echo 'API exited before demo seed completed.' >&2; exit 1; fi
+  sleep 1
+done
+if [[ "$seeded" != t ]]; then echo 'Demo seed did not become ready within 90 seconds.' >&2; exit 1; fi
 
 (
   cd "$frontend_dir"

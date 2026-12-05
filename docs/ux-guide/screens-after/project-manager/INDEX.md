@@ -14,3 +14,12 @@ Loaded viewport screenshots from the disposable demo database, captured at 1440Ã
 | `/project-manager/progress` | Activity selection, reported volume, hours, rework and latest estimate | US-32, US-33, US-36 | [1440](progress-1440.png) / [1024](progress-1024.png) / [390](progress-390.png) |
 | `/project-manager/chief-editors` | Additional Chief Editor and review transfer workspace | US-31 | [1440](chief-editors-1440.png) / [1024](chief-editors-1024.png) / [390](chief-editors-390.png) |
 | `/project-manager/requests` | One-time daily-record edit request decisions | US-07 | [1440](edit-requests-1440.png) / [1024](edit-requests-1024.png) / [390](edit-requests-390.png) |
+
+## EL-UX-04 live handoff
+
+| Route | Loaded state | Stories | Images (1440 / 1024 / 390) |
+| --- | --- | --- | --- |
+| `/project-manager/requests` | Translator's real reason pending manager approval; one-time decision visible | US-07, S4-C, S4-D | [1440](edit-request-live-1440.png) / [1024](edit-request-live-1024.png) / [390](edit-request-live-390.png) |
+| `/project-manager/progress` | Approved final cycle's completed activity selected by number, with reported work and latest estimate | US-22, US-32, US-33 | [1440](approved-progress-live-1440.png) / [1024](approved-progress-live-1024.png) / [390](approved-progress-live-390.png) |
+
+The [390px progress detail](approved-progress-detail-live-390.png) shows the loaded remaining, estimated-total and rework measures below the filter panel.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { reminderApi } from '../lib/api'
+import { formatDateTimeInAlmaty } from '../lib/activity-format'
 import type { Reminder, ReminderType } from '../types/reminder'
 
 const labels: Record<ReminderType, string> = {
@@ -131,7 +132,7 @@ export function TranslatorNotificationCenter() {
         <p>{selected.message}</p>
         <p>{details[selected.type]}</p>
         {selected.activityNumber && <p className="notification-dialog__context">Activity {selected.activityNumber}</p>}
-        <p className="notification-dialog__context">Received {new Date(selected.createdAt).toLocaleString()}</p>
+        <p className="notification-dialog__context">Received {formatDateTimeInAlmaty(selected.createdAt)} (Almaty)</p>
         <div className="notification-dialog__actions">
           <button className="button button--ghost" onClick={() => void remove(selected.id)} type="button"><Trash2 size={16} /> Delete</button>
           <Link className="button button--primary" onClick={() => { setSelectedId(null); setIsOpen(false) }} to={target(selected, location.search)}>

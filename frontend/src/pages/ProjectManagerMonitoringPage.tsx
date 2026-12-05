@@ -136,7 +136,7 @@ export function ProjectManagerMonitoringPage() {
         <div><h1>Manager command center</h1><p>Flagged activities first. Open the activity, inspect reported evidence, or make a staffing decision from the same signal.</p></div>
       </section>
       <ProblemActivitiesSection />
-      <nav className="manager-risk-hero__links" aria-label="Manager actions"><Link className="button button--secondary" to="/project-manager/projects">Projects</Link><Link className="button button--secondary" to="/project-manager/staffing">Staffing desk</Link><Link className="button button--secondary" to="/project-manager/chief-editors">Chief Editors</Link><Link className="button button--secondary" to="/project-manager/requests">Edit requests</Link></nav>
+      <nav className="manager-risk-hero__links" aria-label="Manager actions"><Link className="button button--secondary" to="/project-manager/projects">Projects</Link><Link className="button button--secondary" to="/project-manager/staffing">Staffing desk</Link><Link className="button button--secondary" to="/project-manager/progress">Activity Progress</Link><Link className="button button--secondary" to="/project-manager/chief-editors">Chief Editors</Link><Link className="button button--secondary" to="/project-manager/requests">Edit requests</Link></nav>
       <TranslatorPerformanceSection />
     </div>
   </WorkspaceLayout>

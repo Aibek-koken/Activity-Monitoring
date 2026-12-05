@@ -32,3 +32,11 @@
 - Keep existing replacement, initial team, supporting translator, additional Chief Editor, review transfer and one-time edit approval mutations. A successful 200 response with no body now resolves normally in the shared request parser; the browser pass found this during replacement.
 - Sort high-severity activities first, preserve backend signal messages and percentages rather than derive new ones, and keep flag rules in a disclosure below the risk list. No historical chart is drawn from the latest-only estimate response.
 - Keep reported translated volume and rework separate, with units and unknown values intact. Do not add mixed-unit totals or combine unscored review load with known checking hours.
+
+## EL-UX-04
+
+- Follow a real disposable PDF through both review cycles, capture returned and approved read-only states, then inspect manager progress after approval. Keep the existing API mutations and security checks unchanged.
+- Put Activity Progress in the manager home action list. This makes the post-approval reporting destination visible from the command center, in line with the shared navigation.
+- Show notification receipt instants in Asia/Almaty and manager edit-request states as explicit user-facing decisions. Keep date-only work record values as date-only values.
+- Isolate every Playwright spec file in its own disposable database for the full matrix. This preserves seeded activity IDs and makes write-through specs independent. The launcher handles an empty options array in Bash 3.2 and waits for the transactional demo seed before browser sign-in; Actuator health alone can answer before those rows commit.
+- Keep PDF as the live integration document. DOCX remains download-only and is listed as unverified browser evidence, not claimed as a live pass.

@@ -1,20 +1,42 @@
 import { expect, test, type Page } from '@playwright/test'
 
+async function captureIntegration(page: Page, role: 'translator' | 'chief-editor' | 'project-manager', state: string) {
+  if (process.env.UX_CAPTURE_INTEGRATION !== '1') return
+  if (role === 'chief-editor') await expect(page.locator('.pdf-page canvas')).toBeVisible()
+  for (const size of [
+    { key: '1440', width: 1440, height: 900 },
+    { key: '1024', width: 1024, height: 768 },
+    { key: '390', width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize({ width: size.width, height: size.height })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${state} ${size.key} overflow`).toBeLessThanOrEqual(1)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.screenshot({ path: `../docs/ux-guide/screens-after/${role}/${state}-${size.key}.png` })
+  }
+}
+
 const correctionFeedback = 'Correct the terminology in section 2 and preserve the numbered clauses.'
 
 function validPdf(marker: string): Buffer {
-  const header = '%PDF-1.4\n'
-  const catalogOffset = Buffer.byteLength(header)
-  const catalog = '1 0 obj\n<</Type /Catalog /Pages 2 0 R>>\nendobj\n'
-  const pagesOffset = catalogOffset + Buffer.byteLength(catalog)
-  const pages = '2 0 obj\n<</Type /Pages /Kids [] /Count 0>>\nendobj\n'
-  const markerOffset = pagesOffset + Buffer.byteLength(pages)
-  const markerObject = `3 0 obj\n(${marker})\nendobj\n`
-  const xrefOffset = markerOffset + Buffer.byteLength(markerObject)
-  const offset = (value: number) => String(value).padStart(10, '0')
-  const xref = `xref\n0 4\n0000000000 65535 f \n${offset(catalogOffset)} 00000 n \n${offset(pagesOffset)} 00000 n \n${offset(markerOffset)} 00000 n \n`
-  const trailer = `trailer\n<</Size 4 /Root 1 0 R>>\nstartxref\n${xrefOffset}\n%%EOF\n`
-  return Buffer.from(header + catalog + pages + markerObject + xref + trailer, 'ascii')
+  const content = `BT /F1 18 Tf 72 700 Td (${marker}) Tj ET\n`
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${Buffer.byteLength(content)} >>\nstream\n${content}endstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]
+  let value = '%PDF-1.4\n'
+  const offsets: number[] = []
+  for (const [index, object] of objects.entries()) {
+    offsets.push(Buffer.byteLength(value))
+    value += `${index + 1} 0 obj\n${object}\nendobj\n`
+  }
+  const start = Buffer.byteLength(value)
+  value += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  for (const offset of offsets) value += `${String(offset).padStart(10, '0')} 00000 n \n`
+  value += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`
+  return Buffer.from(value, 'ascii')
 }
 
 async function signInWithDemo(page: Page, role: 'Translator' | 'Chief Editor' | 'Project Manager') {
@@ -50,8 +72,9 @@ async function responseBytes(response: import('@playwright/test').APIResponse): 
   return Buffer.from(await response.body())
 }
 
-test('isolated cross-role review loop preserves files and enforces security', async ({ page }) => {
+test('isolated cross-role review loop preserves files and enforces security', async ({ page }, testInfo) => {
   test.skip(process.env.E2E_ISOLATED_DB !== 'true', 'This flow requires the disposable Sprint 4 E2E database.')
+  test.skip(testInfo.project.name !== 'desktop', 'The write-through flow runs once; viewport evidence is captured inside the desktop run.')
 
   const apiBase = process.env.E2E_API_BASE_URL ?? '/api'
   const firstPdf = validPdf('cycle-one-original')
@@ -125,6 +148,10 @@ test('isolated cross-role review loop preserves files and enforces security', as
   await page.getByRole('button', { name: 'Confirm return' }).click()
   await expect(page).toHaveURL(/\/chief-editor\?project=/)
   await expect(page.getByRole('status')).toContainText('returned for correction')
+  await page.goto(`/chief-editor/reviews/${reviewId}`)
+  await expect(page.getByText(correctionFeedback)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Approve version' })).toHaveCount(0)
+  await captureIntegration(page, 'chief-editor', 'returned-live')
   await signOut(page)
 
   await signInWithDemo(page, 'Project Manager')
@@ -146,6 +173,12 @@ test('isolated cross-role review loop preserves files and enforces security', as
   await page.goto(translatorDetailUrl)
   await expect(page.getByRole('heading', { name: 'Corrections requested' })).toBeVisible()
   await expect(page.locator('.correction-panel blockquote')).toHaveText(correctionFeedback)
+  await captureIntegration(page, 'translator', 'correction-live')
+  if (process.env.UX_CAPTURE_INTEGRATION === '1') {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator('.correction-panel').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: '../docs/ux-guide/screens-after/translator/correction-panel-live-390.png' })
+  }
   await page.getByRole('button', { name: /Notifications/ }).click()
   await expect(page.getByRole('region', { name: 'Notifications' })
     .getByRole('listitem').filter({ hasText: 'Corrections requested for EL-2026-002 (cycle 1' })
@@ -174,6 +207,10 @@ test('isolated cross-role review loop preserves files and enforces security', as
   await page.getByRole('button', { name: 'Confirm approval' }).click()
   await expect(page).toHaveURL(/\/chief-editor\?project=/)
   await expect(page.getByRole('status')).toContainText('approved')
+  await page.goto(`/chief-editor/reviews/${secondReviewId}`)
+  await expect(page.getByText('Approved', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Return for correction' })).toHaveCount(0)
+  await captureIntegration(page, 'chief-editor', 'approved-live')
   await signOut(page)
 
   await signInWithDemo(page, 'Translator')
@@ -190,10 +227,28 @@ test('isolated cross-role review loop preserves files and enforces security', as
   const preservedFirstDownload = await page.request.get(`${apiBase}/v1/reviews/${reviewId}/document`)
   expect(preservedFirstDownload.status()).toBe(200)
   expect(await responseBytes(preservedFirstDownload)).toEqual(firstPdf)
+  await captureIntegration(page, 'translator', 'completed-live')
+  await signOut(page)
+
+  await signInWithDemo(page, 'Project Manager')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.getByRole('navigation', { name: 'Manager actions' }).getByRole('link', { name: 'Activity Progress' }).click()
+  await expect(page.getByRole('heading', { name: 'Activity Progress' })).toBeVisible()
+  await page.getByLabel('Search activities').fill('EL-2026-002')
+  await expect(page.getByRole('heading', { name: 'Supplier contract appendix' })).toBeVisible()
+  await expect(page.locator('.manager-progress-detail')).toContainText('Completed')
+  await expect(page.locator('.manager-progress-detail')).toContainText('Latest estimate')
+  await captureIntegration(page, 'project-manager', 'approved-progress-live')
+  if (process.env.UX_CAPTURE_INTEGRATION === '1') {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator('.manager-progress-detail').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: '../docs/ux-guide/screens-after/project-manager/approved-progress-detail-live-390.png' })
+  }
 })
 
-test('weekly version, marks, rework and final completion stay separate', async ({ page }) => {
+test('weekly version, marks, rework and final completion stay separate', async ({ page }, testInfo) => {
   test.skip(process.env.E2E_ISOLATED_DB !== 'true', 'This flow requires the disposable Sprint 4 E2E database.')
+  test.skip(testInfo.project.name !== 'desktop', 'The write-through flow runs once against the isolated database.')
 
   const apiBase = process.env.E2E_API_BASE_URL ?? '/api'
   const weeklyPdf = validPdf('weekly-version-one')

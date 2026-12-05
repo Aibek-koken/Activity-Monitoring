@@ -12,3 +12,10 @@ All PNGs are loaded 1440×900, 1024×768 or 390×844 viewport captures from the 
 | `/chief-editor/reviews/<open>` | Marks list and time on mobile | US-17, US-18, US-20 | — | — | [PNG](review-marks-390.png) |
 | `/chief-editor/reviews/<open>` | Mobile decision controls | US-17, US-19, US-21 | — | — | [PNG](review-decision-390.png) |
 | `/chief-editor/reviews/<open>` | Return confirmation with feedback/pages | US-17, US-21, US-22 | — | — | [PNG](review-return-confirm-390.png) |
+
+## EL-UX-04 live handoff
+
+| Route | Loaded state | Stories | 1440×900 | 1024×768 | 390×844 |
+| --- | --- | --- | --- | --- | --- |
+| `/chief-editor/reviews/:id` | First final cycle returned, feedback and correction pages retained, decision controls absent | US-17, US-19, US-21 | [PNG](returned-live-1440.png) | [PNG](returned-live-1024.png) | [PNG](returned-live-390.png) |
+| `/chief-editor/reviews/:id` | Corrected final cycle approved, read-only result and original download | US-17, US-19, US-22 | [PNG](approved-live-1440.png) | [PNG](approved-live-1024.png) | [PNG](approved-live-390.png) |
