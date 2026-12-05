@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { FilterBar, FilterField } from '../components/FilterBar'
+import { FilterBar, FilterField, FilterSearch } from '../components/FilterBar'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { PageTemplate } from '../components/PageTemplate'
 import { ActivityLabel, NoDataPanel, StatusBadge, SummaryStrip } from '../components/Presentation'
@@ -115,7 +115,12 @@ export function ProjectManagerProgressPage() {
 
         <FilterBar label="Filter activities">
           <FilterField className="filter-field--search" htmlFor="monitor-search" label="Search">
-            <input id="monitor-search" onChange={(event) => setFilter('q', event.target.value)} placeholder="Number, name or project" type="search" value={query} />
+            <FilterSearch
+              id="monitor-search"
+              onChange={(value) => setFilter('q', value)}
+              placeholder="Number, name or project"
+              value={query}
+            />
           </FilterField>
           <FilterField htmlFor="monitor-project" label="Project">
             <select id="monitor-project" onChange={(event) => setFilter('project', event.target.value)} value={projectFilter}>

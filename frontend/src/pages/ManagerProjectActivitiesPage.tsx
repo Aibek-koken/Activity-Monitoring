@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { AlertCircle, ArrowRight, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutationFeedback } from '../components/Feedback'
-import { FilterBar, FilterField } from '../components/FilterBar'
+import { FilterBar, FilterField, FilterSearch } from '../components/FilterBar'
 import { managerNavigation, useManagerProject, useManagerProjects } from '../components/ManagerNavigation'
 import { PageTemplate } from '../components/PageTemplate'
 import { ActivityLabel, NoDataPanel, StatusBadge } from '../components/Presentation'
@@ -156,7 +156,12 @@ export function ManagerProjectActivitiesPage() {
 
             <FilterBar label="Filter project activities">
               <FilterField className="filter-field--search" htmlFor="project-activity-search" label="Search">
-                <input id="project-activity-search" onChange={(event) => setFilter('q', event.target.value)} placeholder="Activity number or name" type="search" value={query} />
+                <FilterSearch
+                  id="project-activity-search"
+                  onChange={(value) => setFilter('q', value)}
+                  placeholder="Activity number or name"
+                  value={query}
+                />
               </FilterField>
               <FilterField htmlFor="project-activity-status" label="Status">
                 <select id="project-activity-status" onChange={(event) => setFilter('status', event.target.value)} value={status}>

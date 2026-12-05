@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Highlighter, RefreshCw } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { chiefEditorNavigation } from '../components/ChiefEditorNavigation'
-import { FilterBar, FilterField } from '../components/FilterBar'
+import { FilterBar, FilterField, FilterSearch } from '../components/FilterBar'
 import { PageTemplate } from '../components/PageTemplate'
 import { ActivityLabel, SummaryStrip } from '../components/Presentation'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
@@ -135,11 +135,10 @@ export function ChiefEditorDashboardPage() {
 
         <FilterBar label="Filter the review queue">
           <FilterField className="filter-field--search" htmlFor="review-search" label="Search">
-            <input
+            <FilterSearch
               id="review-search"
-              onChange={(event) => setSearchDraft(event.target.value)}
+              onChange={setSearchDraft}
               placeholder="Activity number or name"
-              type="search"
               value={searchDraft}
             />
           </FilterField>

@@ -5440,3 +5440,55 @@ body { background-image: none; }
 .filter-bar .filter-field--action .button { border-color: #cbd4e1; }
 .activity-section-card .profile-card,
 .profile-card .profile-card { box-shadow: none; }
+.manager-decision-row__title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.priority-chip {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.priority-chip--high { color: #b91c1c; background: #ffe4e6; }
+.priority-chip--medium { color: #92400e; background: #fef3c7; }
+.manager-decision-row.is-selected { background: #eef0ff; box-shadow: inset 4px 0 #4f46e5; }
+.manager-decision-row:hover { background: #f8f9fb; }
+.manager-decision-row.is-selected:hover { background: #e8eaff; }
+.manager-decision-filters input,
+.manager-decision-filters select,
+.manager-list-head input,
+.editor-workspace select {
+  min-height: 40px;
+  border: 1px solid #cbd4e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+}
+.manager-decision-filters label { color: #6b7280; }
+.manager-decision-filters input:focus,
+.manager-decision-filters select:focus,
+.manager-list-head input:focus,
+.editor-workspace select:focus { border-color: #4f46e5; outline: none; box-shadow: 0 0 0 3px #eef0ff; }
+.manager-list-head label { display: grid; gap: 6px; color: #6b7280; font-size: 12px; font-weight: 650; }
+.manager-decision-list > .manager-decision-list__heading { display: grid; align-items: start; gap: 6px; }
+.manager-decision-list > .manager-decision-list__heading > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.manager-decision-list__count {
+  display: inline-flex;
+  width: max-content;
+  min-height: 22px;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: #b91c1c;
+  background: #ffe4e6;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}

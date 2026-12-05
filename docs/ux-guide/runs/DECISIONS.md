@@ -85,3 +85,10 @@
 - Card borders were increased from the very light `#e5e7eb` to `#cfd7e3`/`#cbd4e1`, and the soft shadow gained a second, more visible layer.
 - The Chief Editors summary tiles and editor cards were added to the elevated-card group; the editor review list items became individual bordered cards.
 - Activity rows now have a clearer separator and hover state inside the list card.
+
+## Priority in lists and shared search field (2026-12-05)
+
+- Staffing’s activity list now shows High priority / Watch chips, a priority filter, a high-priority count, and sorts high-risk activities first. The default selection is the first visible high-priority activity.
+- Activity monitoring already sorted risk first; its list now names the priority and the triggering signal in the row, so a manager does not have to open every activity.
+- All search fields use the shared `FilterSearch` pattern with the search icon and the same 40 px border/radius as selects. The Projects list search was migrated too.
+- The selected activity status in Staffing uses the shared `StatusBadge`, so its colours match the rest of the product.

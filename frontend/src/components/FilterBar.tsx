@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Search } from 'lucide-react'
 
 export function FilterBar({
   label,
@@ -35,5 +36,30 @@ export function FilterField({
       <span>{label}</span>
       {children}
     </label>
+  )
+}
+
+export function FilterSearch({
+  id,
+  value,
+  onChange,
+  placeholder = 'Search',
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+}) {
+  return (
+    <span className="filter-search">
+      <Search aria-hidden="true" size={17} />
+      <input
+        id={id}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        type="search"
+        value={value}
+      />
+    </span>
   )
 }

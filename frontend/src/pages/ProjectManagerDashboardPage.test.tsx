@@ -41,4 +41,19 @@ describe('manager staffing decision desk', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm replacement' }))
     await waitFor(() => expect(projectManagerApi.replaceTranslator).toHaveBeenCalledWith(1, 20))
   })
+
+  it('marks priority in the activity list and filters the list by it', async () => {
+    render(<MemoryRouter><ProjectManagerDashboardPage /></MemoryRouter>)
+    const highRow = await screen.findByRole('button', { name: /EL-101 · Policy/ })
+    expect(within(highRow).getByText('High priority')).toBeInTheDocument()
+
+    const priority = screen.getByRole('combobox', { name: 'Filter by priority' })
+    fireEvent.change(priority, { target: { value: 'high' } })
+    expect(screen.getByRole('button', { name: /EL-101 · Policy/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /EL-102 · Guide/ })).not.toBeInTheDocument()
+
+    fireEvent.change(priority, { target: { value: 'none' } })
+    expect(screen.queryByRole('button', { name: /EL-101 · Policy/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /EL-102 · Guide/ })).toBeInTheDocument()
+  })
 })

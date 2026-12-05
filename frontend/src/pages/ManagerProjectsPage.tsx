@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowRight, FolderPlus, Plus } from 'lucide-react'
+import { ArrowRight, FolderPlus, Plus, Search } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { PageTemplate } from '../components/PageTemplate'
@@ -76,7 +76,7 @@ export function ManagerProjectsPage() {
         </div>
       )}
       <section className="profile-card manager-project-list" aria-labelledby="manager-project-list-title">
-        <div className="manager-list-head"><div><h2 id="manager-project-list-title">Your projects</h2><p>{loading ? 'Loading…' : `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`}</p></div><label>Search projects<input onChange={(event) => setQuery(event.target.value)} placeholder="Project name" type="search" value={query} /></label></div>
+        <div className="manager-list-head"><div><h2 id="manager-project-list-title">Your projects</h2><p>{loading ? 'Loading…' : `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`}</p></div><label>Search projects<span className="filter-search"><Search aria-hidden="true" size={17} /><input id="manager-project-search" onChange={(event) => setQuery(event.target.value)} placeholder="Project name" type="search" value={query} /></span></label></div>
         {loading ? <p>Loading projects…</p> : error ? <div role="alert"><p>{error}</p><button className="button button--secondary" onClick={() => void reload()} type="button">Retry</button></div> : visible.length === 0 ? <p className="manager-empty">{projects.length ? 'No projects match this search.' : 'No projects yet. Create your first project above.'}</p> : <div className="manager-project-rows">{visible.map((project) => <Link className="manager-project-row" key={project.id} to={`/project-manager/projects/${project.id}`}><span className="manager-project-row__icon"><FolderPlus size={19} aria-hidden="true" /></span><span><strong>{project.name}</strong><small>{project.activities.length} {project.activities.length === 1 ? 'activity' : 'activities'} · {project.responsibleChiefEditorName || 'No Chief Editor'}</small></span><span className="manager-project-row__status">{statusLabel[project.status]}</span><ArrowRight size={18} aria-hidden="true" /></Link>)}</div>}
       </section>
     </PageTemplate>
