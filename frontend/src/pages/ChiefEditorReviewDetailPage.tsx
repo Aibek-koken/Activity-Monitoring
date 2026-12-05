@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   AlertCircle,
   Check,
@@ -68,6 +68,8 @@ export function ChiefEditorReviewDetailPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSavingTime, setIsSavingTime] = useState(false)
   const [decisionInProgress, setDecisionInProgress] = useState<ReviewResult | null>(null)
+  const [pendingDecision, setPendingDecision] = useState<ReviewResult | null>(null)
+  const decisionTrigger = useRef<HTMLElement | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [timeError, setTimeError] = useState<string | null>(null)
   const [decisionError, setDecisionError] = useState<string | null>(null)
@@ -148,18 +150,32 @@ export function ChiefEditorReviewDetailPage() {
     }
   }
 
-  const decide = async (result: ReviewResult) => {
+  const prepareDecision = (result: ReviewResult) => {
     if (result === 'CORRECTION_REQUESTED') {
       if (!feedback.trim()) {
         setDecisionError('Enter feedback before returning the version.')
+        document.getElementById('review-feedback')?.focus()
         return
       }
       if (!parseCorrectionPages(correctionPages)) {
         setDecisionError('Enter page numbers such as 1, 2, 5–7.')
+        document.getElementById('correction-pages')?.focus()
         return
       }
     }
     setDecisionError(null)
+    decisionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setPendingDecision(result)
+  }
+
+  const cancelDecision = () => {
+    setPendingDecision(null)
+    window.requestAnimationFrame(() => decisionTrigger.current?.focus())
+  }
+
+  const decide = async (result: ReviewResult) => {
+    if (!review || review.result != null) return
+    setPendingDecision(null)
     setDecisionInProgress(result)
     try {
       const updated = await chiefEditorApi.decide(
@@ -333,6 +349,12 @@ export function ChiefEditorReviewDetailPage() {
               )}
             </header>
 
+            <nav className="review-workbench-nav" aria-label="Review workbench sections">
+              <a href="#review-document-title">Document</a>
+              <a href="#annotation-panel-title">Marks <span>{totalAnnotations}</span></a>
+              {isOpen ? <><a href="#expected-time-title">Checking time</a><a className="review-workbench-nav__decision" href="#review-decision-title">Make decision</a></> : <a className="review-workbench-nav__decision" href="#review-history-title">View decision</a>}
+            </nav>
+
             <div className="review-workbench">
               <section className="review-document-panel" aria-labelledby="review-document-title">
                 <div className="review-section-heading">
@@ -355,16 +377,19 @@ export function ChiefEditorReviewDetailPage() {
                 )}
 
                 {review.document && isPdf && (
-                  <PdfReviewViewer
-                    activeAnnotationId={activeAnnotationId}
-                    annotations={review.annotations}
-                    fileUrl={review.document.downloadUrl}
-                    onCreateAnnotation={isOpen ? createAnnotation : undefined}
-                    onSelectAnnotation={(annotationId) => {
-                      setActiveAnnotationId(annotationId)
-                      setEditingAnnotation(null)
-                    }}
-                  />
+                  <>
+                    {isOpen && <p className="review-mobile-mark-note">You can read this PDF here. For precise marks, use a larger screen; you can still save checking time and a decision below.</p>}
+                    <PdfReviewViewer
+                      activeAnnotationId={activeAnnotationId}
+                      annotations={review.annotations}
+                      fileUrl={review.document.downloadUrl}
+                      onCreateAnnotation={isOpen ? createAnnotation : undefined}
+                      onSelectAnnotation={(annotationId) => {
+                        setActiveAnnotationId(annotationId)
+                        setEditingAnnotation(null)
+                      }}
+                    />
+                  </>
                 )}
 
                 {review.document && !isPdf && (
@@ -590,7 +615,7 @@ export function ChiefEditorReviewDetailPage() {
                           className="button button--secondary review-correction-button"
                           disabled={decisionInProgress != null}
                           type="button"
-                          onClick={() => void decide('CORRECTION_REQUESTED')}
+                          onClick={() => prepareDecision('CORRECTION_REQUESTED')}
                         >
                           <RotateCcw size={17} aria-hidden="true" />
                           {decisionInProgress === 'CORRECTION_REQUESTED' ? 'Returning…' : 'Return for correction'}
@@ -599,7 +624,7 @@ export function ChiefEditorReviewDetailPage() {
                           className="button button--primary"
                           disabled={decisionInProgress != null}
                           type="button"
-                          onClick={() => void decide('APPROVED')}
+                          onClick={() => prepareDecision('APPROVED')}
                         >
                           <Check size={17} aria-hidden="true" />
                           {decisionInProgress === 'APPROVED' ? 'Approving…' : 'Approve version'}
@@ -693,6 +718,19 @@ export function ChiefEditorReviewDetailPage() {
             <label className="review-delete-preference"><input checked={rememberSkipDelete} onChange={(event) => setRememberSkipDelete(event.target.checked)} type="checkbox" /> Don’t ask again in this browser</label>
             <div className="notification-dialog__actions"><button className="button button--secondary" onClick={() => setDeleteCandidateId(null)} type="button">Cancel</button>
               <button className="button button--primary" onClick={() => void deleteAnnotation(deleteCandidateId)} type="button">Delete mark</button></div>
+          </section>
+        </div>}
+        {pendingDecision && review && <div className="notification-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelDecision() }}>
+          <section aria-labelledby="review-confirm-title" aria-modal="true" className="notification-dialog review-confirm-dialog" onKeyDown={(event) => { if (event.key === 'Escape') cancelDecision() }} role="dialog">
+            <header><h2 id="review-confirm-title">{pendingDecision === 'APPROVED' ? 'Approve this version?' : 'Return this version?'}</h2><button aria-label="Cancel decision" onClick={cancelDecision} type="button"><X size={20} /></button></header>
+            <p>{review.activityNumber} · {review.activityName}</p>
+            {feedback.trim() && <blockquote className="review-confirm-dialog__feedback">{feedback.trim()}</blockquote>}
+            {pendingDecision === 'CORRECTION_REQUESTED' && <p>Pages to redo: {parseCorrectionPages(correctionPages)?.join(', ')}. The translator will receive your feedback.</p>}
+            <p>This decision closes the review and cannot be changed.</p>
+            <div className="notification-dialog__actions">
+              <button autoFocus className="button button--secondary" onClick={cancelDecision} type="button">Keep reviewing</button>
+              <button className="button button--primary" onClick={() => void decide(pendingDecision)} type="button">{pendingDecision === 'APPROVED' ? 'Confirm approval' : 'Confirm return'}</button>
+            </div>
           </section>
         </div>}
       </div>

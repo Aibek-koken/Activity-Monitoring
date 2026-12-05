@@ -44,3 +44,9 @@ The source is the latest local workbook's `main` and `Source Notes` sheets. “I
 | S4-B | Remaining/rework/total separation | 1, 4 |
 
 Historical workbook rows S4-C–S4-F are preserved through translator edit requests, manager decisions, notification history and final receipt [US-07, US-12–US-14].
+
+## EL-UX-04 verification ledger
+
+The current workbook `main` sheet contains US-01–US-24 and US-27–US-36, plus S4-A–S4-F. It has no separate US-25 or US-26 row; those functions are incorporated in US-24 in `Source Notes`. The table above maps every numbered ID, including the merged US-19–US-22 rows and S4-A/B. The live isolated browser paths verify US-01/02 through sign-in and role routing; US-07 and S4-C/D through a translator request, manager decision and one edit; and US-12–US-14, US-17, US-19, US-21/22 and S4-A/B through weekly and final review loops. The manager progress view verifies US-32 after final approval. Existing role browser checks cover US-34/35 monitoring presentation. US-25/26 remain included, not independently tested story rows. Historical S4-E/F are covered by notification and final receipt assertions.
+
+The live loop does not exercise every variant of PDF marking or DOCX review; the Chief Editor role browser and unit tests cover PDF marks, while DOCX download-only behavior remains an explicit unverified browser state. See `runs/MORNING_REPORT.md` for exact commands, screenshot pairs and remaining limits.

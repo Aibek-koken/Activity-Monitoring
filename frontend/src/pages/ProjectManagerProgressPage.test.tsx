@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -26,8 +27,14 @@ describe('ProjectManagerProgressPage', () => {
   })
   afterEach(() => { cleanup(); vi.resetAllMocks() })
 
+  it('opens the selected activity from a manager risk deep link', async () => {
+    render(<MemoryRouter initialEntries={['/project-manager/progress?activity=20']}><ProjectManagerProgressPage /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { name: second.activityName }, { timeout: 5000 })).toBeInTheDocument()
+    expect(managerProgressApi.progress).toHaveBeenCalledWith(20)
+  })
+
   it('renders recorded values, partial hours and honest volume labels', async () => {
-    render(<ProjectManagerProgressPage />)
+    render(<MemoryRouter><ProjectManagerProgressPage /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'Worked hours' })).getByText('5.25')).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'Translated volume' })).getByText('14.75')).toBeInTheDocument()
@@ -39,7 +46,7 @@ describe('ProjectManagerProgressPage', () => {
 
   it('preserves unknown values when the API omits nullable fields', async () => {
     vi.mocked(managerProgressApi.progress).mockResolvedValue({ activity: first, workRecordCount: 0, knownHoursRecordCount: 0, missingHoursRecordCount: 0, reportingTranslatorCount: 0 })
-    render(<ProjectManagerProgressPage />)
+    render(<MemoryRouter><ProjectManagerProgressPage /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
     for (const name of ['Worked hours', 'Translated volume', 'Remaining volume', 'Rework volume']) {
       expect(within(screen.getByRole('article', { name })).getByText('Unknown')).toBeInTheDocument()
@@ -49,7 +56,7 @@ describe('ProjectManagerProgressPage', () => {
 
   it('keeps actual zero distinct from unknown', async () => {
     vi.mocked(managerProgressApi.progress).mockResolvedValue({ ...progress, workedHours: 0, reworkVolume: '0', latestEstimate: { ...progress.latestEstimate!, remainingVolume: 0 } })
-    render(<ProjectManagerProgressPage />)
+    render(<MemoryRouter><ProjectManagerProgressPage /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
     for (const name of ['Worked hours', 'Remaining volume', 'Rework volume']) {
       expect(within(screen.getByRole('article', { name })).getByText('0')).toBeInTheDocument()
@@ -57,7 +64,7 @@ describe('ProjectManagerProgressPage', () => {
   })
 
   it('filters by project and loads the matching activity', async () => {
-    render(<ProjectManagerProgressPage />)
+    render(<MemoryRouter><ProjectManagerProgressPage /></MemoryRouter>)
     await screen.findByRole('heading', { name: first.activityName })
     fireEvent.change(screen.getByLabelText('Project', { exact: true }), { target: { value: '2' } })
     expect(await screen.findByRole('heading', { name: second.activityName })).toBeInTheDocument()
@@ -66,7 +73,7 @@ describe('ProjectManagerProgressPage', () => {
   })
 
   it('searches and filters status, then clears filters', async () => {
-    render(<ProjectManagerProgressPage />)
+    render(<MemoryRouter><ProjectManagerProgressPage /></MemoryRouter>)
     await screen.findByRole('heading', { name: first.activityName })
     fireEvent.change(screen.getByLabelText('Status', { exact: true }), { target: { value: 'COMPLETED' } })
     expect(await screen.findByRole('heading', { name: second.activityName })).toBeInTheDocument()
@@ -77,7 +84,7 @@ describe('ProjectManagerProgressPage', () => {
   })
 
   it('switches the activity and refreshes its data', async () => {
-    render(<ProjectManagerProgressPage />)
+    render(<MemoryRouter><ProjectManagerProgressPage /></MemoryRouter>)
     await screen.findByRole('heading', { name: first.activityName })
     fireEvent.change(screen.getByLabelText('Activity', { exact: true }), { target: { value: '20' } })
     await screen.findByRole('heading', { name: second.activityName })
@@ -88,14 +95,14 @@ describe('ProjectManagerProgressPage', () => {
 
   it('shows the empty activity state without requesting detail', async () => {
     vi.mocked(managerProgressApi.activities).mockResolvedValue({ activities: [] })
-    render(<ProjectManagerProgressPage />)
+    render(<MemoryRouter><ProjectManagerProgressPage /></MemoryRouter>)
     expect(await screen.findByText('No activities yet')).toBeInTheDocument()
     expect(managerProgressApi.progress).not.toHaveBeenCalled()
   })
 
   it('handles list errors and retries', async () => {
     vi.mocked(managerProgressApi.activities).mockRejectedValueOnce(new Error('offline'))
-    render(<ProjectManagerProgressPage />)
+    render(<MemoryRouter><ProjectManagerProgressPage /></MemoryRouter>)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Retry activities' }))
     expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
@@ -103,7 +110,7 @@ describe('ProjectManagerProgressPage', () => {
 
   it('handles detail access errors without showing stale data', async () => {
     vi.mocked(managerProgressApi.progress).mockRejectedValueOnce(new ApiError(404, 'missing'))
-    render(<ProjectManagerProgressPage />)
+    render(<MemoryRouter><ProjectManagerProgressPage /></MemoryRouter>)
     expect(await screen.findByText('This activity is no longer available in your projects.')).toBeInTheDocument()
     expect(screen.queryByRole('article', { name: 'Worked hours' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Retry progress' }))

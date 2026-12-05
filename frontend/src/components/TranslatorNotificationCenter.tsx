@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { reminderApi } from '../lib/api'
+import { formatDateTimeInAlmaty } from '../lib/activity-format'
 import type { Reminder, ReminderType } from '../types/reminder'
 
 const labels: Record<ReminderType, string> = {
@@ -23,10 +24,13 @@ const details: Record<ReminderType, string> = {
 
 function target(item: Reminder, search: string): string {
   if (item.type === 'RECORD_EDIT_REQUESTED') return '/project-manager#edit-requests'
-  if (!item.activityId) return `/translator${search}#activity-list`
+  if (!item.activityId) return item.type === 'DAILY_RECORD_REMINDER'
+    ? '/translator#daily-entry'
+    : `/translator${search}#activity-list`
   const anchor = item.type === 'CORRECTION_REQUESTED' ? 'correction'
     : item.type === 'WEEKLY_ESTIMATE_REMINDER' ? 'weekly-estimate'
-      : item.type === 'WEEKLY_SUBMISSION_REMINDER' ? 'weekly-submit' : 'daily-history'
+      : item.type === 'WEEKLY_SUBMISSION_REMINDER' ? 'weekly-submit'
+        : item.type === 'DAILY_RECORD_REMINDER' ? 'daily-entry' : 'daily-history'
   return `/translator/activities/${item.activityId}${search}#${anchor}`
 }
 
@@ -109,7 +113,10 @@ export function TranslatorNotificationCenter() {
         <div className="notification-item__content"><span>{labels[item.type]}</span><strong>{item.message}</strong>
           {item.activityNumber && <small>{item.activityNumber}</small>}
           {item.actionable === false && <small>Past reminder</small>}
-          <button className="notification-item__action" onClick={() => { setSelectedId(item.id); void read(item.id) }} type="button">Read details ›</button>
+          <div className="notification-item__links">
+            {(item.activityId || item.type === 'DAILY_RECORD_REMINDER') && item.actionable !== false && <Link className="notification-item__action" onClick={() => { void read(item.id); setIsOpen(false) }} to={target(item, location.search)}>Open {labels[item.type].toLowerCase()}</Link>}
+            <button className="notification-item__action" onClick={() => { setSelectedId(item.id); void read(item.id) }} type="button">Read details</button>
+          </div>
         </div>
         <button aria-label={`Delete ${labels[item.type].toLowerCase()} notification`} className="notification-item__delete" onClick={() => void remove(item.id)} type="button"><Trash2 size={16} /></button>
       </li>)}</ul>
@@ -125,7 +132,7 @@ export function TranslatorNotificationCenter() {
         <p>{selected.message}</p>
         <p>{details[selected.type]}</p>
         {selected.activityNumber && <p className="notification-dialog__context">Activity {selected.activityNumber}</p>}
-        <p className="notification-dialog__context">Received {new Date(selected.createdAt).toLocaleString()}</p>
+        <p className="notification-dialog__context">Received {formatDateTimeInAlmaty(selected.createdAt)} (Almaty)</p>
         <div className="notification-dialog__actions">
           <button className="button button--ghost" onClick={() => void remove(selected.id)} type="button"><Trash2 size={16} /> Delete</button>
           <Link className="button button--primary" onClick={() => { setSelectedId(null); setIsOpen(false) }} to={target(selected, location.search)}>

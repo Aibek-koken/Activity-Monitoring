@@ -39,7 +39,8 @@ export function App() {
             </Route>
           </Route>
           <Route element={<ProtectedRoute allowedRole="PROJECT_MANAGER" />}>
-            <Route path="/project-manager" element={<ProjectManagerDashboardPage />} />
+            <Route path="/project-manager" element={<ProjectManagerMonitoringPage />} />
+            <Route path="/project-manager/staffing" element={<ProjectManagerDashboardPage />} />
             <Route path="/project-manager/projects" element={<ManagerProjectsPage />} />
             <Route path="/project-manager/projects/:projectId" element={<ManagerProjectDetailPage />} />
             <Route path="/project-manager/projects/:projectId/activities/:activityId" element={<ManagerActivityDetailPage />} />

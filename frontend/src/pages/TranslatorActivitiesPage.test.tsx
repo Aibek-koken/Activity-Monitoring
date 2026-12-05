@@ -98,6 +98,17 @@ describe('TranslatorActivitiesPage', () => {
     expect(screen.queryByText('Shown')).not.toBeInTheDocument()
   })
 
+  it('keeps unknown logged volume distinct from measured zero', async () => {
+    vi.mocked(translatorActivityApi.list).mockResolvedValue({ activities: [
+      { ...assignedActivities[0], progress: { recordCount: 0, totalTranslatedVolume: undefined as unknown as number } },
+      { ...assignedActivities[0], id: 102, activityNumber: 'EL-2026-002', progress: { recordCount: 0, totalTranslatedVolume: 0 } },
+    ] })
+    renderPage()
+    await runDebouncedLoad()
+    expect(screen.getByText('Not reported')).toBeInTheDocument()
+    expect(screen.getByText('0 pages')).toBeInTheDocument()
+  })
+
   it('shows daily, weekly, and correction notifications in the top-right notification panel', async () => {
     vi.mocked(translatorActivityApi.list).mockResolvedValue({ activities: assignedActivities })
     vi.mocked(reminderApi.list).mockResolvedValue({ reminders: [
@@ -116,10 +127,13 @@ describe('TranslatorActivitiesPage', () => {
     expect(screen.getAllByText('Weekly estimate')).toHaveLength(2)
     expect(screen.getByText('Correction requested')).toBeInTheDocument()
     const dailyItem = screen.getByText("Record today's translated volume.").closest('li')!
-    fireEvent.click(within(dailyItem).getByRole('button', { name: 'Read details ›' }))
+    expect(within(dailyItem).getByRole('link', { name: 'Open daily record' })).toHaveAttribute('href', '/translator#daily-entry')
+    const correctionItem = screen.getByText('Corrections requested for EL-2026-001').closest('li')!
+    expect(within(correctionItem).getByRole('link', { name: 'Open correction requested' })).toHaveAttribute('href', '/translator/activities/101?assignment=responsible#correction')
+    fireEvent.click(within(dailyItem).getByRole('button', { name: 'Read details' }))
     await act(async () => {})
     expect(reminderApi.markRead).toHaveBeenCalledWith(1)
-    expect(screen.getByRole('link', { name: 'Open activity' })).toHaveAttribute('href', '/translator?assignment=responsible#activity-list')
+    expect(screen.getByRole('link', { name: 'Open activity' })).toHaveAttribute('href', '/translator#daily-entry')
     expect(dailyItem).toHaveClass('notification-item--read')
     expect(screen.getAllByText("Record today's translated volume.")).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
@@ -234,8 +248,8 @@ describe('TranslatorActivitiesPage', () => {
     expect(screen.queryByText('Submitted policy translation')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
-    expect(screen.getByLabelText('Status')).toHaveDisplayValue('Exclude under checking')
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'UNDER_CHECKING' } })
+    expect(screen.getByLabelText('Status', { selector: '#activity-status-filter' })).toHaveDisplayValue('Exclude under checking')
+    fireEvent.change(screen.getByLabelText('Status', { selector: '#activity-status-filter' }), { target: { value: 'UNDER_CHECKING' } })
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
 
     expect(screen.getByText('Submitted policy translation')).toBeInTheDocument()
@@ -274,7 +288,7 @@ describe('TranslatorActivitiesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
     expect(screen.getByRole('button', { name: 'More filters' })).toHaveAttribute('aria-expanded', 'true')
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'IN_PROGRESS' } })
+    fireEvent.change(screen.getByLabelText('Status', { selector: '#activity-status-filter' }), { target: { value: 'IN_PROGRESS' } })
     fireEvent.change(screen.getByLabelText('Assigned from'), { target: { value: '2026-09-22' } })
     fireEvent.change(screen.getByLabelText('Assigned to'), { target: { value: '2026-09-22' } })
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
@@ -295,7 +309,7 @@ describe('TranslatorActivitiesPage', () => {
     expect(screen.getByRole('heading', { name: 'No matching activities' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'More filters (active)' }))
-    expect(screen.getByLabelText('Status')).toHaveValue('ASSIGNED')
+    expect(screen.getByLabelText('Status', { selector: '#activity-status-filter' })).toHaveValue('ASSIGNED')
     fireEvent.change(screen.getByLabelText('Assigned from'), { target: { value: '2026-09-30' } })
     fireEvent.change(screen.getByLabelText('Assigned to'), { target: { value: '2026-09-22' } })
     expect(screen.getByRole('alert')).toHaveTextContent('Start date must be on or before end date.')

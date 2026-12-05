@@ -26,7 +26,7 @@ describe('ProjectManagerRequestsPage', () => {
     fireEvent.change(screen.getByLabelText('Comment (optional)'), { target: { value: 'Correct the hours' } })
     fireEvent.click(screen.getByRole('button', { name: 'Approve one edit' }))
     await waitFor(() => expect(editRequestApi.decide).toHaveBeenCalledWith(7, true, 'Correct the hours'))
-    expect(await screen.findByText(/Status: approved/)).toBeInTheDocument()
+    expect(await screen.findByText(/Status: Approved for one edit/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve one edit' })).not.toBeInTheDocument()
   })
 })

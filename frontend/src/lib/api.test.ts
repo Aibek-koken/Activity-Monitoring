@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { translatorActivityApi } from './api'
+import { projectManagerApi, translatorActivityApi } from './api'
 
 function jsonResponse(body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -108,5 +108,17 @@ describe('translatorActivityApi document uploads', () => {
     const request = fetchMock.mock.calls[1][1] as RequestInit
     expect((request.body as FormData).get('file')).toBe(file)
     expect(request.headers).toEqual({ 'X-XSRF-TOKEN': 'csrf-token' })
+  })
+})
+
+
+describe('manager replacement response', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('accepts an empty successful response after the CSRF protected mutation', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({ headerName: 'X-XSRF-TOKEN', token: 'csrf-token' }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(projectManagerApi.replaceTranslator(12, 34)).resolves.toBeUndefined()
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/project-manager/activities/12/responsible-translator')
   })
 })

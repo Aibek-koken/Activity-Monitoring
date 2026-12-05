@@ -89,7 +89,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       return undefined as T
     }
 
-    return response.json() as Promise<T>
+    // Some successful mutations return 200 with an empty body.
+    const body = await response.text()
+    return (body ? JSON.parse(body) : undefined) as T
   }
 
   throw new ApiError(403, 'Your security token expired. Refresh the page and try again.')

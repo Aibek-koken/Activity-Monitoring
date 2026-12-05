@@ -61,6 +61,7 @@ function jsonResponse(body: unknown, status = 200) {
 
 function installFetch(review = openReview) {
   let decided = false
+  let savedHours: number | null = null
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
 
@@ -76,17 +77,18 @@ function installFetch(review = openReview) {
     }
     if (url.endsWith('/v1/chief-editor/workload')) {
       return jsonResponse({
-        availableWeeklyHours: null,
+        availableWeeklyHours: savedHours,
         completeForecast: false,
         knownExpectedHours: 3.5,
         missingEstimateCount: 1,
         openCount: 2,
-        queueExceedsWeek: null,
-        remainingHours: null,
+        queueExceedsWeek: savedHours == null ? null : 3.5 > savedHours,
+        remainingHours: savedHours == null ? null : savedHours - 3.5,
       })
     }
     if (url.endsWith('/v1/chief-editor/availability')) {
-      return jsonResponse({ weeklyHours: null, updatedAt: null })
+      if (init?.method === 'PUT') savedHours = (JSON.parse(String(init.body)) as { weeklyHours: number }).weeklyHours
+      return jsonResponse({ weeklyHours: savedHours, updatedAt: savedHours == null ? null : '2026-11-10T08:45:00Z' })
     }
     if (url.endsWith('/v1/chief-editor/reviews/902') && (!init?.method || init.method === 'GET')) {
       return jsonResponse(review)
@@ -179,11 +181,15 @@ describe('Chief Editor review flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Profile: Elena Petrova' }))
     expect(screen.getByRole('status')).toHaveTextContent('editor@easylang.local')
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
-    expect(screen.getByText('Privacy policy translation')).toBeInTheDocument()
+    expect(screen.getAllByText('Privacy policy translation').length).toBeGreaterThan(0)
     expect(screen.getByText('2 open versions')).toBeInTheDocument()
     expect(screen.getByText('3 h 30 min estimated')).toBeInTheDocument()
     expect(screen.getByText('1 without an estimate')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Privacy policy translation/ })).toHaveAttribute(
+    const nextReview = screen.getByRole('heading', { name: 'Next open review' }).closest('section')!
+    const availability = screen.getByLabelText('Available hours / week')
+    expect(nextReview.compareDocumentPosition(availability) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(nextReview).getByRole('link', { name: /Privacy policy translation/ })).toHaveAttribute('href', '/chief-editor/reviews/902')
+    expect(screen.getAllByRole('link', { name: /Privacy policy translation/ })[0]).toHaveAttribute(
       'href',
       '/chief-editor/reviews/902',
     )
@@ -204,6 +210,7 @@ describe('Chief Editor review flow', () => {
     expect(screen.getByLabelText('Feedback')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Approve version' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Return for correction' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Make decision' })).toHaveAttribute('href', '#review-decision-title')
     expect(screen.queryByText(/preview/i)).not.toBeInTheDocument()
     const navigation = screen.getByRole('navigation', { name: 'Workspace navigation' })
     expect(within(navigation).getByRole('link', { name: 'Central Asia Legal Portal' })).toHaveAttribute(
@@ -214,6 +221,20 @@ describe('Chief Editor review flow', () => {
     fireEvent.click(within(navigation).getByRole('link', { name: 'Central Asia Legal Portal' }))
     expect(await screen.findByRole('heading', { name: 'Open versions' })).toBeInTheDocument()
     expect(window.location.search).toBe('?project=21')
+  })
+
+  it('compares known whole-queue hours with saved availability while keeping unscored reviews separate', async () => {
+    installFetch()
+    renderAt('/chief-editor')
+    const availability = await screen.findByLabelText('Available hours / week')
+    expect(screen.getByText('1 without an estimate')).toBeInTheDocument()
+    fireEvent.change(availability, { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save availability' }))
+    expect(await screen.findByText('Known queue hours exceed your weekly availability.')).toBeInTheDocument()
+    expect(screen.getByText('1 version has no estimate yet.')).toBeInTheDocument()
+    fireEvent.change(availability, { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save availability' }))
+    expect(await screen.findByText(/Known hours fit within your 5 h week; more time may be needed/)).toBeInTheDocument()
   })
 
   it('saves hours and minutes with CSRF and refreshes the visible value', async () => {
@@ -249,6 +270,9 @@ describe('Chief Editor review flow', () => {
     fireEvent.change(screen.getByLabelText('Feedback'), { target: { value: 'Fix the company name and the final date.' } })
     fireEvent.change(screen.getByLabelText('Pages to redo if returned'), { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Return for correction' }))
+    expect(screen.getByRole('dialog', { name: 'Return this version?' })).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/decision'))).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm return' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('EL-2026-001: returned for correction')
     expect(window.location.pathname).toBe('/chief-editor')
@@ -288,6 +312,12 @@ describe('Chief Editor review flow', () => {
 
     await screen.findByLabelText('Feedback')
     fireEvent.click(screen.getByRole('button', { name: 'Approve version' }))
+    expect(screen.getByRole('dialog', { name: 'Approve this version?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep reviewing' }))
+    expect(screen.queryByRole('dialog', { name: 'Approve this version?' })).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/decision'))).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Approve version' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }))
 
     expect(await screen.findByText('This review was already closed.')).toBeInTheDocument()
     expect(screen.getByLabelText('Feedback')).toBeInTheDocument()

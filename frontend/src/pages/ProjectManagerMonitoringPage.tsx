@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertCircle, RefreshCw } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { formatDate, formatVolume } from '../lib/activity-format'
@@ -54,7 +55,7 @@ function amount(value: number | null, unit: string) {
 function ProblemActivityCard({ activity }: { activity: ProblemActivity }) {
   return <article className={`monitoring-card monitoring-card--${activity.severity.toLowerCase()}`}>
     <header>
-      <div><strong>{activity.activityNumber}</strong> · {activity.activityName}<small>{activity.projectName}</small></div>
+      <div><strong>{activity.activityNumber} · {activity.activityName}</strong><small>{activity.projectName}</small></div>
       <SeverityBadge severity={activity.severity} />
     </header>
     <ul className="monitoring-signals">{activity.signals.map((signal) => <li key={signal.code}>{signal.message}</li>)}</ul>
@@ -65,6 +66,7 @@ function ProblemActivityCard({ activity }: { activity: ProblemActivity }) {
       <div><dt>Estimated total</dt><dd>{amount(activity.estimatedTotalVolume, activity.volumeUnitLabel)}</dd></div>
       <div><dt>Progress</dt><dd>{activity.progressPercent == null ? 'Unavailable' : `${formatVolume(activity.progressPercent)}%`}</dd></div>
     </dl>
+    <div className="monitoring-card__actions"><Link to={`/project-manager/projects/${activity.projectId}/activities/${activity.activityId}`}>Open activity</Link><Link to={`/project-manager/progress?activity=${activity.activityId}`}>View evidence</Link><Link to={`/project-manager/staffing?activity=${activity.activityId}`}>Staff this activity</Link></div>
   </article>
 }
 
@@ -73,19 +75,16 @@ function ProblemActivitiesSection() {
   return <section className="profile-card monitoring-section" aria-labelledby="problem-activities-title">
     <div className="profile-card__heading"><div>
       <h2 id="problem-activities-title">Problematic activities</h2>
-      {state.status === 'ready'
-        ? <p>An open activity is flagged when its estimated total work keeps growing, when no work has been recorded {state.data.rules.noWorkDays} days after assignment,
-          or when less than {state.data.rules.lowProgressPercent}% of the estimated total is done after {state.data.rules.lowProgressMinDays} days.
-          An estimate counts as growing when it rises by at least {state.data.rules.risingEstimatePercent}% (and at least {state.data.rules.risingEstimateMinimum} units) since the previous weekly estimate. Checked on {formatDate(state.data.asOf)}.</p>
-        : <p>Open activities whose estimated total work is growing or whose progress is very low.</p>}
+      <p>{state.status === 'ready' ? `Checked ${formatDate(state.data.asOf)} · ${state.data.monitoredActivities} open activities monitored` : 'Checking open activity signals.'}</p>
     </div></div>
     {state.status === 'loading' && <p role="status" aria-busy="true">Checking activities…</p>}
     {state.status === 'error' && <SectionError message={state.message} onRetry={() => void reload()} />}
     {state.status === 'ready' && (state.data.activities.length === 0
-      ? <p className="manager-empty" role="status">No problems found among {state.data.monitoredActivities} open {state.data.monitoredActivities === 1 ? 'activity' : 'activities'}.</p>
+      ? <p className="manager-empty" role="status">No flagged activities among {state.data.monitoredActivities} open {state.data.monitoredActivities === 1 ? 'activity' : 'activities'}.</p>
       : <>
         <p className="monitoring-summary" role="status">{state.data.activities.length} of {state.data.monitoredActivities} open {state.data.monitoredActivities === 1 ? 'activity needs' : 'activities need'} attention.</p>
-        <div className="monitoring-list">{state.data.activities.map((activity) => <ProblemActivityCard key={activity.activityId} activity={activity} />)}</div>
+        <div className="monitoring-list">{[...state.data.activities].sort((a, b) => Number(b.severity === 'HIGH') - Number(a.severity === 'HIGH')).map((activity) => <ProblemActivityCard key={activity.activityId} activity={activity} />)}</div>
+        <details className="monitoring-rules"><summary>How flags are determined</summary><p>Flags use weekly estimate changes, work recorded after assignment, and progress against the estimated total. They follow the rules returned by the monitoring service. Missing estimates do not create a percentage.</p></details>
       </>)}
   </section>
 }
@@ -133,10 +132,11 @@ export function ProjectManagerMonitoringPage() {
   const { projects } = useManagerProjects()
   return <WorkspaceLayout role="PROJECT_MANAGER" title="Monitoring" navItems={managerNavigation(projects)}>
     <div className="workspace-content">
-      <section className="workspace-hero">
-        <div><h1>Risk monitoring</h1><p>Spot activities and translators that need your attention early, with the numbers behind every flag.</p></div>
+      <section className="workspace-hero manager-risk-hero">
+        <div><h1>Manager command center</h1><p>Flagged activities first. Open the activity, inspect reported evidence, or make a staffing decision from the same signal.</p></div>
       </section>
       <ProblemActivitiesSection />
+      <nav className="manager-risk-hero__links" aria-label="Manager actions"><Link className="button button--secondary" to="/project-manager/projects">Projects</Link><Link className="button button--secondary" to="/project-manager/staffing">Staffing desk</Link><Link className="button button--secondary" to="/project-manager/progress">Activity Progress</Link><Link className="button button--secondary" to="/project-manager/chief-editors">Chief Editors</Link><Link className="button button--secondary" to="/project-manager/requests">Edit requests</Link></nav>
       <TranslatorPerformanceSection />
     </div>
   </WorkspaceLayout>

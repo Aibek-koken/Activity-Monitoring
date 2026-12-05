@@ -95,7 +95,7 @@ export function ManagerProjectDetailPage() {
             <div><span>Supporting editors</span><strong>{project.additionalChiefEditors?.length ? project.additionalChiefEditors.map((editor) => editor.name).join(', ') : 'None'}</strong></div>
             <div><span>Final checks</span><strong>{project.responsibleChiefEditorName ? 'Ready for submission' : 'Assign before submission'}</strong></div>
           </div>
-          <Link className="button button--secondary manager-editorial-team__link" to="/project-manager">Manage in Staffing</Link>
+          <Link className="button button--secondary manager-editorial-team__link" to="/project-manager/chief-editors">Manage Chief Editors</Link>
         </section>
         <form className="profile-card manager-create" onSubmit={(event) => void create(event)}>
           <div className="manager-create__heading"><ClipboardList size={22} aria-hidden="true" /><div><h2>New activity</h2><p>Add the details and team now, or save a draft to assign people later.</p></div></div>
