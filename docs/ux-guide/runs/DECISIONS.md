@@ -73,3 +73,9 @@
 - Cards and list containers on the white canvas use a light teal border plus a soft two-layer shadow, so they no longer blend into the page.
 - Translator activity rows and editor queue rows are grouped in elevated list cards; editor and monitoring rows also get a card treatment of their own.
 - The duplicate “Next open review” block was removed from the editor queue; the “Open next version” action and the first queue row already carry that review, and the queue now starts higher.
+
+## Reference-aligned visual system (2026-12-05)
+
+- Replaced the five-colour vivid pass with the owner-supplied portal reference: near-black sidebar, indigo primary/selected state, gold brand mark, white cards with thin grey borders and a very soft shadow, and grey secondary buttons.
+- Colour is now mostly carried by small surfaces: pastel status chips (blue/green/red/amber/violet), pale icon tiles, the indigo selected nav item and the indigo primary action. No page-wide gradients or rainbow rules remain.
+- Cards and list rows use a 1px #e5e7eb border with a soft two-layer shadow so they separate from the white canvas without becoming heavy.

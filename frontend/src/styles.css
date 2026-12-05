@@ -5146,3 +5146,233 @@ body { background-image: none; }
 .manager-project-row:hover { background: #f2fffc; }
 .record-table-wrapper { overflow: hidden; }
 .record-table { border-radius: 9px; }
+
+/* ==========================================================================
+   Reference-aligned visual system — SDU-inspired, few colours, lively
+   ========================================================================== */
+:root {
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f6f7f9;
+  --foreground: #111318;
+  --muted: #5f6672;
+  --muted-soft: #858c98;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-foreground: #ffffff;
+  --brand: #4f46e5;
+  --brand-soft: #eef0ff;
+  --focus: #4f46e5;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --workspace-ink: #0b0b10;
+  --workspace-ink-soft: #9ca3af;
+  --accent-blue: #2563eb;
+  --accent-blue-soft: #e8efff;
+  --accent-violet: #7c3aed;
+  --accent-violet-soft: #f1eaff;
+  --accent-amber: #b45309;
+  --accent-amber-soft: #fff4d6;
+  --accent-rose: #dc2626;
+  --accent-rose-soft: #ffe9ec;
+  --accent-mint: #15803d;
+  --accent-mint-soft: #e7f8ef;
+  --shadow-card: 0 1px 2px hsl(220 20% 10% / .04), 0 4px 14px hsl(220 20% 10% / .045);
+}
+
+html, body, #root, .app-shell { background: #ffffff; }
+body { background-image: none; }
+
+/* Sidebar: near-black, indigo selected state, one gold brand mark. */
+.app-sidebar {
+  background: linear-gradient(180deg, #0b0b10 0%, #111118 58%, #0b0b10 100%);
+  border-right: 1px solid #22222b;
+}
+.app-sidebar__brand { border-bottom-color: #24242d; }
+.app-sidebar__brand .brand-mark__copy,
+.app-sidebar__brand .brand-mark__copy small { color: #f4f4f5; }
+.app-sidebar__brand .brand-mark__icon { color: #7c5a00; background: #fff2c2; border-radius: 8px; }
+.app-sidebar__role { color: #8f95a3; }
+.app-sidebar__link { color: #c5c8d0; }
+.app-sidebar__link:hover { color: #ffffff; background: #1c1c24; }
+.app-sidebar__link[aria-current='page'] {
+  color: #ffffff;
+  background: #4f46e5;
+  box-shadow: none;
+  font-weight: 650;
+}
+.app-sidebar__indicator { background: #4f46e5; color: #ffffff; }
+.app-sidebar__indicator--positive { background: #16a34a; color: #ffffff; }
+.app-sidebar__indicator--warning { background: #ef4444; color: #ffffff; }
+.app-sidebar__footer { border-top-color: #24242d; color: #8f95a3; }
+.app-sidebar--rail .brand-mark__copy { display: none; }
+
+/* Top bar: white, quiet grey controls, indigo notification state. */
+.app-topbar { background: #ffffff; border-bottom-color: #e5e7eb; box-shadow: 0 1px 2px hsl(220 20% 10% / .03); }
+.app-topbar__toggle { color: #374151; border-color: #e5e7eb; background: #f6f7f9; }
+.app-topbar__toggle:hover { color: #111318; background: #eceef2; border-color: #d1d5db; }
+.app-topbar__tool { color: #4b5563; }
+.app-topbar__tool:hover { color: #111318; background: #f3f4f6; }
+.app-account__avatar { color: #3730a3; background: #eef0ff; }
+.notification-trigger { border-color: #e5e7eb; box-shadow: none; }
+.notification-trigger[aria-expanded='true'] { background: #4f46e5; border-color: #4f46e5; }
+
+/* One primary accent: indigo. Secondary actions are quiet grey. */
+.button--primary {
+  color: #ffffff;
+  border-color: #4f46e5;
+  background: #4f46e5;
+  box-shadow: 0 1px 2px hsl(245 60% 30% / .18);
+}
+.button--primary:not(:disabled):hover { color: #ffffff; background: #4338ca; border-color: #4338ca; }
+.button--primary:disabled { color: #ffffff; }
+.button--secondary { border-color: #e5e7eb; color: #1f2937; background: #f6f7f9; }
+.button--secondary:not(:disabled):hover { border-color: #d1d5db; background: #eceef2; }
+.button--ghost { color: #4b5563; }
+.button--ghost:hover { background: #f3f4f6; }
+.field-group input, .field-group select, .field-group textarea,
+.filter-field input, .filter-field select {
+  border-color: #e5e7eb;
+  background: #ffffff;
+}
+.field-group input:focus, .field-group select:focus, .field-group textarea:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px #eef0ff; }
+
+/* Headers and section navigation: no rainbow rule. */
+.page-header { border-bottom: 1px solid #e5e7eb; }
+.page-header::after { display: none; }
+.page-breadcrumbs a, .page-back, .overview-link strong { color: #4f46e5; }
+.section-nav { border-bottom-color: #e5e7eb; }
+.section-nav__item { color: #6b7280; }
+.section-nav__item:hover { color: #111318; background: #f6f7f9; }
+.section-nav__item[aria-current='page'] { color: #4f46e5; border-bottom-color: #4f46e5; background: transparent; }
+
+/* Cards: white, thin border, soft shadow — the reference rhythm. */
+.profile-card,
+.activity-section-card,
+.activity-workspace-card,
+.activity-receipt,
+.manager-request,
+.review-queue,
+.assigned-projects,
+.capacity-strip,
+.review-document-panel,
+.review-side-v2 > section,
+.monitoring-section,
+.manager-project-list,
+.manager-create,
+.manager-activity-summary,
+.empty-state,
+.no-data-panel,
+.activity-list,
+.workload-panel,
+.manager-progress-detail,
+.record-table-wrapper {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px hsl(220 20% 10% / .04), 0 4px 14px hsl(220 20% 10% / .045);
+}
+
+/* Summary strip: white with one indigo/red edge. */
+.summary-strip {
+  border: 1px solid #e5e7eb;
+  border-left: 4px solid #4f46e5;
+  background: #ffffff;
+  box-shadow: 0 1px 2px hsl(220 20% 10% / .04), 0 4px 14px hsl(220 20% 10% / .04);
+}
+.summary-strip--warning { border-left-color: #ef4444; background: #ffffff; }
+.summary-strip__headline p { color: #111318; }
+.summary-strip__metrics dt { color: #6b7280; }
+.summary-strip__metrics dd { color: #111318; }
+.summary-strip__metrics > div:nth-child(1) dd { color: #4f46e5; }
+.summary-strip__metrics > div:nth-child(2) dd { color: #111318; }
+.summary-strip__metrics > div:nth-child(3) dd { color: #111318; }
+.summary-strip__link { color: #4f46e5; }
+
+/* Metric and project cards: white with a single pastel edge. */
+.overview-metric, .activity-progress-card, .project-section-card, .editor-project-card {
+  border: 1px solid #e5e7eb;
+  border-top: 0;
+  border-left: 4px solid #6366f1;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px hsl(220 20% 10% / .035), 0 4px 12px hsl(220 20% 10% / .04);
+}
+.overview-metric:nth-child(2), .activity-progress-card:nth-child(2), .project-section-card:nth-child(2), .editor-project-card:nth-child(2) { border-left-color: #22c55e; background: #ffffff; }
+.overview-metric:nth-child(3), .activity-progress-card:nth-child(3), .project-section-card:nth-child(3), .editor-project-card:nth-child(3) { border-left-color: #f59e0b; background: #ffffff; }
+.overview-metric:nth-child(4), .activity-progress-card:nth-child(4), .project-section-card:nth-child(4), .editor-project-card:nth-child(4) { border-left-color: #a855f7; background: #ffffff; }
+.overview-metric strong, .activity-progress-card strong { color: #111318; }
+.overview-metric span, .activity-progress-card span { color: #6b7280; }
+.editor-project-card:hover, .project-section-card:hover { border-color: #c7d2fe; box-shadow: 0 4px 16px hsl(245 50% 30% / .10); }
+
+.translator-next { border: 1px solid #e5e7eb; border-left: 4px solid #4f46e5; background: #ffffff; }
+.next-step-panel, .correction-panel { border: 1px solid #e5e7eb; background: #ffffff; box-shadow: var(--shadow-card); }
+.next-step-panel--correction { border-left: 4px solid #ef4444; }
+.no-data-panel { border-left: 3px solid #f59e0b; background: #ffffff; }
+.not-reported-row { border: 1px dashed #d1d5db; background: #f9fafb; }
+
+/* Status chips: limited pastel set. */
+.status-pill--assigned { color: #1e40af; background: #e8efff; }
+.status-pill--in-progress { color: #15803d; background: #e7f8ef; }
+.status-pill--finished { color: #6d28d9; background: #f0eaff; }
+.status-pill--under-checking { color: #92400e; background: #fff4d6; }
+.status-pill--correction-required { color: #b91c1c; background: #ffe9ec; }
+.status-pill--corrected { color: #9a3412; background: #ffedd5; }
+.status-pill--completed { color: #15803d; background: #e7f8ef; }
+.review-kind--weekly { color: #1e40af; background: #e8efff; }
+.review-kind--final { color: #6d28d9; background: #f0eaff; }
+.review-result--open { color: #1e40af; background: #e8efff; }
+.review-result--approved { color: #15803d; background: #e7f8ef; }
+.review-result--correction_requested { color: #b91c1c; background: #ffe9ec; }
+.monitoring-badge--high { color: #b91c1c; background: #ffe9ec; }
+.monitoring-badge--medium { color: #92400e; background: #fff4d6; }
+
+/* Lists: readable white rows, grey hover, no coloured gradients. */
+.activity-list > .activity-list__heading { padding: 16px 18px; border-bottom: 1px solid #e5e7eb; background: #f9fafb; }
+.activity-row { background: #ffffff; }
+.activity-row:hover, .monitoring-activity-row:hover, .editor-queue-row:hover { background: #f8f9fb; }
+.activity-row__progress strong, .activity-row__action { color: #4f46e5; }
+.editor-queue-row,
+.monitoring-activity-row {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px hsl(220 20% 10% / .035), 0 3px 10px hsl(220 20% 10% / .035);
+}
+.editor-queue-row:hover, .monitoring-activity-row:hover { border-color: #c7d2fe; }
+.editor-queue-row:first-child, .monitoring-activity-row:first-child { border-top: 1px solid #e5e7eb; }
+
+/* Risk cards: white with one severity edge and quiet grey action chips. */
+.monitoring-card--high { background: #ffffff; border-color: #e5e7eb; border-left: 4px solid #ef4444; }
+.monitoring-card--medium { background: #ffffff; border-color: #e5e7eb; border-left: 4px solid #f59e0b; }
+.monitoring-card .monitoring-signals { background: #f9fafb; border: 1px solid #e5e7eb; }
+.monitoring-card__actions a { color: #374151; background: #f3f4f6; }
+.monitoring-card__actions a:hover { color: #111318; background: #e9ebef; }
+
+/* Filters: grey controls, indigo active state. */
+.filter-search { border-color: #e5e7eb; background: #ffffff; }
+.filter-field > span { color: #6b7280; }
+.filter-bar .assignment-filter { border-color: #e5e7eb; background: #f6f7f9; }
+.filter-bar .assignment-filter__option { color: #4b5563; }
+.filter-bar .assignment-filter__option[aria-pressed='true'] { color: #ffffff; background: #4f46e5; }
+.filter-bar .activity-filter-button { border-color: #e5e7eb; color: #374151; background: #f6f7f9; }
+.filter-bar .activity-filter-button--active { color: #ffffff; background: #4f46e5; border-color: #4f46e5; }
+.filter-bar .filter-field--action .button { border-color: #e5e7eb; color: #374151; background: #f6f7f9; }
+.filter-bar .filter-field--action .button:not(:disabled):hover { background: #eceef2; }
+
+/* Notification chips: grey with indigo action text. */
+.notification-item__links a.notification-item__action { color: #4f46e5; background: #f3f4f6; }
+.notification-item__links a.notification-item__action:hover { background: #e9ebef; }
+.notification-item__links button.notification-item__action { border-color: #e5e7eb; color: #374151; background: #ffffff; }
+.notification-item__links button.notification-item__action:hover { border-color: #d1d5db; color: #111318; background: #f6f7f9; }
+
+/* Tables: light header, thin separators, one pale red row for high risk. */
+.record-table th { color: #6b7280; background: #f9fafb; }
+.record-table.monitoring-table tr.monitoring-row--high td { background: #fff7f8; }
+.manager-project-row__status { color: #15803d; background: #e7f8ef; }
+.manager-project-row__icon { color: #4f46e5; background: #eef0ff; }
+.overview-link:hover { border-color: #c7d2fe; background: #f8f9ff; }
+.app-topbar__brand .brand-mark__icon { color: #7c5a00; background: #fff2c2; border-radius: 8px; }
+.app-topbar__brand .brand-mark__copy strong { color: #111318; }
