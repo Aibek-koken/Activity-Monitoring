@@ -6384,3 +6384,50 @@ body { background-image: none; }
   .editor-project-monitor__editors { grid-column: 1 / -1; }
   .editor-project-filters label { min-width: 100%; }
 }
+
+/* Search controls: the input must fill its framed field. */
+.filter-search input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+}
+.filter-search input:focus { outline: none; }
+.filter-search:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px hsl(211 84% 47% / .15);
+}
+
+.staffing-availability-toolbar {
+  grid-template-columns: minmax(180px, 1fr) minmax(160px, .85fr) minmax(180px, 1fr) minmax(210px, 1.1fr) minmax(150px, .75fr) auto;
+}
+@media (max-width: 1250px) {
+  .staffing-availability-toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .staffing-availability-toolbar { grid-template-columns: 1fr; }
+}
+
+/* Availability filters: four fields on the first row, status/clear on the second. */
+.staffing-availability-toolbar {
+  grid-template-columns: minmax(170px, 1fr) minmax(190px, 1fr) minmax(190px, 1fr) minmax(260px, 1.35fr);
+}
+.staffing-availability-toolbar > label:nth-of-type(5) { grid-column: 1; }
+.staffing-availability-toolbar > .button { grid-column: 2; justify-self: start; }
+@media (max-width: 1250px) {
+  .staffing-availability-toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .staffing-availability-toolbar > label:nth-of-type(5),
+  .staffing-availability-toolbar > .button { grid-column: auto; }
+}
+@media (max-width: 760px) {
+  .staffing-availability-toolbar { grid-template-columns: 1fr; }
+}
+
+.staffing-availability-toolbar {
+  grid-template-columns: minmax(170px, 1fr) minmax(220px, 1.1fr) minmax(180px, 1fr) minmax(270px, 1.35fr);
+}

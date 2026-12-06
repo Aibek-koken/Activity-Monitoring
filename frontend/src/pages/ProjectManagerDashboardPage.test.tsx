@@ -65,7 +65,9 @@ describe('manager staffing decision desk', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Availability/ }))
     expect(screen.getByRole('heading', { name: 'Translator availability' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Compare against activity')).toBeInTheDocument()
+    expect(screen.getByLabelText('1. Project')).toBeInTheDocument()
+    expect(screen.getByLabelText('2. Search activity')).toBeInTheDocument()
+    expect(screen.getByLabelText('2. Activity')).toBeInTheDocument()
     expect(screen.getByLabelText('Availability')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: /People/ }))

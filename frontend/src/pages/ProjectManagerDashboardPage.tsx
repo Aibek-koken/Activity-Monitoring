@@ -11,7 +11,7 @@ import { ApiError, managerProgressApi, projectManagerApi, type ManagerAssignment
 import type { ActivityStatus } from '../types/activity'
 import type { ManagerActivityProgress } from '../types/manager-progress'
 import { StatusBadge } from '../components/Presentation'
-import { formatDate, formatWeekRange } from '../lib/activity-format'
+import { activityStatusLabels, formatDate, formatWeekRange } from '../lib/activity-format'
 import { displayQuantity } from '../lib/work-presentation'
 
 function loadError(error: unknown) {
@@ -50,6 +50,8 @@ export function ProjectManagerDashboardPage() {
   const [confirmingReplacement, setConfirmingReplacement] = useState(false)
   const [availabilityQuery, setAvailabilityQuery] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState<'' | 'available' | 'busy' | 'overlap'>('')
+  const [availabilityProjectId, setAvailabilityProjectId] = useState('')
+  const [availabilityActivityQuery, setAvailabilityActivityQuery] = useState('')
   const query = params.get('q') ?? ''
   const viewParam = params.get('view') ?? 'assignments'
   const view = viewParam === 'availability' || viewParam === 'users' ? viewParam : 'assignments'
@@ -79,6 +81,7 @@ export function ProjectManagerDashboardPage() {
 
   const selectedId = Number(params.get('activity'))
   const riskFilter = params.get('risk') ?? ''
+  const statusFilter = params.get('status') ?? ''
   const riskFor = (activityId: number) => risks.find((item) => item.activityId === activityId)
   const visible = assignments
     .filter((item) => {
@@ -88,6 +91,7 @@ export function ProjectManagerDashboardPage() {
         || (riskFilter === 'watch' && risk?.severity === 'MEDIUM')
         || (riskFilter === 'none' && !risk)
       return (!project || item.projectName === project)
+        && (!statusFilter || item.status === statusFilter)
         && matchesRisk
         && `${item.activityNumber} ${item.activityName} ${item.projectName}`.toLowerCase().includes(query.trim().toLowerCase())
     })
@@ -109,6 +113,9 @@ export function ProjectManagerDashboardPage() {
     return () => { active = false }
   }, [selectedActivityId])
   useEffect(() => { setCandidateId(null); setMessage(''); setActionError('') }, [selected?.activityId])
+  useEffect(() => {
+    if (selected?.projectId) setAvailabilityProjectId(String(selected.projectId))
+  }, [selected?.projectId])
   useEffect(() => {
     if (!selectedActivityId) return
     const row = document.getElementById(`staffing-activity-${selectedActivityId}`)
@@ -167,6 +174,29 @@ export function ProjectManagerDashboardPage() {
     if (availabilityFilter === 'overlap') return conflicts.length > 0
     return true
   })
+  const availabilityProjects = [...new Map(assignments.map((item) => [item.projectId, item.projectName])).entries()]
+    .map(([id, name]) => ({ id, name }))
+  const activeAvailabilityProjectId = availabilityProjectId || (selected ? String(selected.projectId) : '')
+  const availabilityProjectActivities = assignments.filter((item) => (
+    !activeAvailabilityProjectId || String(item.projectId) === activeAvailabilityProjectId
+  ))
+  const normalizedActivityQuery = availabilityActivityQuery.trim().toLowerCase()
+  const availabilityActivityChoices = availabilityProjectActivities.filter((item) => (
+    !normalizedActivityQuery
+    || `${item.activityNumber} ${item.activityName}`.toLowerCase().includes(normalizedActivityQuery)
+  ))
+  const selectedActivityInChoices = availabilityActivityChoices.some((item) => item.activityId === selected?.activityId)
+  const changeAvailabilityProject = (projectId: string) => {
+    setAvailabilityProjectId(projectId)
+    const first = assignments.find((item) => String(item.projectId) === projectId)
+    if (first) {
+      setParams((current) => {
+        const next = new URLSearchParams(current)
+        next.set('activity', String(first.activityId))
+        return next
+      })
+    }
+  }
   const viewDescription = view === 'availability'
     ? 'Compare translator open assignments and planned-date overlaps against an activity before staffing.'
     : view === 'users'
@@ -224,8 +254,9 @@ export function ProjectManagerDashboardPage() {
         <section className="profile-card manager-decision-list" aria-label="Assigned activities">
           <div className="manager-decision-list__heading"><div><h2>Activities</h2><span>{visible.length} shown</span></div>{highPriorityCount > 0 && <span className="manager-decision-list__count">{highPriorityCount} high priority</span>}</div>
           <div className="manager-decision-filters">
+            <label><span className="sr-only">Choose a project first</span><select aria-label="Choose a project first" value={project} onChange={(event) => setFilter('project', event.target.value)}><option value="">All projects</option>{projectNames.map((name) => <option key={name}>{name}</option>)}</select></label>
             <label><Search size={17} aria-hidden="true" /><span className="sr-only">Search activities</span><input type="search" placeholder="Number or name" value={query} onChange={(event) => setFilter('q', event.target.value)} /></label>
-            <label><span className="sr-only">Filter by project</span><select value={project} onChange={(event) => setFilter('project', event.target.value)}><option value="">All projects</option>{projectNames.map((name) => <option key={name}>{name}</option>)}</select></label>
+            <label><span className="sr-only">Filter by status</span><select aria-label="Filter activities by status" value={statusFilter} onChange={(event) => setFilter('status', event.target.value)}><option value="">All statuses</option>{(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label><span className="sr-only">Filter by priority</span><select value={riskFilter} onChange={(event) => setFilter('risk', event.target.value)}><option value="">All priorities</option><option value="high">High priority</option><option value="watch">Watch</option><option value="none">No flag</option></select></label>
           </div>
           {visible.length === 0 ? <p>No activities match your filters.</p> : <div className="manager-decision-rows">{visible.map((item) => {
@@ -270,9 +301,22 @@ export function ProjectManagerDashboardPage() {
               <span className="filter-search"><Search aria-hidden="true" size={17} /><input onChange={(event) => setAvailabilityQuery(event.target.value)} placeholder="Name" type="search" value={availabilityQuery} /></span>
             </label>
             <label>
-              <span>Compare against activity</span>
-              <select onChange={(event) => setParams((current) => { const next = new URLSearchParams(current); next.set('activity', event.target.value); return next })} value={selected?.activityId ?? ''}>
-                {assignments.map((item) => <option key={item.activityId} value={item.activityId}>{item.activityNumber} · {item.activityName}</option>)}
+              <span>1. Project</span>
+              <select onChange={(event) => changeAvailabilityProject(event.target.value)} value={activeAvailabilityProjectId}>
+                {availabilityProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+              </select>
+            </label>
+            <label>
+              <span>2. Search activity</span>
+              <span className="filter-search"><Search aria-hidden="true" size={17} /><input onChange={(event) => setAvailabilityActivityQuery(event.target.value)} placeholder="Number or name" type="search" value={availabilityActivityQuery} /></span>
+            </label>
+            <label>
+              <span>2. Activity</span>
+              <select onChange={(event) => setParams((current) => { const next = new URLSearchParams(current); next.set('activity', event.target.value); return next })} value={selectedActivityInChoices ? selected?.activityId ?? '' : ''}>
+                {availabilityActivityChoices.length === 0
+                  ? <option value="">No activity matches</option>
+                  : !selectedActivityInChoices && <option value="">Choose from matches</option>}
+                {availabilityActivityChoices.map((item) => <option key={item.activityId} value={item.activityId}>{item.activityNumber} · {item.activityName}</option>)}
               </select>
             </label>
             <label>
@@ -284,7 +328,7 @@ export function ProjectManagerDashboardPage() {
                 <option value="overlap">Overlaps this activity</option>
               </select>
             </label>
-            <button className="button button--secondary" onClick={() => { setAvailabilityQuery(''); setAvailabilityFilter(''); }} type="button">Clear filters</button>
+            <button className="button button--secondary" onClick={() => { setAvailabilityQuery(''); setAvailabilityFilter(''); setAvailabilityActivityQuery(''); }} type="button">Clear filters</button>
           </div>
           {selected && (
             <div className="staffing-availability-context">

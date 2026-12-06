@@ -4,7 +4,7 @@ Last updated: 2026-12-06
 
 ## Staffing and Chief Editor list refactor — 2026-12-06
 
-Reworked Staffing into three URL-backed views instead of one long page: **Assignments** (existing activity decision desk), **Availability** (translator open assignments and planned-date overlap with a search field, activity context selector, and availability filter), and **People** (account directory). The header now carries a segmented tab toolbar with counts.
+Reworked Staffing into three URL-backed views instead of one long page: **Assignments** (existing activity decision desk), **Availability** (translator open assignments and planned-date overlap), and **People** (account directory). The header now carries a segmented tab toolbar with counts. Availability uses a project-first filter: choose a project, search its activities, choose the comparison activity, then filter translators. Search framed inputs now fill their full control width; Assignments also gained a status filter. The activity list remains searchable by number/name and no longer opens an unfiltered cross-project native select.
 
 People view provides search by name/email, role and active-status filters, per-user assignment/responsible counts, Edit, Deactivate, and Reactivate. Create user moved into this view and the dialog was widened with more vertical spacing and clearer sections. Backend adds `GET /project-manager/users`, `PUT /project-manager/users/{id}` (name/email, optional password reset, optional active state), and `DELETE /project-manager/users/{id}` for soft deactivation. Role changes are intentionally disabled so existing assignments remain coherent; historical records survive deactivation. The new tests cover list/filter/edit/deactivate and the User service path.
 
