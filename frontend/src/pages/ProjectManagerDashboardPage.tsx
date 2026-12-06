@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertCircle, ArrowRight, CalendarClock, ClipboardList, RefreshCw, Search, UsersRound } from 'lucide-react'
+import { AlertCircle, ArrowRight, CalendarClock, Check, ClipboardList, RefreshCw, Search, SlidersHorizontal, UsersRound, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useMutationFeedback } from '../components/Feedback'
 import { PageTemplate } from '../components/PageTemplate'
@@ -50,8 +50,12 @@ export function ProjectManagerDashboardPage() {
   const [confirmingReplacement, setConfirmingReplacement] = useState(false)
   const [availabilityQuery, setAvailabilityQuery] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState<'' | 'available' | 'busy' | 'overlap'>('')
-  const [availabilityProjectId, setAvailabilityProjectId] = useState('')
-  const [availabilityActivityQuery, setAvailabilityActivityQuery] = useState('')
+  const [availabilityFilterOpen, setAvailabilityFilterOpen] = useState(false)
+  const [draftProjectId, setDraftProjectId] = useState('')
+  const [draftActivityId, setDraftActivityId] = useState('')
+  const [draftActivityQuery, setDraftActivityQuery] = useState('')
+  const [draftTranslatorQuery, setDraftTranslatorQuery] = useState('')
+  const [draftAvailabilityFilter, setDraftAvailabilityFilter] = useState<'' | 'available' | 'busy' | 'overlap'>('')
   const query = params.get('q') ?? ''
   const viewParam = params.get('view') ?? 'assignments'
   const view = viewParam === 'availability' || viewParam === 'users' ? viewParam : 'assignments'
@@ -114,8 +118,11 @@ export function ProjectManagerDashboardPage() {
   }, [selectedActivityId])
   useEffect(() => { setCandidateId(null); setMessage(''); setActionError('') }, [selected?.activityId])
   useEffect(() => {
-    if (selected?.projectId) setAvailabilityProjectId(String(selected.projectId))
-  }, [selected?.projectId])
+    if (!availabilityFilterOpen) return
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setAvailabilityFilterOpen(false) }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [availabilityFilterOpen])
   useEffect(() => {
     if (!selectedActivityId) return
     const row = document.getElementById(`staffing-activity-${selectedActivityId}`)
@@ -176,26 +183,62 @@ export function ProjectManagerDashboardPage() {
   })
   const availabilityProjects = [...new Map(assignments.map((item) => [item.projectId, item.projectName])).entries()]
     .map(([id, name]) => ({ id, name }))
-  const activeAvailabilityProjectId = availabilityProjectId || (selected ? String(selected.projectId) : '')
-  const availabilityProjectActivities = assignments.filter((item) => (
-    !activeAvailabilityProjectId || String(item.projectId) === activeAvailabilityProjectId
+  const draftProjectActivities = assignments.filter((item) => (
+    !draftProjectId || String(item.projectId) === draftProjectId
   ))
-  const normalizedActivityQuery = availabilityActivityQuery.trim().toLowerCase()
-  const availabilityActivityChoices = availabilityProjectActivities.filter((item) => (
-    !normalizedActivityQuery
-    || `${item.activityNumber} ${item.activityName}`.toLowerCase().includes(normalizedActivityQuery)
+  const normalizedDraftActivityQuery = draftActivityQuery.trim().toLowerCase()
+  const draftActivityChoices = draftProjectActivities.filter((item) => (
+    !normalizedDraftActivityQuery
+    || `${item.activityNumber} ${item.activityName}`.toLowerCase().includes(normalizedDraftActivityQuery)
   ))
-  const selectedActivityInChoices = availabilityActivityChoices.some((item) => item.activityId === selected?.activityId)
-  const changeAvailabilityProject = (projectId: string) => {
-    setAvailabilityProjectId(projectId)
+  const activeAvailabilityFilterCount = Number(Boolean(availabilityQuery.trim())) + Number(Boolean(availabilityFilter))
+  const availabilityFilterLabel = availabilityFilter === 'available'
+    ? 'Available now'
+    : availabilityFilter === 'busy'
+      ? 'Has open assignments'
+      : availabilityFilter === 'overlap'
+        ? 'Overlaps this activity'
+        : ''
+
+  const openAvailabilityFilters = () => {
+    const fallbackProject = selected?.projectId
+      ? String(selected.projectId)
+      : availabilityProjects[0] ? String(availabilityProjects[0].id) : ''
+    const nextProject = selected?.projectId ? String(selected.projectId) : fallbackProject
+    const firstActivity = assignments.find((item) => String(item.projectId) === nextProject)
+    setDraftProjectId(nextProject)
+    setDraftActivityId(String(selected?.activityId ?? firstActivity?.activityId ?? ''))
+    setDraftActivityQuery('')
+    setDraftTranslatorQuery(availabilityQuery)
+    setDraftAvailabilityFilter(availabilityFilter)
+    setAvailabilityFilterOpen(true)
+  }
+
+  const changeDraftProject = (projectId: string) => {
+    setDraftProjectId(projectId)
+    setDraftActivityQuery('')
     const first = assignments.find((item) => String(item.projectId) === projectId)
-    if (first) {
-      setParams((current) => {
-        const next = new URLSearchParams(current)
-        next.set('activity', String(first.activityId))
-        return next
-      })
-    }
+    setDraftActivityId(String(first?.activityId ?? ''))
+  }
+
+  const resetAvailabilityFilters = () => {
+    setDraftTranslatorQuery('')
+    setDraftAvailabilityFilter('')
+    setDraftActivityQuery('')
+    setDraftProjectId(selected?.projectId ? String(selected.projectId) : '')
+    setDraftActivityId(String(selected?.activityId ?? ''))
+  }
+
+  const applyAvailabilityFilters = () => {
+    setAvailabilityQuery(draftTranslatorQuery)
+    setAvailabilityFilter(draftAvailabilityFilter)
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('view', 'availability')
+      if (draftActivityId) next.set('activity', draftActivityId)
+      return next
+    })
+    setAvailabilityFilterOpen(false)
   }
   const viewDescription = view === 'availability'
     ? 'Compare translator open assignments and planned-date overlaps against an activity before staffing.'
@@ -295,48 +338,34 @@ export function ProjectManagerDashboardPage() {
               <p>Derived from planned activity dates in your projects. It is not a time-off calendar; use it to spot overlapping assignments before choosing a replacement.</p>
             </div>
           </div>
-          <div className="staffing-availability-toolbar">
-            <label>
-              <span>Search translator</span>
-              <span className="filter-search"><Search aria-hidden="true" size={17} /><input onChange={(event) => setAvailabilityQuery(event.target.value)} placeholder="Name" type="search" value={availabilityQuery} /></span>
-            </label>
-            <label>
-              <span>1. Project</span>
-              <select onChange={(event) => changeAvailabilityProject(event.target.value)} value={activeAvailabilityProjectId}>
-                {availabilityProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-              </select>
-            </label>
-            <label>
-              <span>2. Search activity</span>
-              <span className="filter-search"><Search aria-hidden="true" size={17} /><input onChange={(event) => setAvailabilityActivityQuery(event.target.value)} placeholder="Number or name" type="search" value={availabilityActivityQuery} /></span>
-            </label>
-            <label>
-              <span>2. Activity</span>
-              <select onChange={(event) => setParams((current) => { const next = new URLSearchParams(current); next.set('activity', event.target.value); return next })} value={selectedActivityInChoices ? selected?.activityId ?? '' : ''}>
-                {availabilityActivityChoices.length === 0
-                  ? <option value="">No activity matches</option>
-                  : !selectedActivityInChoices && <option value="">Choose from matches</option>}
-                {availabilityActivityChoices.map((item) => <option key={item.activityId} value={item.activityId}>{item.activityNumber} · {item.activityName}</option>)}
-              </select>
-            </label>
-            <label>
-              <span>Availability</span>
-              <select onChange={(event) => setAvailabilityFilter(event.target.value as typeof availabilityFilter)} value={availabilityFilter}>
-                <option value="">All translators</option>
-                <option value="available">Available now</option>
-                <option value="busy">Has open assignments</option>
-                <option value="overlap">Overlaps this activity</option>
-              </select>
-            </label>
-            <button className="button button--secondary" onClick={() => { setAvailabilityQuery(''); setAvailabilityFilter(''); setAvailabilityActivityQuery(''); }} type="button">Clear filters</button>
-          </div>
-          {selected && (
-            <div className="staffing-availability-context">
-              <span>Comparing against</span>
-              <strong>{selected.activityNumber} · {selected.activityName}</strong>
-              <small>{selectedActivity?.startDate && selectedActivity?.dueDate ? `${formatDate(selectedActivity.startDate)} – ${formatDate(selectedActivity.dueDate)}` : 'Planned dates not set'}</small>
+          <div className="staffing-availability-summary">
+            <div className="staffing-availability-summary__context">
+              <span>Availability comparison</span>
+              {selected ? (
+                <>
+                  <strong>{selected.activityNumber} · {selected.activityName}</strong>
+                  <small>{selectedActivity?.startDate && selectedActivity?.dueDate
+                    ? `${formatDate(selectedActivity.startDate)} – ${formatDate(selectedActivity.dueDate)}`
+                    : 'Planned dates not set'}</small>
+                </>
+              ) : (
+                <strong>No activity selected</strong>
+              )}
+              <small>{visibleAvailability.length} of {availabilityRows.length} translators shown</small>
             </div>
-          )}
+            <div className="staffing-availability-summary__filters">
+              {availabilityQuery.trim() && (
+                <span className="staffing-filter-chip">Translator: {availabilityQuery.trim()}<button aria-label="Clear translator search" onClick={() => setAvailabilityQuery('')} type="button">×</button></span>
+              )}
+              {availabilityFilter && (
+                <span className="staffing-filter-chip">Availability: {availabilityFilterLabel}<button aria-label="Clear availability filter" onClick={() => setAvailabilityFilter('')} type="button">×</button></span>
+              )}
+            </div>
+            <button className="button button--secondary staffing-filter-trigger" onClick={openAvailabilityFilters} type="button">
+              <SlidersHorizontal aria-hidden="true" size={17} /> Filters
+              {activeAvailabilityFilterCount > 0 && <span className="staffing-filter-count">{activeAvailabilityFilterCount}</span>}
+            </button>
+          </div>
           <div className="record-table-wrapper">
             <table className="record-table monitoring-table availability-table">
               <thead>
@@ -369,6 +398,95 @@ export function ProjectManagerDashboardPage() {
             </table>
           </div>
           {visibleAvailability.length === 0 && <p className="manager-empty">No translator matches these filters.</p>}
+          {availabilityFilterOpen && (
+            <div className="staffing-filter-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAvailabilityFilterOpen(false) }}>
+              <aside aria-labelledby="staffing-filter-title" aria-modal="true" className="staffing-filter-drawer" role="dialog">
+                <header className="staffing-filter-drawer__head">
+                  <div>
+                    <span>Availability</span>
+                    <h2 id="staffing-filter-title">Filter availability</h2>
+                    <p>Choose the project first, then the activity, then the translator filters.</p>
+                  </div>
+                  <button aria-label="Close filters" className="staffing-filter-close" onClick={() => setAvailabilityFilterOpen(false)} type="button"><X aria-hidden="true" size={19} /></button>
+                </header>
+
+                <div className="staffing-filter-drawer__body">
+                  <section className="staffing-filter-step">
+                    <div className="staffing-filter-step__head">
+                      <span>1</span>
+                      <div><h3>Project</h3><p>Only activities from this project are offered in the next step.</p></div>
+                    </div>
+                    <select aria-label="Project" onChange={(event) => changeDraftProject(event.target.value)} value={draftProjectId}>
+                      {availabilityProjects.length === 0 && <option value="">No projects</option>}
+                      {availabilityProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+                    </select>
+                  </section>
+
+                  <section className="staffing-filter-step">
+                    <div className="staffing-filter-step__head">
+                      <span>2</span>
+                      <div><h3>Activity</h3><p>Search inside the selected project and choose the comparison activity.</p></div>
+                    </div>
+                    <span className="filter-search staffing-filter-search">
+                      <Search aria-hidden="true" size={17} />
+                      <input aria-label="Search activity" onChange={(event) => setDraftActivityQuery(event.target.value)} placeholder="Search by number or name" type="search" value={draftActivityQuery} />
+                    </span>
+                    <div aria-label="Activities in selected project" className="staffing-filter-activities" role="radiogroup">
+                      {draftActivityChoices.length === 0 ? (
+                        <p className="manager-empty">No activity matches this project and search.</p>
+                      ) : draftActivityChoices.map((item) => {
+                        const isSelected = String(item.activityId) === draftActivityId
+                        return (
+                          <button
+                            aria-checked={isSelected}
+                            className={`staffing-filter-activity${isSelected ? ' is-selected' : ''}`}
+                            key={item.activityId}
+                            onClick={() => setDraftActivityId(String(item.activityId))}
+                            role="radio"
+                            type="button"
+                          >
+                            <span>
+                              <strong>{item.activityNumber} · {item.activityName}</strong>
+                              <small>{item.status.replaceAll('_', ' ').toLowerCase()}</small>
+                            </span>
+                            {isSelected && <Check aria-hidden="true" size={16} />}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </section>
+
+                  <section className="staffing-filter-step">
+                    <div className="staffing-filter-step__head">
+                      <span>3</span>
+                      <div><h3>Translators</h3><p>Narrow the availability table by name and current load.</p></div>
+                    </div>
+                    <label className="staffing-filter-field">Search translator
+                      <span className="filter-search">
+                        <Search aria-hidden="true" size={17} />
+                        <input aria-label="Search translator" onChange={(event) => setDraftTranslatorQuery(event.target.value)} placeholder="Name" type="search" value={draftTranslatorQuery} />
+                      </span>
+                    </label>
+                    <label className="staffing-filter-field">Availability
+                      <select onChange={(event) => setDraftAvailabilityFilter(event.target.value as typeof draftAvailabilityFilter)} value={draftAvailabilityFilter}>
+                        <option value="">All translators</option>
+                        <option value="available">Available now</option>
+                        <option value="busy">Has open assignments</option>
+                        <option value="overlap">Overlaps this activity</option>
+                      </select>
+                    </label>
+                  </section>
+                </div>
+
+                <footer className="staffing-filter-drawer__footer">
+                  <button className="button button--secondary" onClick={resetAvailabilityFilters} type="button">Clear filters</button>
+                  <button className="button button--primary" disabled={!draftActivityId} onClick={applyAvailabilityFilters} type="button">
+                    <Check aria-hidden="true" size={16} /> Apply filters
+                  </button>
+                </footer>
+              </aside>
+            </div>
+          )}
         </section>
       )}
 
