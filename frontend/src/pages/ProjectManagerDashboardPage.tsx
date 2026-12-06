@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertCircle, ArrowRight, CalendarClock, Check, ClipboardList, RefreshCw, Search, SlidersHorizontal, UsersRound, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
@@ -51,6 +51,7 @@ export function ProjectManagerDashboardPage() {
   const [availabilityQuery, setAvailabilityQuery] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState<'' | 'available' | 'busy' | 'overlap'>('')
   const [availabilityFilterOpen, setAvailabilityFilterOpen] = useState(false)
+  const availabilityFilterAnchor = useRef<HTMLDivElement>(null)
   const [draftProjectId, setDraftProjectId] = useState('')
   const [draftActivityId, setDraftActivityId] = useState('')
   const [draftActivityQuery, setDraftActivityQuery] = useState('')
@@ -120,8 +121,15 @@ export function ProjectManagerDashboardPage() {
   useEffect(() => {
     if (!availabilityFilterOpen) return
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setAvailabilityFilterOpen(false) }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!availabilityFilterAnchor.current?.contains(event.target as Node)) setAvailabilityFilterOpen(false)
+    }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
   }, [availabilityFilterOpen])
   useEffect(() => {
     if (!selectedActivityId) return
@@ -273,6 +281,103 @@ export function ProjectManagerDashboardPage() {
         { label: 'Command center', to: '/project-manager' },
         { label: 'Staffing' },
       ]}
+      actions={view === 'availability' ? (
+            <div className="staffing-filter-anchor" ref={availabilityFilterAnchor}>
+              <button aria-controls="staffing-availability-filters" aria-expanded={availabilityFilterOpen} className="button button--secondary staffing-filter-trigger" onClick={openAvailabilityFilters} type="button">
+                <SlidersHorizontal aria-hidden="true" size={17} /> Filters
+                {activeAvailabilityFilterCount > 0 && <span className="staffing-filter-count">{activeAvailabilityFilterCount}</span>}
+              </button>
+              {availabilityFilterOpen && (
+                <form
+                  aria-labelledby="staffing-filter-title"
+                  className="staffing-filter-popover"
+                  id="staffing-availability-filters"
+                  onSubmit={(event) => { event.preventDefault(); applyAvailabilityFilters() }}
+                >
+                  <header className="staffing-filter-popover__head">
+                    <div>
+                      <strong id="staffing-filter-title">Availability filters</strong>
+                      <small>Project → activity → translators</small>
+                    </div>
+                    <button aria-label="Close filters" className="staffing-filter-close" onClick={() => setAvailabilityFilterOpen(false)} type="button"><X aria-hidden="true" size={17} /></button>
+                  </header>
+
+                  <div className="staffing-filter-popover__body">
+                    <section className="staffing-filter-step">
+                      <div className="staffing-filter-step__head">
+                        <span>1</span>
+                        <div><h3>Project</h3><p>Choose the project first.</p></div>
+                      </div>
+                      <select aria-label="Project" onChange={(event) => changeDraftProject(event.target.value)} value={draftProjectId}>
+                        {availabilityProjects.length === 0 && <option value="">No projects</option>}
+                        {availabilityProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+                      </select>
+                    </section>
+
+                    <section className="staffing-filter-step">
+                      <div className="staffing-filter-step__head">
+                        <span>2</span>
+                        <div><h3>Activity</h3><p>Search inside the selected project.</p></div>
+                      </div>
+                      <span className="filter-search staffing-filter-search">
+                        <Search aria-hidden="true" size={17} />
+                        <input aria-label="Search activity" onChange={(event) => setDraftActivityQuery(event.target.value)} placeholder="Number or name" type="search" value={draftActivityQuery} />
+                      </span>
+                      <div aria-label="Activities in selected project" className="staffing-filter-activities" role="radiogroup">
+                        {draftActivityChoices.length === 0 ? (
+                          <p className="manager-empty">No activity matches.</p>
+                        ) : draftActivityChoices.map((item) => {
+                          const isSelected = String(item.activityId) === draftActivityId
+                          return (
+                            <button
+                              aria-checked={isSelected}
+                              className={`staffing-filter-activity${isSelected ? ' is-selected' : ''}`}
+                              key={item.activityId}
+                              onClick={() => setDraftActivityId(String(item.activityId))}
+                              role="radio"
+                              type="button"
+                            >
+                              <span>
+                                <strong>{item.activityNumber} · {item.activityName}</strong>
+                                <small>{item.status.replaceAll('_', ' ').toLowerCase()}</small>
+                              </span>
+                              {isSelected && <Check aria-hidden="true" size={16} />}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </section>
+
+                    <section className="staffing-filter-step">
+                      <div className="staffing-filter-step__head">
+                        <span>3</span>
+                        <div><h3>Translators</h3><p>Filter the availability table.</p></div>
+                      </div>
+                      <label className="staffing-filter-field">Search translator
+                        <span className="filter-search">
+                          <Search aria-hidden="true" size={17} />
+                          <input aria-label="Search translator" onChange={(event) => setDraftTranslatorQuery(event.target.value)} placeholder="Name" type="search" value={draftTranslatorQuery} />
+                        </span>
+                      </label>
+                      <label className="staffing-filter-field">Availability
+                        <select onChange={(event) => setDraftAvailabilityFilter(event.target.value as typeof draftAvailabilityFilter)} value={draftAvailabilityFilter}>
+                          <option value="">All translators</option>
+                          <option value="available">Available now</option>
+                          <option value="busy">Has open assignments</option>
+                          <option value="overlap">Overlaps this activity</option>
+                        </select>
+                      </label>
+                    </section>
+                  </div>
+
+                  <div className="staffing-filter-popover__actions">
+                    <button className="button button--ghost button--compact" onClick={resetAvailabilityFilters} type="button">Clear</button>
+                    <button className="button button--primary button--compact" disabled={!draftActivityId} type="submit">Apply filters</button>
+                  </div>
+                </form>
+              )}
+            </div>
+      ) : undefined}
       description={viewDescription}
       title="Staffing"
     >
@@ -361,10 +466,6 @@ export function ProjectManagerDashboardPage() {
                 <span className="staffing-filter-chip">Availability: {availabilityFilterLabel}<button aria-label="Clear availability filter" onClick={() => setAvailabilityFilter('')} type="button">×</button></span>
               )}
             </div>
-            <button className="button button--secondary staffing-filter-trigger" onClick={openAvailabilityFilters} type="button">
-              <SlidersHorizontal aria-hidden="true" size={17} /> Filters
-              {activeAvailabilityFilterCount > 0 && <span className="staffing-filter-count">{activeAvailabilityFilterCount}</span>}
-            </button>
           </div>
           <div className="record-table-wrapper">
             <table className="record-table monitoring-table availability-table">
@@ -398,95 +499,6 @@ export function ProjectManagerDashboardPage() {
             </table>
           </div>
           {visibleAvailability.length === 0 && <p className="manager-empty">No translator matches these filters.</p>}
-          {availabilityFilterOpen && (
-            <div className="staffing-filter-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAvailabilityFilterOpen(false) }}>
-              <aside aria-labelledby="staffing-filter-title" aria-modal="true" className="staffing-filter-drawer" role="dialog">
-                <header className="staffing-filter-drawer__head">
-                  <div>
-                    <span>Availability</span>
-                    <h2 id="staffing-filter-title">Filter availability</h2>
-                    <p>Choose the project first, then the activity, then the translator filters.</p>
-                  </div>
-                  <button aria-label="Close filters" className="staffing-filter-close" onClick={() => setAvailabilityFilterOpen(false)} type="button"><X aria-hidden="true" size={19} /></button>
-                </header>
-
-                <div className="staffing-filter-drawer__body">
-                  <section className="staffing-filter-step">
-                    <div className="staffing-filter-step__head">
-                      <span>1</span>
-                      <div><h3>Project</h3><p>Only activities from this project are offered in the next step.</p></div>
-                    </div>
-                    <select aria-label="Project" onChange={(event) => changeDraftProject(event.target.value)} value={draftProjectId}>
-                      {availabilityProjects.length === 0 && <option value="">No projects</option>}
-                      {availabilityProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-                    </select>
-                  </section>
-
-                  <section className="staffing-filter-step">
-                    <div className="staffing-filter-step__head">
-                      <span>2</span>
-                      <div><h3>Activity</h3><p>Search inside the selected project and choose the comparison activity.</p></div>
-                    </div>
-                    <span className="filter-search staffing-filter-search">
-                      <Search aria-hidden="true" size={17} />
-                      <input aria-label="Search activity" onChange={(event) => setDraftActivityQuery(event.target.value)} placeholder="Search by number or name" type="search" value={draftActivityQuery} />
-                    </span>
-                    <div aria-label="Activities in selected project" className="staffing-filter-activities" role="radiogroup">
-                      {draftActivityChoices.length === 0 ? (
-                        <p className="manager-empty">No activity matches this project and search.</p>
-                      ) : draftActivityChoices.map((item) => {
-                        const isSelected = String(item.activityId) === draftActivityId
-                        return (
-                          <button
-                            aria-checked={isSelected}
-                            className={`staffing-filter-activity${isSelected ? ' is-selected' : ''}`}
-                            key={item.activityId}
-                            onClick={() => setDraftActivityId(String(item.activityId))}
-                            role="radio"
-                            type="button"
-                          >
-                            <span>
-                              <strong>{item.activityNumber} · {item.activityName}</strong>
-                              <small>{item.status.replaceAll('_', ' ').toLowerCase()}</small>
-                            </span>
-                            {isSelected && <Check aria-hidden="true" size={16} />}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </section>
-
-                  <section className="staffing-filter-step">
-                    <div className="staffing-filter-step__head">
-                      <span>3</span>
-                      <div><h3>Translators</h3><p>Narrow the availability table by name and current load.</p></div>
-                    </div>
-                    <label className="staffing-filter-field">Search translator
-                      <span className="filter-search">
-                        <Search aria-hidden="true" size={17} />
-                        <input aria-label="Search translator" onChange={(event) => setDraftTranslatorQuery(event.target.value)} placeholder="Name" type="search" value={draftTranslatorQuery} />
-                      </span>
-                    </label>
-                    <label className="staffing-filter-field">Availability
-                      <select onChange={(event) => setDraftAvailabilityFilter(event.target.value as typeof draftAvailabilityFilter)} value={draftAvailabilityFilter}>
-                        <option value="">All translators</option>
-                        <option value="available">Available now</option>
-                        <option value="busy">Has open assignments</option>
-                        <option value="overlap">Overlaps this activity</option>
-                      </select>
-                    </label>
-                  </section>
-                </div>
-
-                <footer className="staffing-filter-drawer__footer">
-                  <button className="button button--secondary" onClick={resetAvailabilityFilters} type="button">Clear filters</button>
-                  <button className="button button--primary" disabled={!draftActivityId} onClick={applyAvailabilityFilters} type="button">
-                    <Check aria-hidden="true" size={16} /> Apply filters
-                  </button>
-                </footer>
-              </aside>
-            </div>
-          )}
         </section>
       )}
 
