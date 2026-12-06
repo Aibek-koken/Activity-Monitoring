@@ -35,6 +35,8 @@ export interface AssignedProject {
   projectName: string
   responsible: boolean
   createdDate: string
+  responsibleEditorName?: string | null
+  additionalEditorNames?: string[]
 }
 
 export interface ReviewQueueItem {

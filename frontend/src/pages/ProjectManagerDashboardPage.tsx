@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertCircle, ArrowRight, RefreshCw, Search, UserPlus } from 'lucide-react'
+import { AlertCircle, ArrowRight, CalendarClock, ClipboardList, RefreshCw, Search, UsersRound } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useMutationFeedback } from '../components/Feedback'
 import { PageTemplate } from '../components/PageTemplate'
+import { StaffingUsersPanel } from '../components/StaffingUsersPanel'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { ApiError, managerProgressApi, projectManagerApi, type ManagerAssignment, type ManagerTranslator, type ProblemActivity } from '../lib/api'
@@ -47,16 +48,19 @@ export function ProjectManagerDashboardPage() {
   const [saving, setSaving] = useState(false)
   const [candidateId, setCandidateId] = useState<number | null>(null)
   const [confirmingReplacement, setConfirmingReplacement] = useState(false)
-  const [createUserOpen, setCreateUserOpen] = useState(false)
-  const [newUserFullName, setNewUserFullName] = useState('')
-  const [newUserEmail, setNewUserEmail] = useState('')
-  const [newUserPassword, setNewUserPassword] = useState('')
-  const [newUserRole, setNewUserRole] = useState<'TRANSLATOR' | 'CHIEF_EDITOR'>('TRANSLATOR')
-  const [newUserAssignmentId, setNewUserAssignmentId] = useState('')
-  const [newUserAssignmentRole, setNewUserAssignmentRole] = useState<'RESPONSIBLE' | 'ASSISTING'>('ASSISTING')
-  const [createUserError, setCreateUserError] = useState('')
-  const [creatingUser, setCreatingUser] = useState(false)
+  const [availabilityQuery, setAvailabilityQuery] = useState('')
+  const [availabilityFilter, setAvailabilityFilter] = useState<'' | 'available' | 'busy' | 'overlap'>('')
   const query = params.get('q') ?? ''
+  const viewParam = params.get('view') ?? 'assignments'
+  const view = viewParam === 'availability' || viewParam === 'users' ? viewParam : 'assignments'
+  const setView = (next: 'assignments' | 'availability' | 'users') => {
+    setParams((current) => {
+      const updated = new URLSearchParams(current)
+      if (next === 'assignments') updated.delete('view')
+      else updated.set('view', next)
+      return updated
+    })
+  }
   const project = params.get('project') ?? ''
   const { retry: refreshSession } = useAuth()
 
@@ -155,91 +159,19 @@ export function ProjectManagerDashboardPage() {
         && item.translators.some((translator) => translator.translatorId === person.id))
       return { person, conflicts, supportingHere, openAssignments }
     })
-  const activityOptions = projects.flatMap((project) => project.activities.map((activity) => ({
-    ...activity,
-    projectId: project.id,
-    projectName: project.name,
-  })))
-
-  const resetCreateUserForm = () => {
-    setNewUserFullName('')
-    setNewUserEmail('')
-    setNewUserPassword('')
-    setNewUserRole('TRANSLATOR')
-    setNewUserAssignmentId('')
-    setNewUserAssignmentRole('ASSISTING')
-    setCreateUserError('')
-  }
-
-  const createUser = async (event: FormEvent) => {
-    event.preventDefault()
-    setCreateUserError('')
-    if (!newUserFullName.trim() || !newUserEmail.trim() || newUserPassword.length < 8) {
-      setCreateUserError('Enter a full name, a valid email and a password of at least 8 characters.')
-      return
-    }
-    setCreatingUser(true)
-    let created
-    try {
-      created = await projectManagerApi.createUser({
-        fullName: newUserFullName.trim(),
-        email: newUserEmail.trim(),
-        password: newUserPassword,
-        role: newUserRole,
-      })
-    } catch (caught) {
-      setCreateUserError(caught instanceof ApiError ? caught.message : 'The account could not be created. Try again.')
-      setCreatingUser(false)
-      return
-    }
-
-    let assignmentNote = ''
-    if (newUserAssignmentId) {
-      try {
-        if (newUserRole === 'TRANSLATOR') {
-          const activity = activityOptions.find((item) => String(item.id) === newUserAssignmentId)
-          if (!activity) throw new Error('Activity not found')
-          if (newUserAssignmentRole === 'ASSISTING') {
-            await projectManagerApi.addAssistant(activity.projectId, activity.id, created.id)
-            assignmentNote = ` · assigned as supporting translator on ${activity.number}`
-          } else if (activity.status === 'DRAFT' && !activity.responsibleTranslatorId) {
-            await projectManagerApi.assignInitialTeam(activity.projectId, activity.id, created.id, [])
-            assignmentNote = ` · assigned as responsible translator on ${activity.number}`
-          } else {
-            await projectManagerApi.replaceTranslator(activity.id, created.id)
-            assignmentNote = ` · assigned as responsible translator on ${activity.number}`
-          }
-        } else {
-          const project = projects.find((item) => String(item.id) === newUserAssignmentId)
-          if (!project) throw new Error('Project not found')
-          if (newUserAssignmentRole === 'RESPONSIBLE') {
-            await projectManagerApi.setProjectEditors(project.id, created.id, (project.additionalChiefEditors ?? []).map((editor) => editor.id))
-          } else {
-            await projectManagerApi.setProjectEditors(project.id, project.responsibleChiefEditorId,
-              [...(project.additionalChiefEditors ?? []).map((editor) => editor.id), created.id])
-          }
-          assignmentNote = ` · assigned to ${project.name}`
-        }
-      } catch {
-        notify({
-          message: `${created.fullName} was created, but the assignment could not be completed. Assign them from the team dialog.`,
-          tone: 'error',
-        })
-        setCreatingUser(false)
-        setCreateUserOpen(false)
-        resetCreateUserForm()
-        await Promise.all([load(), reloadProjects()])
-        return
-      }
-    }
-
-    notify({ message: `User created · ${created.fullName} · ${newUserRole === 'TRANSLATOR' ? 'Translator' : 'Chief Editor'}${assignmentNote}`, tone: 'success' })
-    setCreatingUser(false)
-    setCreateUserOpen(false)
-    resetCreateUserForm()
-    await Promise.all([load(), reloadProjects()])
-  }
-
+  const normalizedAvailabilityQuery = availabilityQuery.trim().toLowerCase()
+  const visibleAvailability = availabilityRows.filter(({ person, conflicts, openAssignments }) => {
+    if (normalizedAvailabilityQuery && !person.name.toLowerCase().includes(normalizedAvailabilityQuery)) return false
+    if (availabilityFilter === 'available') return openAssignments.length === 0
+    if (availabilityFilter === 'busy') return openAssignments.length > 0
+    if (availabilityFilter === 'overlap') return conflicts.length > 0
+    return true
+  })
+  const viewDescription = view === 'availability'
+    ? 'Compare translator open assignments and planned-date overlaps against an activity before staffing.'
+    : view === 'users'
+      ? 'Manage Translator and Chief Editor accounts, assignments, status, and sign-in details.'
+      : 'Choose an activity, compare a translator’s open-assignment load and other work, then make the replacement decision.'
   const replace = async () => {
     if (!selected || !candidate) return
     setSaving(true); setActionError(''); setMessage('')
@@ -264,19 +196,26 @@ export function ProjectManagerDashboardPage() {
 
   return <WorkspaceLayout role="PROJECT_MANAGER" title="Staffing" navItems={managerNavigation(projects)}>
     <PageTemplate
-      actions={(
-        <button className="button button--primary" data-primary-action="true" onClick={() => { resetCreateUserForm(); setCreateUserOpen(true) }} type="button">
-          <UserPlus size={17} aria-hidden="true" /> Create user
-        </button>
-      )}
       breadcrumb={[
         { label: 'Command center', to: '/project-manager' },
         { label: 'Staffing' },
       ]}
-      description="Choose an activity, compare a translator’s open-assignment load and other work, then make the replacement decision."
+      description={viewDescription}
       title="Staffing"
     >
-      <div id="staffing-decision">
+      <div className="staffing-view-tabs" role="tablist" aria-label="Staffing views">
+        <button aria-controls="staffing-assignments-panel" aria-selected={view === 'assignments'} className={`staffing-view-tab${view === 'assignments' ? ' is-active' : ''}`} id="staffing-assignments-tab" onClick={() => setView('assignments')} role="tab" type="button">
+          <ClipboardList aria-hidden="true" size={17} /> Assignments <span>{assignments.length}</span>
+        </button>
+        <button aria-controls="staffing-availability-panel" aria-selected={view === 'availability'} className={`staffing-view-tab${view === 'availability' ? ' is-active' : ''}`} id="staffing-availability-tab" onClick={() => setView('availability')} role="tab" type="button">
+          <CalendarClock aria-hidden="true" size={17} /> Availability <span>{translators.length}</span>
+        </button>
+        <button aria-controls="staffing-users-panel" aria-selected={view === 'users'} className={`staffing-view-tab${view === 'users' ? ' is-active' : ''}`} id="staffing-users-tab" onClick={() => setView('users')} role="tab" type="button">
+          <UsersRound aria-hidden="true" size={17} /> People
+        </button>
+      </div>
+
+      {view === 'assignments' && <div id="staffing-decision" role="tabpanel" aria-labelledby="staffing-assignments-tab" aria-label="Assignment desk">
       {error && <div className="inline-error" role="alert"><AlertCircle size={18} aria-hidden="true" /><p>{error}</p><button className="button button--secondary" type="button" onClick={() => { void refreshSession().then(() => load()) }}><RefreshCw size={16} /> Retry</button></div>}
       {message && <p className="manager-message" role="status">{message}</p>}
       {loading && <p role="status">Loading assignments…</p>}
@@ -315,21 +254,52 @@ export function ProjectManagerDashboardPage() {
               <button className="button button--primary" type="button" disabled={saving} onClick={() => { setActionError(''); setConfirmingReplacement(true) }}>{saving ? 'Replacing…' : `Replace with ${candidate.name}`}</button></div>}</>}</section>
         </div>}
       </div>}
-      {!loading && !error && assignments.length > 0 && (
-        <section className="profile-card staffing-availability" aria-labelledby="staffing-availability-title">
-          <div className="manager-decision-list__heading">
+      </div>}
+
+      {view === 'availability' && (
+        <section aria-labelledby="staffing-availability-tab" className="profile-card staffing-availability" id="staffing-availability-panel" role="tabpanel">
+            <div className="staffing-section-head">
             <div>
               <h2 id="staffing-availability-title">Translator availability</h2>
               <p>Derived from planned activity dates in your projects. It is not a time-off calendar; use it to spot overlapping assignments before choosing a replacement.</p>
             </div>
           </div>
+          <div className="staffing-availability-toolbar">
+            <label>
+              <span>Search translator</span>
+              <span className="filter-search"><Search aria-hidden="true" size={17} /><input onChange={(event) => setAvailabilityQuery(event.target.value)} placeholder="Name" type="search" value={availabilityQuery} /></span>
+            </label>
+            <label>
+              <span>Compare against activity</span>
+              <select onChange={(event) => setParams((current) => { const next = new URLSearchParams(current); next.set('activity', event.target.value); return next })} value={selected?.activityId ?? ''}>
+                {assignments.map((item) => <option key={item.activityId} value={item.activityId}>{item.activityNumber} · {item.activityName}</option>)}
+              </select>
+            </label>
+            <label>
+              <span>Availability</span>
+              <select onChange={(event) => setAvailabilityFilter(event.target.value as typeof availabilityFilter)} value={availabilityFilter}>
+                <option value="">All translators</option>
+                <option value="available">Available now</option>
+                <option value="busy">Has open assignments</option>
+                <option value="overlap">Overlaps this activity</option>
+              </select>
+            </label>
+            <button className="button button--secondary" onClick={() => { setAvailabilityQuery(''); setAvailabilityFilter(''); }} type="button">Clear filters</button>
+          </div>
+          {selected && (
+            <div className="staffing-availability-context">
+              <span>Comparing against</span>
+              <strong>{selected.activityNumber} · {selected.activityName}</strong>
+              <small>{selectedActivity?.startDate && selectedActivity?.dueDate ? `${formatDate(selectedActivity.startDate)} – ${formatDate(selectedActivity.dueDate)}` : 'Planned dates not set'}</small>
+            </div>
+          )}
           <div className="record-table-wrapper">
             <table className="record-table monitoring-table availability-table">
               <thead>
                 <tr><th>Translator</th><th>Open assignments</th><th>Latest planned due date</th><th>Against this activity</th></tr>
               </thead>
               <tbody>
-                {availabilityRows.map(({ person, conflicts, openAssignments, supportingHere }) => {
+                {visibleAvailability.map(({ person, conflicts, openAssignments, supportingHere }) => {
                   const dueDates = openAssignments
                     .map((item) => activityDetails.get(item.activityId)?.dueDate)
                     .filter((date): date is string => Boolean(date))
@@ -354,9 +324,15 @@ export function ProjectManagerDashboardPage() {
               </tbody>
             </table>
           </div>
+          {visibleAvailability.length === 0 && <p className="manager-empty">No translator matches these filters.</p>}
         </section>
       )}
-      </div>
+
+      {view === 'users' && (
+        <div aria-labelledby="staffing-users-tab" id="staffing-users-panel" role="tabpanel">
+          <StaffingUsersPanel onChanged={async () => { await Promise.all([load(false), reloadProjects()]) }} projects={projects} />
+        </div>
+      )}
       {confirmingReplacement && candidate && selected && (
         <div className="notification-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmingReplacement(false) }}>
           <section aria-modal="true" aria-labelledby="replace-title" className="notification-dialog" role="dialog">
@@ -368,81 +344,6 @@ export function ProjectManagerDashboardPage() {
               <button className="button button--secondary" onClick={() => setConfirmingReplacement(false)} type="button">Keep current translator</button>
               <button className="button button--primary" disabled={saving} onClick={() => void replace()} type="button">{saving ? 'Replacing…' : 'Confirm replacement'}</button>
             </div>
-          </section>
-        </div>
-      )}
-      {createUserOpen && (
-        <div className="notification-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !creatingUser) setCreateUserOpen(false) }}>
-          <section aria-labelledby="create-user-title" aria-modal="true" className="notification-dialog notification-dialog--wide" role="dialog">
-            <header>
-              <h2 id="create-user-title">Create user</h2>
-              <button aria-label="Close create user" disabled={creatingUser} onClick={() => setCreateUserOpen(false)} type="button">×</button>
-            </header>
-            <form className="manager-create" onSubmit={(event) => void createUser(event)}>
-              <div className="manager-create__heading">
-                <UserPlus size={22} aria-hidden="true" />
-                <div><p>Create a Translator or Chief Editor account and, if needed, assign it immediately.</p></div>
-              </div>
-              <div className="manager-create__grid">
-                <label>Role
-                  <select onChange={(event) => { setNewUserRole(event.target.value as 'TRANSLATOR' | 'CHIEF_EDITOR'); setNewUserAssignmentId(''); setNewUserAssignmentRole('ASSISTING') }} value={newUserRole}>
-                    <option value="TRANSLATOR">Translator</option>
-                    <option value="CHIEF_EDITOR">Chief Editor</option>
-                  </select>
-                </label>
-                <label>Full name
-                  <input autoComplete="name" maxLength={160} onChange={(event) => setNewUserFullName(event.target.value)} placeholder="First and last name" value={newUserFullName} />
-                </label>
-                <label>Email
-                  <input autoComplete="email" maxLength={160} onChange={(event) => setNewUserEmail(event.target.value)} placeholder="name@example.com" type="email" value={newUserEmail} />
-                </label>
-                <label>Initial password
-                  <input autoComplete="new-password" minLength={8} onChange={(event) => setNewUserPassword(event.target.value)} placeholder="At least 8 characters" type="password" value={newUserPassword} />
-                </label>
-              </div>
-              <p className="manager-field-hint">Share the initial password with the user through a secure channel. Passwords are stored only as a hash.</p>
-
-              <fieldset className="manager-create__assignment">
-                <legend>Assign immediately <span>Optional</span></legend>
-                {newUserRole === 'TRANSLATOR' ? (
-                  <div className="manager-create__grid">
-                    <label>Activity
-                      <select onChange={(event) => setNewUserAssignmentId(event.target.value)} value={newUserAssignmentId}>
-                        <option value="">Assign later</option>
-                        {activityOptions.map((activity) => <option key={`${activity.projectId}-${activity.id}`} value={activity.id}>{activity.number} · {activity.name} · {activity.projectName}</option>)}
-                      </select>
-                    </label>
-                    <label>Activity role
-                      <select disabled={!newUserAssignmentId} onChange={(event) => setNewUserAssignmentRole(event.target.value as 'RESPONSIBLE' | 'ASSISTING')} value={newUserAssignmentRole}>
-                        <option value="ASSISTING">Supporting translator</option>
-                        <option value="RESPONSIBLE">Responsible translator</option>
-                      </select>
-                    </label>
-                  </div>
-                ) : (
-                  <div className="manager-create__grid">
-                    <label>Project
-                      <select onChange={(event) => setNewUserAssignmentId(event.target.value)} value={newUserAssignmentId}>
-                        <option value="">Assign later</option>
-                        {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-                      </select>
-                    </label>
-                    <label>Project role
-                      <select disabled={!newUserAssignmentId} onChange={(event) => setNewUserAssignmentRole(event.target.value as 'RESPONSIBLE' | 'ASSISTING')} value={newUserAssignmentRole}>
-                        <option value="ASSISTING">Supporting editor</option>
-                        <option value="RESPONSIBLE">Responsible editor</option>
-                      </select>
-                    </label>
-                  </div>
-                )}
-                <p className="manager-field-hint">Quotas and ownership are still checked by the server. If the assignment fails, the account is kept and can be assigned from the project team dialog.</p>
-              </fieldset>
-
-              {createUserError && <p className="form-alert" role="alert">{createUserError}</p>}
-              <button className="button button--primary" disabled={creatingUser} type="submit">
-                <UserPlus size={17} aria-hidden="true" />{creatingUser ? 'Creating…' : 'Create user'}
-              </button>
-            </form>
           </section>
         </div>
       )}

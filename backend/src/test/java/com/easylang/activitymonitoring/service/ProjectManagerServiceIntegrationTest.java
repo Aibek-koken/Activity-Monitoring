@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.CreateUserRequest;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ReplaceTranslatorRequest;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.UpdateUserRequest;
 import com.easylang.activitymonitoring.model.ActivityTranslator;
 import com.easylang.activitymonitoring.model.Role;
 import java.time.LocalDate;
@@ -50,6 +51,32 @@ class ProjectManagerServiceIntegrationTest {
         assertFalse(storedTranslator.getPasswordHash().contains("DemoPass123!"));
         assertEquals(Role.CHIEF_EDITOR, users.findByEmailIgnoreCase("daniel.kim@example.test").orElseThrow().getRole());
         assertEquals(editor.role(), Role.CHIEF_EDITOR);
+    }
+
+    @Test
+    void listsUpdatesAndDeactivatesManagedAccounts() {
+        var manager = users.findByEmailIgnoreCase("manager@easylang.local").orElseThrow();
+        var created = service.createUser(manager.getId(), new CreateUserRequest(
+                "Managed Person", "managed.person@example.test", "DemoPass123!", Role.TRANSLATOR));
+        var listed = service.users(manager.getId()).users();
+        var row = listed.stream().filter(value -> value.id().equals(created.id())).findFirst().orElseThrow();
+        assertEquals(Role.TRANSLATOR, row.role());
+        assertTrue(row.active());
+
+        var updated = service.updateUser(manager.getId(), created.id(), new UpdateUserRequest(
+                "Managed Person Updated", "managed.updated@example.test", "ChangedPass123!", false));
+        assertEquals("Managed Person Updated", updated.fullName());
+        assertEquals("managed.updated@example.test", updated.email());
+        assertFalse(updated.active());
+        var stored = users.findByEmailIgnoreCase("managed.updated@example.test").orElseThrow();
+        assertTrue(passwordEncoder.matches("ChangedPass123!", stored.getPasswordHash()));
+        assertFalse(stored.isActive());
+
+        service.updateUser(manager.getId(), created.id(), new UpdateUserRequest(
+                "Managed Person Updated", "managed.updated@example.test", null, true));
+        assertTrue(users.findById(created.id()).orElseThrow().isActive());
+        service.deactivateUser(manager.getId(), created.id());
+        assertFalse(users.findById(created.id()).orElseThrow().isActive());
     }
 
     @Test

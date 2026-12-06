@@ -37,4 +37,22 @@ public final class ProjectManagerDtos {
     ) {}
 
     public record CreateUserResponse(Long id, String fullName, String email, String initials, Role role) {}
+
+    public record ManagedUserResponse(Long id, String fullName, String email, String initials, Role role,
+                                      boolean active, int assignmentCount, int responsibleCount) {}
+
+    public record ManagedUsersResponse(List<ManagedUserResponse> users) {}
+
+    public record UpdateUserRequest(
+            @NotBlank(message = "Full name is required")
+            @Size(max = 160, message = "Full name must be at most 160 characters")
+            String fullName,
+            @NotBlank(message = "Email is required")
+            @Email(message = "Enter a valid email address")
+            @Size(max = 160, message = "Email must be at most 160 characters")
+            String email,
+            @Size(min = 8, max = 72, message = "Password must be between 8 and 72 characters")
+            String password,
+            Boolean active
+    ) {}
 }

@@ -450,6 +450,19 @@ export interface CreatedUser {
   role: 'TRANSLATOR' | 'CHIEF_EDITOR'
 }
 
+export interface ManagedUser extends CreatedUser {
+  active: boolean
+  assignmentCount: number
+  responsibleCount: number
+}
+
+export interface UpdateUserPayload {
+  fullName: string
+  email: string
+  password?: string
+  active: boolean
+}
+
 export interface ManagerTranslatorOption {
   id: number
   name: string
@@ -512,6 +525,21 @@ export const projectManagerApi = {
     const token = await csrf()
     return request('/v1/project-manager/users', {
       method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),
+    })
+  },
+  users(): Promise<{ users: ManagedUser[] }> {
+    return request('/v1/project-manager/users')
+  },
+  async updateUser(userId: number, payload: UpdateUserPayload): Promise<ManagedUser> {
+    const token = await csrf()
+    return request(`/v1/project-manager/users/${userId}`, {
+      method: 'PUT', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),
+    })
+  },
+  async deactivateUser(userId: number): Promise<void> {
+    const token = await csrf()
+    return request(`/v1/project-manager/users/${userId}`, {
+      method: 'DELETE', headers: { [token.headerName]: token.token },
     })
   },
   async updateProject(projectId: number, name: string): Promise<ManagerProject> {

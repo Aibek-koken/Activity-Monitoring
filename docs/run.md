@@ -44,7 +44,7 @@ Current role routes after the 2026-12-06 QA pass:
 - Chief Editor: `/chief-editor` (projects monitor), `/chief-editor/queue` (open-version queue), `/chief-editor/workload`, `/chief-editor/reviews/{id}`; no sidebar, blue top context bar with Projects / Review queue / Workload.
 - Project Manager: `/project-manager`, `/project-manager/projects`, `/project-manager/projects/{id}`, `/project-manager/staffing`, `/project-manager/chief-editors`, `/project-manager/progress`, `/project-manager/performance`, `/project-manager/requests`; the collapsible sidebar remains.
 
-The Project Manager Staffing page also has **Create user** for Translators and Chief Editors. The project-team dialog is opened from an activity rather than the removed `/projects/{id}/team` page.
+The Project Manager Staffing page has three views: **Assignments**, **Availability**, and **People**. People contains **Create user**, account edit, deactivate/reactivate, and role/status/search filters. The project-team dialog is opened from an activity rather than the removed `/projects/{id}/team` page. The Chief Editor Projects list also filters by Chief Editor and coverage.
 
 ### Maya showcase data
 

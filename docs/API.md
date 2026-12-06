@@ -140,7 +140,7 @@ Every endpoint below requires the `CHIEF_EDITOR` role. Writes also require CSRF.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/chief-editor/projects` | Current assigned projects |
+| GET | `/chief-editor/projects` | Current assigned projects with role, responsible editor name, and supporting editor names |
 | GET | `/chief-editor/reviews?status=open&page=0&size=20` | Recorded open Reviews newest-first; size 1–100 |
 | GET | `/chief-editor/reviews/{reviewId}` | Read an owned open or closed Review with marks and earlier cycles |
 | PUT | `/chief-editor/reviews/{reviewId}/expected-time` | Set/replace open Review expected hours |
@@ -218,6 +218,9 @@ These endpoints require the `PROJECT_MANAGER` role. The server scopes activity d
 | POST | `/project-manager/projects` | Create a project with `{ "name": "...", "responsibleChiefEditorId": 123 }` (editor optional); manager and creation date come from the session/server |
 | PUT | `/project-manager/projects/{projectId}` | Rename an owned project |
 | POST | `/project-manager/users` | Create a Translator or Chief Editor with `{ "fullName", "email", "password", "role" }`; the server hashes the password and rejects duplicate emails |
+| GET | `/project-manager/users` | List Translator and Chief Editor accounts with role, active state, assignment count, and responsible count |
+| PUT | `/project-manager/users/{userId}` | Update name/email, optionally reset the password, and optionally change `active`; role changes are intentionally unsupported |
+| DELETE | `/project-manager/users/{userId}` | Deactivate a Translator or Chief Editor account (soft deletion; historical assignments and records stay) |
 | PUT | `/project-manager/projects/{projectId}/editors` | Replace the project's editorial team with `{ "responsibleChiefEditorId": 123, "additionalChiefEditorIds": [456] }` |
 | GET | `/project-manager/projects/{projectId}` | Read one owned project with its activities and editorial team |
 | POST | `/project-manager/projects/{projectId}/activities` | Create an activity with `number`, `name`, `startDate`, `dueDate`, and optional `responsibleTranslatorId` / `assistantTranslatorIds` |

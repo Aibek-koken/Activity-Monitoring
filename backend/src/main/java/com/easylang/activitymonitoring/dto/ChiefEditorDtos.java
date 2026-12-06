@@ -21,7 +21,9 @@ public final class ChiefEditorDtos {
             Long id,
             String projectName,
             boolean responsible,
-            LocalDate createdDate
+            LocalDate createdDate,
+            String responsibleEditorName,
+            List<String> additionalEditorNames
     ) {
     }
 

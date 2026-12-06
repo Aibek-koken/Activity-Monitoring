@@ -5,13 +5,17 @@ import com.easylang.activitymonitoring.dto.ProjectManagerDtos.AssignedTranslator
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.CreateUserRequest;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.CreateUserResponse;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.DashboardResponse;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ManagedUserResponse;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ManagedUsersResponse;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ReplaceTranslatorRequest;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.TranslatorResponse;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.UpdateUserRequest;
 import com.easylang.activitymonitoring.model.ActivityStatus;
 import com.easylang.activitymonitoring.model.ActivityTranslator;
 import com.easylang.activitymonitoring.model.Role;
 import com.easylang.activitymonitoring.model.User;
 import com.easylang.activitymonitoring.repository.ActivityTranslatorRepository;
+import com.easylang.activitymonitoring.repository.ProjectChiefEditorRepository;
 import com.easylang.activitymonitoring.repository.UserRepository;
 import java.time.LocalDate;
 import java.util.List;
@@ -30,12 +34,14 @@ public class ProjectManagerService {
     private static final List<ActivityStatus> ACTIVE_RESPONSIBLE = List.of(
             ActivityStatus.ASSIGNED, ActivityStatus.IN_PROGRESS, ActivityStatus.CORRECTION_REQUIRED);
     private final ActivityTranslatorRepository assignments;
+    private final ProjectChiefEditorRepository editors;
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
 
-    public ProjectManagerService(ActivityTranslatorRepository assignments, UserRepository users,
-                                 PasswordEncoder passwordEncoder) {
+    public ProjectManagerService(ActivityTranslatorRepository assignments, ProjectChiefEditorRepository editors,
+                                 UserRepository users, PasswordEncoder passwordEncoder) {
         this.assignments = assignments;
+        this.editors = editors;
         this.users = users;
         this.passwordEncoder = passwordEncoder;
     }
@@ -70,11 +76,74 @@ public class ProjectManagerService {
         return new DashboardResponse(translators, rows);
     }
 
+    @Transactional(readOnly = true)
+    public ManagedUsersResponse users(Long managerId) {
+        requireManager(managerId);
+        return new ManagedUsersResponse(users.findByRoleInOrderByFullNameAsc(
+                        List.of(Role.TRANSLATOR, Role.CHIEF_EDITOR)).stream()
+                .map(this::toManagedUser)
+                .toList());
+    }
+
     @Transactional
-    public CreateUserResponse createUser(Long managerId, CreateUserRequest request) {
+    public ManagedUserResponse updateUser(Long managerId, Long userId, UpdateUserRequest request) {
+        requireManager(managerId);
+        User user = users.findById(userId)
+                .filter(value -> value.getRole() == Role.TRANSLATOR || value.getRole() == Role.CHIEF_EDITOR)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        users.findByEmailIgnoreCase(email)
+                .filter(existing -> !existing.getId().equals(userId))
+                .ifPresent(existing -> {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists");
+                });
+        String fullName = request.fullName().trim();
+        user.updateProfile(email, initials(fullName), fullName);
+        if (request.password() != null && !request.password().isBlank()) {
+            user.updatePasswordHash(passwordEncoder.encode(request.password()));
+        }
+        if (request.active() != null) {
+            user.setActive(request.active());
+        }
+        users.saveAndFlush(user);
+        return toManagedUser(user);
+    }
+
+    @Transactional
+    public void deactivateUser(Long managerId, Long userId) {
+        requireManager(managerId);
+        User user = users.findById(userId)
+                .filter(value -> value.getRole() == Role.TRANSLATOR || value.getRole() == Role.CHIEF_EDITOR)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        user.setActive(false);
+        users.saveAndFlush(user);
+    }
+
+    private ManagedUserResponse toManagedUser(User user) {
+        int responsible;
+        int assignmentCount;
+        if (user.getRole() == Role.TRANSLATOR) {
+            responsible = assignments.findActiveResponsibleActivityIds(user.getId(), ACTIVE_RESPONSIBLE,
+                    LocalDate.now()).size();
+            assignmentCount = responsible + assignments.findActiveAssistantActivityIds(user.getId(),
+                    ACTIVE_RESPONSIBLE, LocalDate.now()).size();
+        } else {
+            responsible = (int) editors.countByChiefEditorIdAndResponsibleTrue(user.getId());
+            assignmentCount = (int) editors.countByChiefEditorId(user.getId());
+        }
+        return new ManagedUserResponse(user.getId(), user.getFullName(), user.getEmail(),
+                user.getInitials(), user.getRole(), user.isActive(), assignmentCount, responsible);
+    }
+
+    private void requireManager(Long managerId) {
         users.findById(managerId)
                 .filter(user -> user.isActive() && user.getRole() == Role.PROJECT_MANAGER)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Project Manager access required"));
+    }
+
+    @Transactional
+    public CreateUserResponse createUser(Long managerId, CreateUserRequest request) {
+        requireManager(managerId);
         if (request.role() != Role.TRANSLATOR && request.role() != Role.CHIEF_EDITOR) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only Translator and Chief Editor accounts can be created here");
         }

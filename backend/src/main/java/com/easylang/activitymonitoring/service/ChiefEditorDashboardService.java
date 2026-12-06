@@ -146,11 +146,23 @@ public class ChiefEditorDashboardService {
     }
 
     private AssignedProjectResponse toAssignedProject(ProjectChiefEditor assignment) {
+        var projectEditors = projectChiefEditorRepository.findAllByProjectIdWithEditor(assignment.getProject().getId());
+        String responsibleEditorName = projectEditors.stream()
+                .filter(ProjectChiefEditor::isResponsible)
+                .map(value -> value.getChiefEditor().getFullName())
+                .findFirst()
+                .orElse(null);
+        List<String> additionalEditorNames = projectEditors.stream()
+                .filter(value -> !value.isResponsible())
+                .map(value -> value.getChiefEditor().getFullName())
+                .toList();
         return new AssignedProjectResponse(
                 assignment.getProject().getId(),
                 assignment.getProject().getProjectName(),
                 assignment.isResponsible(),
-                assignment.getProject().getCreatedDate()
+                assignment.getProject().getCreatedDate(),
+                responsibleEditorName,
+                additionalEditorNames
         );
     }
 

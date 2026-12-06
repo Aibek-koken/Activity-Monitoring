@@ -30,6 +30,8 @@ export function ChiefEditorProjectsPage() {
   const [projects, setProjects] = useState<ProjectRow[]>([])
   const [workload, setWorkload] = useState<ReviewWorkload | null>(null)
   const [query, setQuery] = useState('')
+  const [editorFilter, setEditorFilter] = useState('')
+  const [coverageFilter, setCoverageFilter] = useState<'' | 'covered' | 'missing'>('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -83,9 +85,15 @@ export function ChiefEditorProjectsPage() {
         : `Known hours fit within ${formatCheckingTime(availableHours)}`
 
   const normalizedQuery = query.trim().toLowerCase()
+  const editorOptions = [...new Set(projects.flatMap((project) => [project.responsibleEditorName, ...(project.additionalEditorNames ?? [])]).filter((name): name is string => Boolean(name)))].sort()
   const visible = projects
-    .filter((project) => !normalizedQuery
-      || `${project.projectName} ${project.responsible ? 'responsible' : 'assisting'}`.toLowerCase().includes(normalizedQuery))
+    .filter((project) => {
+      const editorNames = [project.responsibleEditorName, ...(project.additionalEditorNames ?? [])].filter(Boolean).join(' ')
+      const hasResponsible = Boolean(project.responsibleEditorName)
+      return (!normalizedQuery || `${project.projectName} ${editorNames}`.toLowerCase().includes(normalizedQuery))
+        && (!editorFilter || project.responsibleEditorName === editorFilter || (project.additionalEditorNames ?? []).includes(editorFilter))
+        && (!coverageFilter || (coverageFilter === 'covered' ? hasResponsible : !hasResponsible))
+    })
     .sort((a, b) => {
       const aUrgent = a.openCount > 0 && (a.missingEstimates > 0 || projectUrgency(a).tone === 'warning')
       const bUrgent = b.openCount > 0 && (b.missingEstimates > 0 || projectUrgency(b).tone === 'warning')
@@ -128,9 +136,25 @@ export function ChiefEditorProjectsPage() {
             <label>Search projects
               <span className="filter-search">
                 <Search aria-hidden="true" size={17} />
-                <input onChange={(event) => setQuery(event.target.value)} placeholder="Project name" type="search" value={query} />
+                <input onChange={(event) => setQuery(event.target.value)} placeholder="Project or editor name" type="search" value={query} />
               </span>
             </label>
+          </div>
+          <div className="editor-project-filters">
+            <label>Chief Editor
+              <select onChange={(event) => setEditorFilter(event.target.value)} value={editorFilter}>
+                <option value="">All Chief Editors</option>
+                {editorOptions.map((editor) => <option key={editor} value={editor}>{editor}</option>)}
+              </select>
+            </label>
+            <label>Coverage
+              <select onChange={(event) => setCoverageFilter(event.target.value as typeof coverageFilter)} value={coverageFilter}>
+                <option value="">All projects</option>
+                <option value="covered">Covered</option>
+                <option value="missing">Needs editor</option>
+              </select>
+            </label>
+            <button className="button button--secondary button--compact" onClick={() => { setQuery(''); setEditorFilter(''); setCoverageFilter('') }} type="button">Clear filters</button>
           </div>
 
           {loading && <p role="status">Loading assigned projects and queues…</p>}
@@ -145,17 +169,24 @@ export function ChiefEditorProjectsPage() {
             <p className="manager-empty">No projects are assigned to you yet.</p>
           )}
           {!loading && !error && projects.length > 0 && visible.length === 0 && (
-            <p className="manager-empty">No project matches this search.</p>
+            <p className="manager-empty">No project matches these filters.</p>
           )}
           {!loading && !error && visible.length > 0 && (
             <div className="editor-project-monitor__rows">
               {visible.map((project) => {
                 const urgency = project.loadError ? { label: 'Queue unavailable', tone: 'neutral' as const } : projectUrgency(project)
+                const responsibleEditor = project.responsibleEditorName
+                const supportingEditors = project.additionalEditorNames ?? []
                 return (
                   <Link className="editor-project-monitor__row" key={project.id} to={`/chief-editor/queue?project=${project.id}`}>
                     <span className="editor-project-monitor__identity">
                       <strong>{project.projectName}</strong>
                       <small>{project.responsible ? 'Responsible Chief Editor' : 'Assisting Chief Editor'}</small>
+                    </span>
+                    <span className="editor-project-monitor__editors">
+                      <span>Responsible editor</span>
+                      <strong>{responsibleEditor ?? 'Not assigned'}</strong>
+                      <small>{supportingEditors.length ? `Supporting: ${supportingEditors.join(', ')}` : 'No supporting editors'}</small>
                     </span>
                     <span className="editor-project-monitor__metric">
                       <span>Open versions</span>

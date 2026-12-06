@@ -16,4 +16,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByIdForUpdate(@Param("id") Long id);
     Optional<User> findByEmailIgnoreCase(String email);
     List<User> findByRoleAndActiveTrueOrderByFullNameAsc(Role role);
+    List<User> findByRoleInOrderByFullNameAsc(List<Role> roles);
 }

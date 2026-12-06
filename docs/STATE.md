@@ -2,6 +2,16 @@
 
 Last updated: 2026-12-06
 
+## Staffing and Chief Editor list refactor — 2026-12-06
+
+Reworked Staffing into three URL-backed views instead of one long page: **Assignments** (existing activity decision desk), **Availability** (translator open assignments and planned-date overlap with a search field, activity context selector, and availability filter), and **People** (account directory). The header now carries a segmented tab toolbar with counts.
+
+People view provides search by name/email, role and active-status filters, per-user assignment/responsible counts, Edit, Deactivate, and Reactivate. Create user moved into this view and the dialog was widened with more vertical spacing and clearer sections. Backend adds `GET /project-manager/users`, `PUT /project-manager/users/{id}` (name/email, optional password reset, optional active state), and `DELETE /project-manager/users/{id}` for soft deactivation. Role changes are intentionally disabled so existing assignments remain coherent; historical records survive deactivation. The new tests cover list/filter/edit/deactivate and the User service path.
+
+Chief Editor Projects now has filters for Chief Editor and coverage, keeps project/search filtering, and shows the responsible editor name as a prominent row field with supporting editors beneath it. `/chief-editor/projects` returns responsible and additional editor names so the page does not need a manager-only endpoint.
+
+Verification: frontend 129/129 unit tests, lint (0 errors), production build, backend 121 tests (0 failures/errors), and live Chromium checks of the three Staffing views, create/edit/deactivate flow, and the Chief Editor filters. The temporary QA account was removed from the local database.
+
 ## QA bug report 2026-12-06 — Translator, Chief Editor, Project Manager
 
 Worked through the 23-item QA report against the current `main` tree. No other branch had unmerged work: `main`, `origin/main`, and `ux-refactor-night` all point at `6d82298`; the historical Sprint 4 worktree is already an ancestor and was left untouched.

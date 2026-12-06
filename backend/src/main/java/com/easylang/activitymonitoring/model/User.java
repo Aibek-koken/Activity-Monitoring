@@ -75,4 +75,18 @@ public class User {
     public boolean isActive() {
         return active;
     }
+
+    public void updateProfile(String email, String initials, String fullName) {
+        this.email = email;
+        this.initials = initials;
+        this.fullName = fullName;
+    }
+
+    public void updatePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
 }
