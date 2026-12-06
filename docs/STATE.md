@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-06
 
+## Branch sync audit — 2026-12-06
+
+Fetched and pruned `origin`. `main` and `origin/main` both pointed to `40a9851` before this note; the only other local/remote branch, `ux-refactor-night` at `6d82298`, is already an ancestor of `main` with zero unmerged commits. The other current detached worktree is clean at the same `main` commit. The older detached Sprint 4 worktree is based on ancestor `3b4c136` and has historical uncommitted files; it was preserved without applying its older snapshot over current product code. The old `pre-sprint4-rework-backup` stash was also preserved. No product files changed.
+
 ## Staffing and Chief Editor list refactor — 2026-12-06
 
 Reworked Staffing into three URL-backed views instead of one long page: **Assignments** (existing activity decision desk), **Availability** (translator open assignments and planned-date overlap), and **People** (account directory). The header now carries a segmented tab toolbar with counts. Availability uses a conventional top filter bar, matching the People directory controls: **Search translator**, **Project**, **Activity**, **Availability**, and **Clear filters**. Project-first filtering narrows the Activity select to the selected project, and the comparison context below shows the chosen activity, planned dates, and shown/total translators. Search framed inputs fill their full control width; Assignments also gained a status filter. The activity list no longer opens an unfiltered cross-project native select.
