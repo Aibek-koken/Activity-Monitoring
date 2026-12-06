@@ -137,36 +137,32 @@ describe('Chief Editor review flow', () => {
     localStorage.removeItem('easylang:navigation-hidden')
   })
 
-  it('renders the editor sidebar as one unit with live indicators and a rail toggle', async () => {
+  it('uses the blue top context bar with live navigation instead of a sidebar', async () => {
     installFetch()
     renderAt('/chief-editor')
 
+    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument()
     const navigation = await screen.findByRole('navigation', { name: 'Chief Editor navigation' })
-    expect(within(navigation).getByRole('link', { name: /Review queue/ })).toHaveAttribute('href', '/chief-editor')
+    expect(within(navigation).getByRole('link', { name: /Projects/ })).toHaveAttribute('href', '/chief-editor')
+    expect(within(navigation).getByRole('link', { name: /Review queue/ })).toHaveAttribute('href', '/chief-editor/queue')
     expect(within(navigation).getByRole('link', { name: /Workload/ })).toHaveAttribute('href', '/chief-editor/workload')
-    expect(within(navigation).getByRole('link', { name: /My projects/ })).toHaveAttribute('href', '/chief-editor/projects')
     await waitFor(() => {
       expect(within(navigation).getByRole('link', { name: /Review queue/ }).textContent).toContain('2')
-      expect(within(navigation).getByRole('link', { name: /My projects/ }).textContent).toContain('2')
+      expect(within(navigation).getByRole('link', { name: /Projects/ }).textContent).toContain('2')
     })
-    expect(screen.queryByRole('link', { name: 'Central Asia Legal Portal' })).not.toBeInTheDocument()
-
-    const collapse = screen.getByRole('button', { name: 'Collapse navigation' })
-    expect(collapse).toHaveAttribute('aria-expanded', 'true')
-    fireEvent.click(collapse)
-    expect(screen.getByRole('button', { name: 'Expand navigation' })).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(screen.getByRole('button', { name: 'Expand navigation' }))
-    expect(screen.getByRole('button', { name: 'Collapse navigation' })).toHaveAttribute('aria-expanded', 'true')
+    expect(document.querySelector('.app-contextbar')).toBeInTheDocument()
+    expect(document.querySelector('.app-sidebar')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Collapse navigation' })).not.toBeInTheDocument()
   })
 
   it('shows the cross-project queue, one summary strip, and the next open review', async () => {
     installFetch()
-    renderAt('/chief-editor')
+    renderAt('/chief-editor/queue')
 
     expect(await screen.findByRole('heading', { name: 'Review queue' })).toBeInTheDocument()
     const navigation = screen.getByRole('navigation', { name: 'Chief Editor navigation' })
-    expect(within(navigation).getByRole('link', { name: /Review queue/ })).toHaveAttribute('href', '/chief-editor')
-    expect(within(navigation).getByRole('link', { name: /My projects/ })).toHaveAttribute('href', '/chief-editor/projects')
+    expect(within(navigation).getByRole('link', { name: /Review queue/ })).toHaveAttribute('href', '/chief-editor/queue')
+    expect(within(navigation).getByRole('link', { name: /Projects/ })).toHaveAttribute('href', '/chief-editor')
     expect(screen.getByRole('link', { name: 'Workload' })).toHaveAttribute('href', '/chief-editor/workload')
 
     expect(screen.getByText('Open versions')).toBeInTheDocument()
@@ -208,8 +204,8 @@ describe('Chief Editor review flow', () => {
     expect(screen.getByRole('heading', { name: 'Decision' })).toBeInTheDocument()
     expect(screen.queryByText(/preview/i)).not.toBeInTheDocument()
     const navigation = screen.getByRole('navigation', { name: 'Chief Editor navigation' })
-    expect(within(navigation).getByRole('link', { name: /Review queue/ })).toHaveAttribute('href', '/chief-editor')
-    expect(screen.getByRole('link', { name: 'Back to Central Asia Legal Portal' })).toHaveAttribute('href', '/chief-editor?project=21')
+    expect(within(navigation).getByRole('link', { name: /Review queue/ })).toHaveAttribute('href', '/chief-editor/queue')
+    expect(screen.getByRole('link', { name: 'Back to Central Asia Legal Portal' })).toHaveAttribute('href', '/chief-editor/queue?project=21')
     fireEvent.click(within(navigation).getByRole('link', { name: /Review queue/ }))
     expect(await screen.findByRole('heading', { name: 'Review queue' })).toBeInTheDocument()
     expect(window.location.search).toBe('')
@@ -266,7 +262,7 @@ describe('Chief Editor review flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm return' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('EL-2026-001: returned for correction')
-    expect(window.location.pathname).toBe('/chief-editor')
+    expect(window.location.pathname).toBe('/chief-editor/queue')
     expect(screen.queryByText('Privacy policy translation')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Feedback')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve version' })).not.toBeInTheDocument()

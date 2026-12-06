@@ -57,7 +57,7 @@ const helpByRole: Record<Role, { heading: string; items: string[] }> = {
     heading: 'Project Manager guide',
     items: [
       'The command center leads with activities that need attention and their evidence.',
-      'Projects holds each project’s Activities, Editorial team and New activity pages.',
+      'Projects holds each project’s activities. Open a project team dialog to manage editors and translators without leaving the page.',
       'Activity monitoring opens one activity page with progress, estimate history and assignment.',
       'Staffing compares translators by assignment load before you replace a responsible translator.',
     ],
@@ -106,7 +106,7 @@ const helpByPage: Record<string, string[]> = {
     'Open an activity to see progress, estimate history and assignment.',
   ],
   'Project details': [
-    'Each project has separate Activities, Editorial team and New activity pages.',
+    'Each project has Activities and New activity pages. Project team opens as a dialog over the current page.',
     'Edit the project name from the Activities page header.',
   ],
   Staffing: [
@@ -141,7 +141,7 @@ export function WorkspaceLayout({ role, title, navItems = [], children }: Worksp
   const location = useLocation()
   const navigate = useNavigate()
   const isCompact = useIsCompactViewport()
-  const hasSidebar = role === 'CHIEF_EDITOR' || role === 'PROJECT_MANAGER'
+  const hasSidebar = role === 'PROJECT_MANAGER'
   const [rail, setRail] = useState(() => localStorage.getItem('easylang:sidebar-rail') === 'true')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -366,6 +366,39 @@ export function WorkspaceLayout({ role, title, navItems = [], children }: Worksp
       )}
 
       <main className="app-main" id="main-content" tabIndex={-1}>
+        {!hasSidebar && (
+          <div className="app-contextbar">
+            <div className="app-contextbar__path">
+              <span>{roleLabels[role]}</span>
+              <strong>{title ?? roleLabels[role]}</strong>
+            </div>
+            {navItems.length > 0 && (
+              <nav aria-label={`${roleLabels[role]} navigation`} className="app-contextbar__nav">
+                {navItems.map((item) => {
+                  const itemPath = item.to.split(/[?#]/)[0]
+                  const isActive = location.pathname === itemPath
+                    || (!item.end && location.pathname.startsWith(`${itemPath}/`))
+                  return (
+                    <Link
+                      aria-current={isActive ? 'page' : undefined}
+                      className="app-contextbar__link"
+                      key={item.to}
+                      to={item.to}
+                    >
+                      <span aria-hidden="true" className="app-contextbar__icon">{item.icon}</span>
+                      <span>{item.label}</span>
+                      {item.indicator != null && item.indicator !== '' && (
+                        <span className={`app-contextbar__indicator app-contextbar__indicator--${item.indicatorTone ?? 'neutral'}`} title={item.indicatorLabel}>
+                          {item.indicator}
+                        </span>
+                      )}
+                    </Link>
+                  )
+                })}
+              </nav>
+            )}
+          </div>
+        )}
         {children}
       </main>
 

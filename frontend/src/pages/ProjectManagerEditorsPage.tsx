@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, RefreshCw, Search } from 'lucide-react'
 import { useMutationFeedback } from '../components/Feedback'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { PageTemplate } from '../components/PageTemplate'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { ApiError, managerEditorApi } from '../lib/api'
-import type { ManagerEditor, ManagerOpenReview, ManagerProject, ManagerProjectEditors } from '../types/manager-editor'
+import type { ManagerEditor, ManagerOpenReview, ManagerProjectEditors } from '../types/manager-editor'
 
 const capacityLabels = { AVAILABLE: 'Has capacity', FULL: 'Full', OVERLOADED: 'Overloaded', UNKNOWN: 'Not reported' } as const
 const numberFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
@@ -53,7 +53,7 @@ function EditorCard({ editor, assignment }: { editor: ManagerEditor; assignment?
 
 type PendingAction = { kind: 'assign'; editor: ManagerEditor } | { kind: 'transfer'; editor: ManagerEditor; review: ManagerOpenReview }
 
-function ProjectEditors({ projectId, onBusy }: { projectId: number; onBusy: (busy: boolean) => void }) {
+function ProjectEditors({ projectId }: { projectId: number }) {
   const { notify, flash } = useMutationFeedback()
   const [data, setData] = useState<ManagerProjectEditors | null>(null)
   const [reviews, setReviews] = useState<ManagerOpenReview[]>([])
@@ -101,7 +101,6 @@ function ProjectEditors({ projectId, onBusy }: { projectId: number; onBusy: (bus
   async function confirm() {
     if (!pending || saving || loading) return
     setSaving(true)
-    onBusy(true)
     setError('')
     setMessage('')
     try {
@@ -122,7 +121,6 @@ function ProjectEditors({ projectId, onBusy }: { projectId: number; onBusy: (bus
       setPending(null)
     } finally {
       setSaving(false)
-      onBusy(false)
     }
   }
 
@@ -205,48 +203,107 @@ function ProjectEditors({ projectId, onBusy }: { projectId: number; onBusy: (bus
 
 export function ProjectManagerEditorsPage() {
   const { projects: navigationProjects } = useManagerProjects()
-  const [projects, setProjects] = useState<ManagerProject[]>([])
+  const [projects, setProjects] = useState<ManagerProjectEditors[]>([])
   const [selected, setSelected] = useState<number | null>(null)
+  const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let active = true
-    void managerEditorApi.projects().then((result) => {
+    setLoading(true)
+    void managerEditorApi.projects().then(async (result) => {
+      const withEditors = await Promise.all(result.projects.map(async (project) => {
+        try {
+          return await managerEditorApi.projectEditors(project.projectId)
+        } catch {
+          return { ...project, assignedEditors: [], candidates: [] }
+        }
+      }))
       if (!active) return
-      setProjects(result.projects)
-      setSelected((current) => result.projects.some((item) => item.projectId === current) ? current : result.projects[0]?.projectId ?? null)
+      setProjects(withEditors)
       setError('')
     }).catch((caught: unknown) => { if (active) setError(errorMessage(caught)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [refresh])
 
+  const selectedProject = projects.find((project) => project.projectId === selected) ?? null
+  const normalizedQuery = query.trim().toLowerCase()
+  const visibleProjects = projects.filter((project) => {
+    if (!normalizedQuery) return true
+    const editorNames = project.assignedEditors.map((item) => item.editor.fullName).join(' ')
+    return `${project.projectName} ${editorNames}`.toLowerCase().includes(normalizedQuery)
+  })
+
   return <WorkspaceLayout role="PROJECT_MANAGER" title="Chief Editors" navItems={managerNavigation(navigationProjects)}>
     <PageTemplate
-      backLabel="Command center"
-      backTo="/project-manager"
-      breadcrumb={[
-        { label: 'Command center', to: '/project-manager' },
-        { label: 'Chief Editors' },
-      ]}
-      description="Review editorial assignment load, add support and transfer open reviews."
-      title="Chief Editors"
+      breadcrumb={selectedProject
+        ? [
+            { label: 'Command center', to: '/project-manager' },
+            { label: 'Chief Editors' },
+            { label: selectedProject.projectName },
+          ]
+        : [
+            { label: 'Command center', to: '/project-manager' },
+            { label: 'Chief Editors' },
+          ]}
+      description={selectedProject
+        ? `Manage editors and review transfers for ${selectedProject.projectName}.`
+        : 'Projects first: see who is assigned to each project, then open one to manage its editors and open reviews.'}
+      title={selectedProject ? selectedProject.projectName : 'Chief Editors'}
     >
       <div className="editor-workspace">
-        <label className="filter-field">Project
-          <select value={selected ?? ''} disabled={loading || busy || !projects.length}
-            onChange={(event) => setSelected(Number(event.target.value))}>
-            {projects.length === 0 && <option value="">No projects</option>}
-            {projects.map((project) => <option key={project.projectId} value={project.projectId}>{project.projectName}</option>)}
-          </select>
-        </label>
-        {loading && <p role="status">Loading projects…</p>}
-        {error && <div className="inline-error" role="alert"><AlertCircle size={20} aria-hidden="true" /><p>{error}</p><button className="button button--secondary" type="button" onClick={() => { setLoading(true); setRefresh((current) => current + 1) }}>Retry</button></div>}
-        {!loading && !error && selected === null && <div className="empty-state"><h2>No projects yet</h2><p>Your assigned projects will appear here.</p></div>}
-        {!loading && !error && selected !== null && <ProjectEditors key={selected} projectId={selected} onBusy={setBusy} />}
+        {loading && <p role="status">Loading projects and editor assignments…</p>}
+        {error && <div className="inline-error" role="alert"><AlertCircle size={20} aria-hidden="true" /><p>{error}</p><button className="button button--secondary" type="button" onClick={() => setRefresh((current) => current + 1)}>Retry</button></div>}
+        {!loading && !error && projects.length === 0 && <div className="empty-state"><h2>No projects yet</h2><p>Your assigned projects will appear here.</p></div>}
+
+        {!loading && !error && projects.length > 0 && !selected && (
+          <section className="profile-card editor-project-picker" aria-labelledby="editor-project-picker-title">
+            <div className="manager-list-head">
+              <div>
+                <h2 id="editor-project-picker-title">Projects and assigned editors</h2>
+                <p>{projects.length} {projects.length === 1 ? 'project' : 'projects'} · choose one to manage its editorial team.</p>
+              </div>
+              <label>Search projects or editors
+                <span className="filter-search">
+                  <Search aria-hidden="true" size={17} />
+                  <input onChange={(event) => setQuery(event.target.value)} placeholder="Project or editor name" type="search" value={query} />
+                </span>
+              </label>
+            </div>
+            {visibleProjects.length === 0 ? <p className="manager-empty">No project or editor matches this search.</p> : (
+              <div className="editor-project-picker__rows">
+                {visibleProjects.map((project) => {
+                  const responsible = project.assignedEditors.find((item) => item.responsible)?.editor
+                  const supporting = project.assignedEditors.filter((item) => !item.responsible).map((item) => item.editor.fullName)
+                  return (
+                    <button className="editor-project-picker__row" key={project.projectId} onClick={() => setSelected(project.projectId)} type="button">
+                      <span>
+                        <strong>{project.projectName}</strong>
+                        <small>{responsible ? `Responsible: ${responsible.fullName}` : 'No responsible editor'}{supporting.length ? ` · Supporting: ${supporting.join(', ')}` : ' · No supporting editors'}</small>
+                      </span>
+                      <span className={`availability-chip availability-chip--${responsible ? 'positive' : 'warning'}`}>
+                        {responsible ? 'Covered' : 'Needs editor'}
+                      </span>
+                      <ArrowRight aria-hidden="true" size={18} />
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {!loading && !error && selectedProject && (
+          <>
+            <button className="button button--secondary button--compact editor-project-back" onClick={() => setSelected(null)} type="button">
+              <ArrowLeft aria-hidden="true" size={16} /> All projects
+            </button>
+            <ProjectEditors key={selectedProject.projectId} projectId={selectedProject.projectId} />
+          </>
+        )}
       </div>
     </PageTemplate>
   </WorkspaceLayout>

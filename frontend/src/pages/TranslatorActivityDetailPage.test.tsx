@@ -139,6 +139,7 @@ function renderPage(url = '/translator/activities/101') {
         <Route path="/translator/activities/:activityId/estimate" element={<TranslatorActivityDetailPage section="estimate" />} />
         <Route path="/translator/activities/:activityId/versions" element={<TranslatorActivityDetailPage section="versions" />} />
         <Route path="/translator/activities/:activityId/overview" element={<TranslatorActivityDetailPage section="overview" />} />
+        <Route path="/translator" element={<h1>Assigned activities</h1>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -237,9 +238,12 @@ describe('TranslatorActivityDetailPage', () => {
     await user.clear(screen.getByLabelText('Remaining pages'))
     await user.type(screen.getByLabelText('Remaining pages'), '0')
     await user.click(screen.getByRole('button', { name: 'Save estimate' }))
+    expect(screen.getByRole('heading', { name: 'Save this weekly estimate?' })).toBeInTheDocument()
+    expect(screen.getByText('0 pages remaining this week')).toBeInTheDocument()
+    expect(translatorActivityApi.saveCurrentEstimate).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Confirm save' }))
     expect(translatorActivityApi.saveCurrentEstimate).toHaveBeenCalledWith(101, 0)
-    expect(await screen.findByText('0 pages left')).toBeInTheDocument()
-    expect(screen.getByText('Oct 19–Oct 25, 2026 · Updated Oct 22, 17:00')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Assigned activities' })).toBeInTheDocument()
   })
 
   it('shows estimates read-only to an assisting translator', async () => {
@@ -309,6 +313,11 @@ describe('TranslatorActivityDetailPage', () => {
     expect(translatorActivityApi.finish).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Confirm finish' }))
     expect(translatorActivityApi.finish).toHaveBeenCalledWith(101)
+    expect(await screen.findByRole('heading', { name: 'Assigned activities' })).toBeInTheDocument()
+
+    cleanup()
+    vi.mocked(translatorActivityApi.get).mockResolvedValue(finished)
+    renderPage('/translator/activities/101/versions')
     expect(await screen.findByRole('button', { name: 'Submit for checking' })).toBeInTheDocument()
     expect(screen.getByText('Choose file')).toBeInTheDocument()
     expect(screen.getByText('No file selected')).toBeInTheDocument()
@@ -527,6 +536,7 @@ describe('TranslatorActivityDetailPage', () => {
       workRecords: [{ id: 601, recordDate: todayLocal, translatedVolume: 8.25, workHours: 2.5 }],
     })
     vi.mocked(editRequestApi.translatorList).mockResolvedValue({ requests: [approvedRequest(601)] })
+    vi.mocked(translatorActivityApi.updateWorkRecord).mockResolvedValue(baseActivity)
 
     renderPage('/translator/activities/101/daily')
 
@@ -536,6 +546,7 @@ describe('TranslatorActivityDetailPage', () => {
     expect(screen.getByLabelText('Hours (optional)')).toHaveValue('2')
     expect(screen.getByLabelText('Minutes')).toHaveValue('30')
     await user.click(screen.getByRole('button', { name: 'Update record' }))
+    await user.click(screen.getByRole('button', { name: 'Confirm save' }))
 
     expect(translatorActivityApi.updateWorkRecord).toHaveBeenCalledWith(101, 601, {
       translatedVolume: 8.25,
@@ -561,6 +572,7 @@ describe('TranslatorActivityDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Show history' }))
     await user.click(await screen.findByRole('button', { name: 'Edit once' }))
     await user.click(screen.getByRole('button', { name: 'Update record' }))
+    await user.click(screen.getByRole('button', { name: 'Confirm save' }))
 
     expect(translatorActivityApi.updateWorkRecord).toHaveBeenCalledWith(101, 602, {
       translatedVolume: 5.75,
@@ -624,7 +636,7 @@ describe('TranslatorActivityDetailPage', () => {
     expect(translatorActivityApi.createWorkRecord).not.toHaveBeenCalled()
   })
 
-  it('creates a daily record and shows success', async () => {
+  it('confirms and saves a daily record, then returns to the activity list', async () => {
     const user = userEvent.setup()
     const todayLocal = todayLocalDateString()
     const updatedActivity: ActivityDetail = {
@@ -651,13 +663,17 @@ describe('TranslatorActivityDetailPage', () => {
     await user.type(screen.getByLabelText('Translated pages'), '4.5')
     await user.click(screen.getByRole('button', { name: 'Save record' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Daily record saved.')
+    expect(screen.getByRole('heading', { name: 'Save this daily record?' })).toBeInTheDocument()
+    expect(screen.getByText(/4.50 pages translated/)).toBeInTheDocument()
+    expect(translatorActivityApi.createWorkRecord).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Confirm save' }))
+
     expect(translatorActivityApi.createWorkRecord).toHaveBeenCalledWith(101, {
       recordDate: todayLocal,
       translatedVolume: 4.5,
       workHours: null,
     })
-    expect(screen.getByRole('heading', { name: 'Record daily work' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Assigned activities' })).toBeInTheDocument()
   })
 
 
@@ -732,6 +748,7 @@ describe('TranslatorActivityDetailPage', () => {
     await user.type(screen.getByLabelText('Hours (optional)'), '1')
     await user.type(screen.getByLabelText('Minutes'), '30')
     await user.click(screen.getByRole('button', { name: 'Save record' }))
+    await user.click(screen.getByRole('button', { name: 'Confirm save' }))
 
     expect(translatorActivityApi.createWorkRecord).toHaveBeenCalledWith(101, {
       recordDate: todayLocal,
@@ -771,6 +788,7 @@ describe('TranslatorActivityDetailPage', () => {
     await user.clear(screen.getByLabelText('Translated pages'))
     await user.type(screen.getByLabelText('Translated pages'), '6.25')
     await user.click(screen.getByRole('button', { name: 'Update record' }))
+    await user.click(screen.getByRole('button', { name: 'Confirm save' }))
 
     expect(translatorActivityApi.updateWorkRecord).toHaveBeenCalledWith(101, 700, {
       translatedVolume: 6.25,

@@ -64,6 +64,22 @@ const progress: ManagerActivityProgress = {
     weekStartDate: '2026-11-30',
     updatedAt: '2026-11-30T09:00:00Z',
   },
+  estimateHistory: [
+    {
+      remainingVolume: '24.50',
+      estimatedTotalVolume: '39.25',
+      historicalEstimateAvailable: true,
+      weekStartDate: '2026-11-30',
+      updatedAt: '2026-11-30T09:00:00Z',
+    },
+    {
+      remainingVolume: '31.00',
+      estimatedTotalVolume: '45.75',
+      historicalEstimateAvailable: true,
+      weekStartDate: '2026-11-23',
+      updatedAt: '2026-11-23T08:30:00Z',
+    },
+  ],
 }
 
 function renderAt(section = 'progress') {
@@ -141,12 +157,14 @@ describe('ManagerActivityProgressPage', () => {
     expect(within(card).getByText('pages')).toBeInTheDocument()
   })
 
-  it('renders the latest estimate with an explicit gap instead of an invented trend', async () => {
+  it('renders every recorded weekly estimate newest first without inventing a trend', async () => {
     renderAt('estimates')
 
     expect(await screen.findByRole('heading', { name: 'Weekly estimate history' })).toBeInTheDocument()
-    expect(screen.getByText(/24.50 pages remaining/)).toBeInTheDocument()
-    expect(screen.getByText(/No earlier weekly points are available/)).toBeInTheDocument()
+    expect(screen.getByText(/24.50/)).toBeInTheDocument()
+    expect(screen.getByText(/31/)).toBeInTheDocument()
+    expect(screen.getByText(/2 recorded weeks are shown, newest first/)).toBeInTheDocument()
+    expect(screen.queryByText(/backlog/)).not.toBeInTheDocument()
     expect(screen.queryByText(/%/)).not.toBeInTheDocument()
   })
 

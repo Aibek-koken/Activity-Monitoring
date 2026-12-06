@@ -12,6 +12,14 @@ export interface ManagerActivitySummary {
   volumeUnitLabel?: string
 }
 
+export interface ManagerEstimatePoint {
+  remainingVolume: number | string
+  estimatedTotalVolume?: number | string | null
+  historicalEstimateAvailable?: boolean
+  weekStartDate: string
+  updatedAt: string
+}
+
 export interface ManagerActivityProgress {
   activity: ManagerActivitySummary
   workedHours?: number | string | null
@@ -22,11 +30,6 @@ export interface ManagerActivityProgress {
   missingHoursRecordCount: number
   reportingTranslatorCount: number
   lastRecordDate?: string | null
-  latestEstimate?: {
-    remainingVolume: number | string
-    estimatedTotalVolume?: number | string | null
-    historicalEstimateAvailable?: boolean
-    weekStartDate: string
-    updatedAt: string
-  } | null
+  latestEstimate?: ManagerEstimatePoint | null
+  estimateHistory?: ManagerEstimatePoint[]
 }

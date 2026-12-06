@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutationFeedback } from '../components/Feedback'
+import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { PageTemplate } from '../components/PageTemplate'
 import { PdfReviewViewer } from '../components/PdfReviewViewer'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
@@ -88,6 +89,7 @@ export function ChiefEditorReviewDetailPage() {
   const [skipDeleteConfirm, setSkipDeleteConfirm] = useState(() => localStorage.getItem('easylang:skip-mark-delete-confirm') === 'true')
   const [rememberSkipDelete, setRememberSkipDelete] = useState(false)
   const [showCycles, setShowCycles] = useState(false)
+  const savedDraft = useRef({ hours: '', minutes: '', feedback: '', correctionPages: '' })
 
   const loadReview = useCallback(async () => {
     if (!Number.isSafeInteger(reviewId) || reviewId <= 0) {
@@ -101,10 +103,20 @@ export function ChiefEditorReviewDetailPage() {
       const loaded = await chiefEditorApi.getReview(reviewId)
       setReview(loaded)
       const totalMinutes = loaded.expectedCheckingHours == null ? null : Math.round(Number(loaded.expectedCheckingHours) * 60)
-      setHours(totalMinutes == null ? '' : String(Math.floor(totalMinutes / 60)))
-      setMinutes(totalMinutes == null ? '' : String(totalMinutes % 60))
-      setFeedback(loaded.feedback ?? '')
-      setCorrectionPages(loaded.correctionPageNumbers?.length ? loaded.correctionPageNumbers.join(', ') : '')
+      const loadedHours = totalMinutes == null ? '' : String(Math.floor(totalMinutes / 60))
+      const loadedMinutes = totalMinutes == null ? '' : String(totalMinutes % 60)
+      const loadedFeedback = loaded.feedback ?? ''
+      const loadedPages = loaded.correctionPageNumbers?.length ? loaded.correctionPageNumbers.join(', ') : ''
+      setHours(loadedHours)
+      setMinutes(loadedMinutes)
+      setFeedback(loadedFeedback)
+      setCorrectionPages(loadedPages)
+      savedDraft.current = {
+        hours: loadedHours,
+        minutes: loadedMinutes,
+        feedback: loadedFeedback,
+        correctionPages: loadedPages,
+      }
     } catch (caught) {
       setLoadError(errorMessage(caught, 'This review could not be loaded. Check the API connection and try again.'))
     } finally {
@@ -154,8 +166,11 @@ export function ChiefEditorReviewDetailPage() {
       const updated = await chiefEditorApi.updateExpectedTime(reviewId, value)
       setReview(updated)
       const savedMinutes = Math.round(Number(updated.expectedCheckingHours ?? value) * 60)
-      setHours(String(Math.floor(savedMinutes / 60)))
-      setMinutes(String(savedMinutes % 60))
+      const nextHours = String(Math.floor(savedMinutes / 60))
+      const nextMinutes = String(savedMinutes % 60)
+      setHours(nextHours)
+      setMinutes(nextMinutes)
+      savedDraft.current = { ...savedDraft.current, hours: nextHours, minutes: nextMinutes }
       setTimeSaved(true)
       notify({
         message: `Checking time saved · ${updated.activityNumber} · ${formatCheckingTime(value)}`,
@@ -215,7 +230,7 @@ export function ChiefEditorReviewDetailPage() {
       setReview(updated)
       setFeedback(updated.feedback ?? '')
       setEditingAnnotation(null)
-      navigate(`/chief-editor?project=${updated.projectId}`, {
+      navigate(`/chief-editor/queue?project=${updated.projectId}`, {
         replace: true,
         state: { decisionNotice: `${updated.activityNumber}: ${resultLabels[result].toLowerCase()}. The version is closed and removed from the open queue.` },
       })
@@ -330,6 +345,15 @@ export function ChiefEditorReviewDetailPage() {
   const isOpen = review?.result == null
   const isPdf = review?.document?.contentType === 'application/pdf'
   const knownHours = toNumberOrNull(review?.expectedCheckingHours)
+  const hasDraft = Boolean(
+    hours !== savedDraft.current.hours
+    || minutes !== savedDraft.current.minutes
+    || feedback !== savedDraft.current.feedback
+    || correctionPages !== savedDraft.current.correctionPages
+    || (editingAnnotation && (editComment !== (editingAnnotation.comment ?? '') || editReplacement !== (editingAnnotation.suggestedReplacement ?? ''))),
+  )
+  useUnsavedChanges(hasDraft && !isSavingTime && !decisionInProgress)
+
   const totalAnnotations = review?.annotations.length ?? 0
   const annotationIndex = useMemo(() => {
     const map = new Map<number, number>()
@@ -353,12 +377,12 @@ export function ChiefEditorReviewDetailPage() {
           </>
         ) : undefined}
         backLabel={review ? review.projectName : 'Review queue'}
-        backTo={review ? `/chief-editor?project=${review.projectId}` : '/chief-editor'}
+        backTo={review ? `/chief-editor/queue?project=${review.projectId}` : '/chief-editor/queue'}
         breadcrumb={review ? [
-          { label: 'Review queue', to: '/chief-editor' },
-          { label: review.projectName, to: `/chief-editor?project=${review.projectId}` },
+          { label: 'Review queue', to: '/chief-editor/queue' },
+          { label: review.projectName, to: `/chief-editor/queue?project=${review.projectId}` },
           { label: `${review.activityNumber} · Cycle ${review.cycleNumber}` },
-        ] : [{ label: 'Review queue', to: '/chief-editor' }]}
+        ] : [{ label: 'Review queue', to: '/chief-editor/queue' }]}
         description={review ? (
           <span className="page-description-line">
             <span className={`review-kind review-kind--${review.kind.toLowerCase()}`}>{kindLabels[review.kind]}</span>
@@ -388,7 +412,7 @@ export function ChiefEditorReviewDetailPage() {
               <p>{loadError}</p>
             </div>
             <div className="inline-error__actions">
-              <Link className="button button--secondary" to="/chief-editor">Back to queue</Link>
+              <Link className="button button--secondary" to="/chief-editor/queue">Back to queue</Link>
               <button className="button button--secondary" type="button" onClick={() => void loadReview()}>
                 <RefreshCw size={17} aria-hidden="true" /> Retry
               </button>

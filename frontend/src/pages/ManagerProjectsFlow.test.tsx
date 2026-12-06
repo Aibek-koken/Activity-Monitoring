@@ -46,7 +46,7 @@ describe('Project Manager project flow', () => {
   })
   afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-  it('creates a project with a responsible Chief Editor and opens its detail route', async () => {
+  it('creates a project with a responsible Chief Editor and keeps the project list visible', async () => {
     vi.mocked(projectManagerApi.createProject).mockResolvedValue({ ...project, activities: [] })
     renderAt('/project-manager/projects')
     fireEvent.click(screen.getByRole('button', { name: 'New project' }))
@@ -54,7 +54,8 @@ describe('Project Manager project flow', () => {
     fireEvent.change(await screen.findByLabelText('Responsible Chief Editor'), { target: { value: '9' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }))
     await waitFor(() => expect(projectManagerApi.createProject).toHaveBeenCalledWith('New Legal Portal', 9))
-    expect(await screen.findByText('Editorial team')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /New Legal Portal/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Projects' })).toBeInTheDocument()
   })
 
   it('creates a draft activity without a team and opens its assignment page', async () => {

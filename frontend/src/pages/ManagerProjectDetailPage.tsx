@@ -3,6 +3,8 @@ import { ArrowRight, ClipboardList, Pencil, Plus } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { ManagerTeamPicker } from '../components/ManagerTeamPicker'
+import { ProjectTeamDialog } from '../components/ProjectTeamDialog'
+import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { formatDate } from '../lib/activity-format'
 import { ApiError, projectManagerApi, type ManagerProject, type ManagerTranslatorOption } from '../lib/api'
@@ -30,6 +32,8 @@ export function ManagerProjectDetailPage() {
   const [assistantIds, setAssistantIds] = useState<number[]>([])
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [teamDialogOpen, setTeamDialogOpen] = useState(false)
+  useUnsavedChanges(Boolean(number.trim() || name.trim() || startDate || dueDate || responsibleId || assistantIds.length))
 
   useEffect(() => {
     setLoading(true)
@@ -95,7 +99,7 @@ export function ManagerProjectDetailPage() {
             <div><span>Supporting editors</span><strong>{project.additionalChiefEditors?.length ? project.additionalChiefEditors.map((editor) => editor.name).join(', ') : 'None'}</strong></div>
             <div><span>Final checks</span><strong>{project.responsibleChiefEditorName ? 'Ready for submission' : 'Assign before submission'}</strong></div>
           </div>
-          <Link className="button button--secondary manager-editorial-team__link" to="/project-manager/chief-editors">Manage Chief Editors</Link>
+          <button className="button button--secondary manager-editorial-team__link" onClick={() => setTeamDialogOpen(true)} type="button">Manage project team</button>
         </section>
         <form className="profile-card manager-create" onSubmit={(event) => void create(event)}>
           <div className="manager-create__heading"><ClipboardList size={22} aria-hidden="true" /><div><h2>New activity</h2><p>Add the details and team now, or save a draft to assign people later.</p></div></div>
@@ -109,6 +113,17 @@ export function ManagerProjectDetailPage() {
         <section className="profile-card manager-project-list"><div className="manager-list-head"><div><h2>Activities</h2><p>Open an activity to see its assignment.</p></div></div>
           {project.activities.length === 0 ? <p className="manager-empty">No activities yet. Create one above to start this project.</p> : <div className="manager-project-rows">{project.activities.map((activity) => <Link className="manager-project-row" key={activity.id} to={`/project-manager/projects/${id}/activities/${activity.id}`}><span className="manager-project-row__icon"><ClipboardList size={19} aria-hidden="true" /></span><span><strong>{activity.number} · {activity.name}</strong><small>{activity.responsibleTranslatorName || 'No responsible translator yet'}{activity.assistantTranslators?.length ? ` · ${activity.assistantTranslators.length} supporting` : ''}</small></span><span className="manager-project-row__status">{activity.status.replaceAll('_', ' ').toLowerCase()}</span><ArrowRight size={18} aria-hidden="true" /></Link>)}</div>}
         </section>
+        {teamDialogOpen && project && (
+          <ProjectTeamDialog
+            onChanged={async () => {
+              const updated = await projectManagerApi.project(id)
+              setProject(updated)
+              await reload()
+            }}
+            onClose={() => setTeamDialogOpen(false)}
+            project={project}
+          />
+        )}
       </>}
     </div>
   </WorkspaceLayout>

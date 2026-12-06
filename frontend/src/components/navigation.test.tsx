@@ -3,7 +3,7 @@ import { chiefEditorNavigation } from './ChiefEditorNavigation'
 import { managerNavigation } from './ManagerNavigation'
 
 describe('role navigation configuration', () => {
-  it('gives the Chief Editor three flat destinations with live indicators', () => {
+  it('gives the Chief Editor projects-first flat destinations with live indicators', () => {
     const items = chiefEditorNavigation(
       [{ id: 21, projectName: 'Legal Portal', responsible: true, createdDate: '2026-08-15' }],
       {
@@ -16,11 +16,11 @@ describe('role navigation configuration', () => {
         completeForecast: false,
       },
     )
-    expect(items.map((item) => item.label)).toEqual(['Review queue', 'Workload', 'My projects'])
-    expect(items.map((item) => item.to)).toEqual(['/chief-editor', '/chief-editor/workload', '/chief-editor/projects'])
-    expect(items[0].indicator).toBe(4)
-    expect(items[1].indicator).toBe('4 h left')
-    expect(items[2].indicator).toBe(1)
+    expect(items.map((item) => item.label)).toEqual(['Projects', 'Review queue', 'Workload'])
+    expect(items.map((item) => item.to)).toEqual(['/chief-editor', '/chief-editor/queue', '/chief-editor/workload'])
+    expect(items[0].indicator).toBe(1)
+    expect(items[1].indicator).toBe(4)
+    expect(items[2].indicator).toBe('4 h left')
     expect(items.every((item) => (item as { subItems?: unknown }).subItems === undefined)).toBe(true)
   })
 
@@ -50,8 +50,8 @@ describe('role navigation configuration', () => {
 
   it('shows an unknown workload as a dash, never zero', () => {
     const items = chiefEditorNavigation([], null)
-    expect(items[0].indicator).toBe('—')
+    expect(items[0].indicator).toBe('0')
     expect(items[1].indicator).toBe('—')
-    expect(items[2].indicator).toBe('0')
+    expect(items[2].indicator).toBe('—')
   })
 })

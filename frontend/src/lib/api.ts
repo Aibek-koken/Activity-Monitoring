@@ -388,6 +388,7 @@ export interface ManagerTranslator {
   initials: string
   available: boolean
   openActivities: number
+  activeResponsibleCount?: number
 }
 
 export interface ManagerAssignment {
@@ -432,6 +433,21 @@ export interface ManagerProject {
   responsibleChiefEditorId: number | null
   responsibleChiefEditorName: string | null
   additionalChiefEditors?: ManagerProjectEditor[]
+}
+
+export interface CreateUserPayload {
+  fullName: string
+  email: string
+  password: string
+  role: 'TRANSLATOR' | 'CHIEF_EDITOR'
+}
+
+export interface CreatedUser {
+  id: number
+  fullName: string
+  email: string
+  initials: string
+  role: 'TRANSLATOR' | 'CHIEF_EDITOR'
 }
 
 export interface ManagerTranslatorOption {
@@ -490,6 +506,12 @@ export const projectManagerApi = {
     return request('/v1/project-manager/projects', {
       method: 'POST', headers: { [token.headerName]: token.token },
       body: JSON.stringify({ name, responsibleChiefEditorId }),
+    })
+  },
+  async createUser(payload: CreateUserPayload): Promise<CreatedUser> {
+    const token = await csrf()
+    return request('/v1/project-manager/users', {
+      method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),
     })
   },
   async updateProject(projectId: number, name: string): Promise<ManagerProject> {

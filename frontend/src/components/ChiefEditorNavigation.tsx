@@ -31,12 +31,19 @@ export function chiefEditorNavigation(
   return [
     {
       end: true,
+      icon: <BriefcaseBusiness size={18} aria-hidden="true" />,
+      indicator: projects.length === 0 ? '0' : projects.length,
+      indicatorLabel: `${projects.length} assigned ${projects.length === 1 ? 'project' : 'projects'}`,
+      label: 'Projects',
+      to: '/chief-editor',
+    },
+    {
       icon: <ClipboardCheck size={18} aria-hidden="true" />,
       indicator: openCount == null ? '—' : openCount,
       indicatorLabel: openCount == null ? 'Open version count unavailable' : `${openCount} open versions`,
       indicatorTone: workload?.queueExceedsWeek ? 'warning' : 'neutral',
       label: 'Review queue',
-      to: '/chief-editor',
+      to: '/chief-editor/queue',
     },
     {
       icon: <Gauge size={18} aria-hidden="true" />,
@@ -45,13 +52,6 @@ export function chiefEditorNavigation(
       indicatorTone: workloadTone,
       label: 'Workload',
       to: '/chief-editor/workload',
-    },
-    {
-      icon: <BriefcaseBusiness size={18} aria-hidden="true" />,
-      indicator: projects.length === 0 ? '0' : projects.length,
-      indicatorLabel: `${projects.length} assigned ${projects.length === 1 ? 'project' : 'projects'}`,
-      label: 'My projects',
-      to: '/chief-editor/projects',
     },
   ]
 }

@@ -42,8 +42,17 @@ describe('ProjectManagerEditorsPage', () => {
   })
   afterEach(() => { cleanup(); vi.resetAllMocks() })
 
+  it('shows the project assignment list before opening a project', async () => {
+    render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { name: 'Projects and assigned editors' })).toBeInTheDocument()
+    expect(screen.getByText(/Responsible: Elias Brooks/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Legal Portal/ }))
+    expect(await screen.findByText('Assigned editors')).toBeInTheDocument()
+  })
+
   it('shows actual queue metrics and excludes unknown capacity from assignment choices', async () => {
     render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: /Legal Portal/ }))
     expect(await screen.findByText('Elias Brooks')).toBeInTheDocument()
     expect(screen.getByText('Overloaded')).toBeInTheDocument()
     expect(screen.getByText('Forecast incomplete — spare capacity is not confirmed.')).toBeInTheDocument()
@@ -54,6 +63,7 @@ describe('ProjectManagerEditorsPage', () => {
 
   it('confirms assignment and reloads the project', async () => {
     render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: /Legal Portal/ }))
     fireEvent.change(await screen.findByLabelText('Choose additional editor'), { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Assign editor' }))
     expect(managerEditorApi.assign).not.toHaveBeenCalled()
@@ -67,6 +77,7 @@ describe('ProjectManagerEditorsPage', () => {
   it('transfers only after confirmation with the expected current editor', async () => {
     vi.mocked(managerEditorApi.projectEditors).mockResolvedValue({ ...project, assignedEditors: [...project.assignedEditors, { editor: candidate, responsible: false }], candidates: [unknown] })
     render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: /Legal Portal/ }))
     fireEvent.change(await screen.findByLabelText('Transfer EL-001 to'), { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Transfer' }))
     expect(managerEditorApi.transfer).not.toHaveBeenCalled()
@@ -87,10 +98,11 @@ describe('ProjectManagerEditorsPage', () => {
   })
 
   it('allows retry after a project fetch fails', async () => {
-    vi.mocked(managerEditorApi.projectEditors).mockRejectedValueOnce(new Error('offline'))
+    vi.mocked(managerEditorApi.projects).mockRejectedValueOnce(new Error('offline'))
     render(<MemoryRouter><ProjectManagerEditorsPage /></MemoryRouter>)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    expect(await screen.findByText('Assigned editors')).toBeInTheDocument()
+    vi.mocked(managerEditorApi.projects).mockResolvedValue({ projects: [project] })
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Legal Portal')).toBeInTheDocument()
   })
 })

@@ -108,6 +108,18 @@ export function ChiefEditorDashboardPage() {
             Open next version <ArrowRight aria-hidden="true" size={17} />
           </Link>
         ) : undefined}
+        backLabel="Projects"
+        backTo="/chief-editor"
+        breadcrumb={projectId
+          ? [
+              { label: 'Projects', to: '/chief-editor' },
+              { label: projects.find((project) => project.id === projectId)?.projectName ?? 'Project' },
+              { label: 'Review queue' },
+            ]
+          : [
+              { label: 'Projects', to: '/chief-editor' },
+              { label: 'Review queue' },
+            ]}
         description="Open versions across all your projects, newest first. Known checking hours stay separate from versions without an estimate."
         title="Review queue"
       >

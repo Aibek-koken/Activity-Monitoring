@@ -6,6 +6,7 @@ import { NoDataPanel, NotReportedRow } from '../components/Presentation'
 import { PageTemplate } from '../components/PageTemplate'
 import { ReviewMarkedDocumentDialog } from '../components/ReviewMarkedDocumentDialog'
 import { TranslatorReviewHistory } from '../components/TranslatorReviewHistory'
+import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { activityStatusLabels, formatCheckingTime, formatDate, formatDateTimeInAlmaty, formatPages, formatVolume, formatWeekRange, formatWorkHours, statusClassName, toNumberOrNull } from '../lib/activity-format'
 import { ApiError, editRequestApi, translatorActivityApi } from '../lib/api'
@@ -30,6 +31,18 @@ interface RecordFieldErrors {
   workMinutes?: string
   reworkPages?: string
 }
+
+type PendingSave =
+  | {
+      kind: 'record'
+      date: string
+      translatedVolume: number
+      workHours: number | null
+      reworkPages?: number
+      recordToUpdate: WorkRecord | null
+      approvedEditId?: number
+    }
+  | { kind: 'estimate'; value: number }
 
 function validateReworkPages(value: string): string | undefined {
   const trimmed = value.trim()
@@ -106,6 +119,7 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
   const [estimateError, setEstimateError] = useState<string | null>(null)
   const [estimateSuccess, setEstimateSuccess] = useState<string | null>(null)
   const [isEstimateSaving, setIsEstimateSaving] = useState(false)
+  const [pendingSave, setPendingSave] = useState<PendingSave | null>(null)
   const [isFinishConfirming, setIsFinishConfirming] = useState(false)
   const [isLifecycleSaving, setIsLifecycleSaving] = useState(false)
   const [lifecycleError, setLifecycleError] = useState<string | null>(null)
@@ -126,6 +140,15 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
   const [todayLocal] = useState(todayLocalDateString)
   const latestAllowedDate = latestAllowedRecordDateString()
   const workRecords = useMemo(() => activity?.workRecords ?? [], [activity?.workRecords])
+  const savedEstimateValue = activity?.currentWeekEstimate == null
+    ? ''
+    : inputValue(toNumberOrNull(activity.currentWeekEstimate.remainingTextVolume) ?? 0)
+  const hasRecordDraft = Boolean(
+    translatedVolume.trim() || reworkPages.trim() || workHours.trim() || workMinutes.trim()
+    || recordDate !== todayLocal,
+  )
+  const hasEstimateDraft = Boolean(activity && estimateValue !== savedEstimateValue)
+  useUnsavedChanges((hasRecordDraft || hasEstimateDraft) && !isSaving && !isEstimateSaving)
   const isHistoryRangeInvalid = Boolean(historyFrom && historyTo && historyFrom > historyTo)
   const visibleWorkRecords = useMemo(() => workRecords.filter((record) => (
     (!historyFrom || record.recordDate >= historyFrom) && (!historyTo || record.recordDate <= historyTo)
@@ -330,7 +353,7 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
     setFormSuccess(null)
   }
 
-  const handleRecordSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleRecordSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!activity) return
 
@@ -349,40 +372,70 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
       return
     }
 
-    const payload = {
+    const existingRecordForDate = workRecords.find((record) => record.recordDate === recordDate) ?? null
+    if (!editingRecord && existingRecordForDate) {
+      setFormError('A record already exists for this date. Request permission to edit it from Daily history.')
+      return
+    }
+    if (editingRecord && !approvedEdit) {
+      setFormError('A Project Manager must approve one edit before this record can change.')
+      return
+    }
+
+    setPendingSave({
+      kind: 'record',
+      date: recordDate,
       translatedVolume: canRecordReworkOnly && !translatedVolume.trim() ? 0 : Number(translatedVolume.trim()),
       workHours: workTimePayload(workHours, workMinutes),
       ...(reworkPages.trim() ? { reworkPages: Number(reworkPages.trim()) } : {}),
-    }
+      recordToUpdate: editingRecord,
+      approvedEditId: approvedEdit?.id,
+    })
+  }
 
+  const nextStepAfterSave = (updated: ActivityDetail) => {
+    if (!updated.currentWeekEstimate) {
+      return { label: 'Add weekly estimate', to: `/translator/activities/${updated.id}/estimate${location.search}` }
+    }
+    if (updated.permissions?.canFinish) {
+      return { label: 'Finish activity', to: `/translator/activities/${updated.id}/versions${location.search}` }
+    }
+    return undefined
+  }
+
+  const returnToList = (updated: ActivityDetail, badge: string, tone: 'saved' | 'complete') => {
+    navigate('/translator', {
+      state: { highlightActivityId: updated.id, highlightBadge: badge, highlightTone: tone },
+    })
+  }
+
+  const commitRecordSave = async (pending: Extract<PendingSave, { kind: 'record' }>) => {
+    if (!activity) return
     setIsSaving(true)
     setFieldErrors({})
     setFormError(null)
     setFormSuccess(null)
-
+    const recordToUpdate = pending.recordToUpdate
+    const payload = {
+      translatedVolume: pending.translatedVolume,
+      workHours: pending.workHours,
+      ...(pending.reworkPages != null ? { reworkPages: pending.reworkPages } : {}),
+    }
     try {
-      const existingRecordForDate = workRecords.find((record) => record.recordDate === recordDate) ?? null
-      if (!editingRecord && existingRecordForDate) {
-        setFormError('A record already exists for this date. Request permission to edit it from Daily history.')
-        return
-      }
-      const recordToUpdate = editingRecord
-      if (recordToUpdate && !approvedEdit) {
-        setFormError('A Project Manager must approve one edit before this record can change.')
-        return
-      }
       const updatedActivity = recordToUpdate
-        ? await translatorActivityApi.updateWorkRecord(activity.id, recordToUpdate.id, { ...payload, editRequestId: approvedEdit?.id })
-        : await translatorActivityApi.createWorkRecord(activity.id, { recordDate, ...payload })
+        ? await translatorActivityApi.updateWorkRecord(activity.id, recordToUpdate.id, { ...payload, editRequestId: pending.approvedEditId })
+        : await translatorActivityApi.createWorkRecord(activity.id, { recordDate: pending.date, ...payload })
       setActivity(updatedActivity)
       setEditingRecordId(recordToUpdate?.id ?? null)
       setFormSuccess(recordToUpdate ? 'Daily record updated.' : 'Daily record saved.')
       notify({
-        message: `${recordToUpdate ? 'Daily record updated' : 'Daily record added'} · ${activity.activityNumber} · ${formatPages(payload.translatedVolume)} on ${formatDate(recordToUpdate?.recordDate ?? recordDate)}`,
+        message: `${recordToUpdate ? 'Daily record updated' : 'Daily record saved'} · ${activity.activityNumber} · ${formatPages(payload.translatedVolume)} on ${formatDate(pending.date)}`,
         tone: 'success',
+        nextAction: nextStepAfterSave(updatedActivity),
       })
-      flash('daily-entry', recordToUpdate ? 'Updated' : 'Added')
-      if (recordToUpdate) { setEditingRecordId(null); void loadEditRequests() }
+      if (recordToUpdate) void loadEditRequests()
+      setPendingSave(null)
+      returnToList(updatedActivity, recordToUpdate ? 'Record updated' : 'Record saved', 'saved')
     } catch (saveError) {
       if (saveError instanceof ApiError) {
         setFieldErrors(saveError.fieldErrors)
@@ -394,12 +447,13 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
       } else {
         setFormError('Daily record could not be saved. Try again.')
       }
+      setPendingSave(null)
     } finally {
       setIsSaving(false)
     }
   }
 
-  const handleEstimateSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleEstimateSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!activity || isEstimateSaving) return
 
@@ -409,16 +463,23 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
       setEstimateSuccess(null)
       return
     }
+    setEstimateError(null)
+    setEstimateSuccess(null)
+    setPendingSave({ kind: 'estimate', value: Number(value) })
+  }
 
+  const commitEstimateSave = async (pending: Extract<PendingSave, { kind: 'estimate' }>) => {
+    if (!activity) return
     setIsEstimateSaving(true)
     setEstimateError(null)
     setEstimateSuccess(null)
     const previousEstimate = toNumberOrNull(activity.currentWeekEstimate?.remainingTextVolume)
     try {
-      setActivity(await translatorActivityApi.saveCurrentEstimate(activity.id, Number(value)))
+      const updated = await translatorActivityApi.saveCurrentEstimate(activity.id, pending.value)
+      setActivity(updated)
       setEstimateSuccess('Weekly estimate saved.')
       notify({
-        message: `Weekly estimate saved · ${activity.activityNumber} · ${formatPages(Number(value))} remaining`,
+        message: `Weekly estimate saved · ${activity.activityNumber} · ${formatPages(pending.value)} remaining`,
         tone: 'success',
         undo: previousEstimate == null ? undefined : {
           mode: 'inverse',
@@ -428,8 +489,12 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
           },
           revertedMessage: `Weekly estimate restored to ${formatPages(previousEstimate)}`,
         },
+        nextAction: pending.value === 0 && updated.permissions?.canFinish
+          ? { label: 'Finish activity', to: `/translator/activities/${updated.id}/versions${location.search}` }
+          : nextStepAfterSave(updated),
       })
-      flash('weekly-estimate', 'Updated')
+      setPendingSave(null)
+      returnToList(updated, pending.value === 0 ? 'Ready to finish' : 'Estimate saved', 'saved')
     } catch (saveError) {
       setEstimateError(saveError instanceof ApiError
         ? saveError.fieldErrors.remainingTextVolume ?? saveError.message
@@ -437,9 +502,16 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
       if (saveError instanceof ApiError && saveError.status === 409) {
         await loadActivity()
       }
+      setPendingSave(null)
     } finally {
       setIsEstimateSaving(false)
     }
+  }
+
+  const confirmPendingSave = () => {
+    if (!pendingSave) return
+    if (pendingSave.kind === 'record') void commitRecordSave(pendingSave)
+    else void commitEstimateSave(pendingSave)
   }
 
   const handleFinish = async () => {
@@ -452,8 +524,14 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
       setActivity(updated)
       setIsFinishConfirming(false)
       setLifecycleSuccess('Activity finished.')
-      notify({ message: `${activity.activityNumber} finished · ${activity.activityName}`, tone: 'success' })
-      flash('activity-identity', 'Finished')
+      notify({
+        message: `${activity.activityNumber} finished · ${activity.activityName}`,
+        tone: 'success',
+        nextAction: updated.permissions?.canSubmitForChecking
+          ? { label: 'Submit final version', to: `/translator/activities/${updated.id}/versions${location.search}` }
+          : undefined,
+      })
+      returnToList(updated, 'Finished', 'complete')
     } catch (actionError) {
       setLifecycleError(actionError instanceof ApiError
         ? actionError.message
@@ -1325,6 +1403,45 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
               </div>
             )}
           </>
+        )}
+
+        {pendingSave && (
+          <div className="notification-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSaving && !isEstimateSaving) setPendingSave(null) }}>
+            <section aria-modal="true" aria-labelledby="confirm-save-title" className="notification-dialog" role="dialog">
+              <header>
+                <h2 id="confirm-save-title">{pendingSave.kind === 'record'
+                  ? pendingSave.recordToUpdate ? 'Update this daily record?' : 'Save this daily record?'
+                  : 'Save this weekly estimate?'}</h2>
+                <button aria-label="Cancel save" disabled={isSaving || isEstimateSaving} onClick={() => setPendingSave(null)} type="button">×</button>
+              </header>
+              {pendingSave.kind === 'record' ? (
+                <>
+                  <p>{activity?.activityNumber} · {activity?.activityName}</p>
+                  <p className="edit-request-context">
+                    {formatPages(pendingSave.translatedVolume)} translated
+                    {pendingSave.reworkPages != null ? ` · ${formatPages(pendingSave.reworkPages)} rework` : ''}
+                    {' · '}{formatWorkHours(pendingSave.workHours)}
+                    {' · '}{formatDate(pendingSave.date)}
+                  </p>
+                  <p className="field-hint">Confirmation is required before a daily record is written. The Activity list opens after saving.</p>
+                </>
+              ) : (
+                <>
+                  <p>{activity?.activityNumber} · {activity?.activityName}</p>
+                  <p className="edit-request-context">{formatPages(pendingSave.value)} remaining this week</p>
+                  <p className="field-hint">{pendingSave.value === 0
+                    ? 'Saving zero makes Finish available. It does not finish the Activity until you confirm Finish.'
+                    : 'The earlier estimate remains in history. The Activity list opens after saving.'}</p>
+                </>
+              )}
+              <div className="notification-dialog__actions">
+                <button className="button button--secondary" disabled={isSaving || isEstimateSaving} onClick={() => setPendingSave(null)} type="button">Cancel</button>
+                <button className="button button--primary" aria-busy={isSaving || isEstimateSaving} disabled={isSaving || isEstimateSaving} onClick={confirmPendingSave} type="button">
+                  {isSaving || isEstimateSaving ? 'Saving…' : 'Confirm save'}
+                </button>
+              </div>
+            </section>
+          </div>
         )}
 
         {requestedRecordId != null && (

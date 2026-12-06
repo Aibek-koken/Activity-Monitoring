@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { AlertCircle, CheckCircle2, Info, Undo2, X } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 export type FeedbackTone = 'success' | 'error' | 'info'
 
@@ -35,7 +35,10 @@ export interface FeedbackOptions {
   tone?: FeedbackTone
   undo?: UndoSpec
   durationMs?: number
+  nextAction?: { label: string; to: string }
 }
+
+export type FlashTone = 'saved' | 'complete' | 'updated'
 
 interface FeedbackItem extends FeedbackOptions {
   id: number
@@ -48,7 +51,7 @@ interface FeedbackContextValue {
   notify: (options: FeedbackOptions) => void
   dismiss: (id: number) => void
   undo: (id: number) => Promise<void>
-  flash: (elementId: string, badge: string) => void
+  flash: (elementId: string, badge: string, tone?: FlashTone) => void
   clearFlashes: () => void
   runMutation: <T>(options: {
     action: () => Promise<T>
@@ -56,9 +59,11 @@ interface FeedbackContextValue {
     tone?: FeedbackTone
     highlightId?: string
     badge?: string
+    highlightTone?: FlashTone
     undo?: UndoSpec
     errorMessage?: string
     durationMs?: number
+    nextAction?: { label: string; to: string }
   }) => Promise<T>
 }
 
@@ -151,11 +156,12 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     }
   }, [notify, remove])
 
-  const flash = useCallback((elementId: string, badge: string) => {
+  const flash = useCallback((elementId: string, badge: string, tone: FlashTone = 'saved') => {
     const element = document.getElementById(elementId)
     if (!element) return
     element.setAttribute('data-flash', 'true')
     element.setAttribute('data-flash-badge', badge)
+    element.setAttribute('data-flash-tone', tone)
     element.classList.remove('is-flash')
     // Restart the CSS animation on repeated changes.
     void element.offsetWidth
@@ -173,9 +179,11 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     tone?: FeedbackTone
     highlightId?: string
     badge?: string
+    highlightTone?: FlashTone
     undo?: UndoSpec
     errorMessage?: string
     durationMs?: number
+    nextAction?: { label: string; to: string }
   }): Promise<T> => {
     try {
       const result = await options.action()
@@ -184,8 +192,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         tone: options.tone,
         undo: options.undo,
         durationMs: options.durationMs,
+        nextAction: options.nextAction,
       })
-      if (options.highlightId) flash(options.highlightId, options.badge ?? 'Updated')
+      if (options.highlightId) flash(options.highlightId, options.badge ?? 'Updated', options.highlightTone)
       return result
     } catch (error) {
       notify({
@@ -279,6 +288,11 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               {item.tone === 'error' ? <AlertCircle size={18} /> : item.tone === 'info' ? <Info size={18} /> : <CheckCircle2 size={18} />}
             </span>
             <p>{item.message}</p>
+            {item.nextAction && (
+              <Link className="feedback-message__action" onClick={() => dismiss(item.id)} to={item.nextAction.to}>
+                {item.nextAction.label}
+              </Link>
+            )}
             {item.undo && (
               <button className="feedback-message__undo" onClick={() => void undo(item.id)} type="button">
                 <Undo2 aria-hidden="true" size={16} /> {item.undo.label ?? 'Undo'}
@@ -303,11 +317,12 @@ const fallbackFeedback: FeedbackContextValue = {
   notify: () => {},
   dismiss: () => {},
   undo: async () => {},
-  flash: (elementId, badge) => {
+  flash: (elementId, badge, tone = 'saved') => {
     const element = document.getElementById(elementId)
     if (!element) return
     element.setAttribute('data-flash', 'true')
     element.setAttribute('data-flash-badge', badge)
+    element.setAttribute('data-flash-tone', tone)
   },
   clearFlashes: () => clearFlashAttributes(),
   runMutation: async (options) => {
@@ -317,6 +332,7 @@ const fallbackFeedback: FeedbackContextValue = {
       if (element) {
         element.setAttribute('data-flash', 'true')
         element.setAttribute('data-flash-badge', options.badge ?? 'Updated')
+        element.setAttribute('data-flash-tone', options.highlightTone ?? 'saved')
       }
     }
     return result

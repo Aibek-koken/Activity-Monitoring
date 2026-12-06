@@ -30,6 +30,7 @@ public final class ManagerProgressDtos {
             long missingHoursRecordCount,
             long reportingTranslatorCount,
             LocalDate lastRecordDate,
-            LatestEstimate latestEstimate
+            LatestEstimate latestEstimate,
+            List<LatestEstimate> estimateHistory
     ) {}
 }

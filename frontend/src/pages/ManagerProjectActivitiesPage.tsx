@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AlertCircle, ArrowRight, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutationFeedback } from '../components/Feedback'
@@ -6,6 +6,7 @@ import { FilterBar, FilterField, FilterSearch } from '../components/FilterBar'
 import { managerNavigation, useManagerProject, useManagerProjects } from '../components/ManagerNavigation'
 import { PageTemplate } from '../components/PageTemplate'
 import { ActivityLabel, NoDataPanel, StatusBadge } from '../components/Presentation'
+import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { activityStatusLabels, formatDate } from '../lib/activity-format'
 import { ApiError, projectManagerApi } from '../lib/api'
@@ -14,7 +15,6 @@ import type { ActivityStatus } from '../types/activity'
 export function projectSections(projectId: number) {
   return [
     { label: 'Activities', to: `/project-manager/projects/${projectId}`, end: true },
-    { label: 'Editorial team', to: `/project-manager/projects/${projectId}/team` },
     { label: 'New activity', to: `/project-manager/projects/${projectId}/activities/new` },
   ]
 }
@@ -32,8 +32,10 @@ export function ManagerProjectActivitiesPage() {
   const [name, setName] = useState('')
   const [saving, setSaving] = useState(false)
   const [fieldError, setFieldError] = useState('')
+  const handledRouteState = useRef(false)
   const query = params.get('q') ?? ''
   const status = params.get('status') ?? ''
+  useUnsavedChanges(Boolean(editing && project && name !== project.name))
 
   useEffect(() => {
     if (project) setName(project.name)
@@ -43,6 +45,9 @@ export function ManagerProjectActivitiesPage() {
     if (!project || loading) return
     const state = location.state as { createdActivityNumber?: string; createdProjectName?: string } | null
     if (!state) return
+    // React StrictMode invokes this effect twice in development. Notify once.
+    if (handledRouteState.current) return
+    handledRouteState.current = true
     if (state.createdProjectName) {
       notify({ message: `Project created · ${state.createdProjectName}`, tone: 'success' })
       flash('project-heading', 'Added')

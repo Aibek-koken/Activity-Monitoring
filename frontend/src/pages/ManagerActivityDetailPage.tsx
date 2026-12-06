@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CalendarDays, Pencil, UserRoundCheck } from 'lucide-react'
+import { CalendarDays, Pencil, Search, UserRoundCheck } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutationFeedback } from '../components/Feedback'
 import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
 import { ManagerTeamPicker } from '../components/ManagerTeamPicker'
 import { PageTemplate } from '../components/PageTemplate'
+import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { formatDate } from '../lib/activity-format'
 import { ApiError, projectManagerApi, type ManagerActivity, type ManagerTranslatorOption } from '../lib/api'
@@ -20,6 +21,7 @@ export function ManagerActivityDetailPage() {
   const [responsibleId, setResponsibleId] = useState('')
   const [assistantIds, setAssistantIds] = useState<number[]>([])
   const [newAssistantId, setNewAssistantId] = useState('')
+  const [assistantQuery, setAssistantQuery] = useState('')
   const [removeCandidate, setRemoveCandidate] = useState<number | null>(null)
   const [editing, setEditing] = useState(false)
   const [editNumber, setEditNumber] = useState('')
@@ -30,6 +32,14 @@ export function ManagerActivityDetailPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const hasDetailDraft = Boolean(activity && editing && (
+    editNumber !== activity.number
+    || editName !== activity.name
+    || editStart !== (activity.startDate || '')
+    || editDue !== (activity.dueDate || '')
+  ))
+  const hasTeamDraft = Boolean(activity?.status === 'DRAFT' && (responsibleId || assistantIds.length > 0))
+  useUnsavedChanges(hasDetailDraft || hasTeamDraft)
 
   useEffect(() => {
     setLoading(true)
@@ -166,6 +176,9 @@ export function ManagerActivityDetailPage() {
   const canChangeTeam = activity && ['ASSIGNED', 'IN_PROGRESS'].includes(activity.status)
   const availableAssistants = translators.filter((person) => person.id !== activity?.responsibleTranslatorId
     && !activity?.assistantTranslators?.some((assistant) => assistant.id === person.id))
+  const filteredAssistants = assistantQuery.trim()
+    ? availableAssistants.filter((person) => person.name.toLowerCase().includes(assistantQuery.trim().toLowerCase()))
+    : availableAssistants
 
   return <WorkspaceLayout role="PROJECT_MANAGER" title="Edit activity" navItems={managerNavigation(projects)}>
     <PageTemplate
@@ -187,7 +200,7 @@ export function ManagerActivityDetailPage() {
         <section className="profile-card manager-create manager-team-card" id="activity-team"><div className="manager-create__heading"><UserRoundCheck size={22} aria-hidden="true" /><div><h2>Translation team</h2><p>{activity.status === 'DRAFT' ? 'Assign one responsible translator and optional support to start work.' : 'The responsible translator owns this activity; supporting translators can also record work.'}</p></div></div>
           {activity.status === 'DRAFT' ? <><ManagerTeamPicker assistantIds={assistantIds} onAssistantChange={setAssistantIds} onResponsibleChange={setResponsibleId} responsibleId={responsibleId} translators={translators} /><button className="button button--primary" disabled={!responsibleId || saving} onClick={() => void assignTeam()} type="button">{saving ? 'Assigning…' : 'Assign team'}</button></> : <>
             <div className="manager-team-roster"><div><strong>Responsible</strong><span>{activity.responsibleTranslatorName || 'Not assigned'}</span></div><div><strong>Supporting translators</strong>{activity.assistantTranslators?.length ? <ul>{activity.assistantTranslators.map((assistant) => <li key={assistant.id}><span>{assistant.name}</span>{canChangeTeam && (removeCandidate === assistant.id ? <span className="manager-team-actions"><button className="button button--secondary button--compact" disabled={saving} onClick={() => void removeAssistant(assistant.id)} type="button">Confirm remove</button><button className="button button--secondary button--compact" onClick={() => setRemoveCandidate(null)} type="button">Keep</button></span> : <button className="manager-text-button" onClick={() => setRemoveCandidate(assistant.id)} type="button">Remove</button>)}</li>)}</ul> : <span>None yet</span>}</div></div>
-            {canChangeTeam && <div className="manager-create__fields"><label>Add supporting translator<select onChange={(event) => setNewAssistantId(event.target.value)} value={newAssistantId}><option value="">Choose a translator</option>{availableAssistants.map((person) => <option disabled={person.activeAssistantCount >= 10} key={person.id} value={person.id}>{person.name} · {person.activeAssistantCount}/10 assisting</option>)}</select></label><button className="button button--secondary" disabled={!newAssistantId || saving} onClick={() => void addAssistant()} type="button">Add assistant</button></div>}
+            {canChangeTeam && <div className="manager-create__fields"><label>Find translator<span className="filter-search"><Search aria-hidden="true" size={16} /><input onChange={(event) => setAssistantQuery(event.target.value)} placeholder="Search by name" type="search" value={assistantQuery} /></span></label><label>Add supporting translator<select onChange={(event) => setNewAssistantId(event.target.value)} value={newAssistantId}><option value="">Choose a translator</option>{filteredAssistants.map((person) => <option disabled={person.activeAssistantCount >= 10} key={person.id} value={person.id}>{person.name} · {person.activeAssistantCount}/10 assisting</option>)}</select>{assistantQuery && filteredAssistants.length === 0 && <small className="field-hint">No translator matches “{assistantQuery.trim()}”.</small>}</label><button className="button button--secondary" disabled={!newAssistantId || saving} onClick={() => void addAssistant()} type="button">Add assistant</button></div>}
             {canChangeTeam && <p className="manager-field-hint">To change the responsible translator, use <Link to={`/project-manager/staffing?activity=${activityKey}`}>Staffing</Link>. An assistant with recorded work cannot be removed.</p>}
           </>}
         </section>

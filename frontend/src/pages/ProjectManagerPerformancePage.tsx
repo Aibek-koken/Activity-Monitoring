@@ -82,8 +82,6 @@ export function ProjectManagerPerformancePage() {
   const { projects } = useManagerProjects()
   return <WorkspaceLayout role="PROJECT_MANAGER" title="Translator performance" navItems={managerNavigation(projects)}>
     <PageTemplate
-      backLabel="Command center"
-      backTo="/project-manager"
       breadcrumb={[
         { label: 'Command center', to: '/project-manager' },
         { label: 'Translator performance' },

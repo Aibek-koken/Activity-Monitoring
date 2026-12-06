@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { AlertCircle, ArrowRight, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useMutationFeedback } from '../components/Feedback'
 import { ActivityLabel, StatusBadge } from '../components/Presentation'
 import { PageTemplate } from '../components/PageTemplate'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
@@ -70,6 +71,7 @@ export function TranslatorActivitiesPage() {
   const [draftTo, setDraftTo] = useState('')
   const filterToolbarRef = useRef<HTMLDivElement>(null)
   const filterButtonRef = useRef<HTMLButtonElement>(null)
+  const { flash } = useMutationFeedback()
   const isDraftRangeInvalid = Boolean(draftFrom && draftTo && draftFrom > draftTo)
 
   const loadActivities = useCallback(async (search: string) => {
@@ -92,12 +94,38 @@ export function TranslatorActivitiesPage() {
     return () => window.clearTimeout(handle)
   }, [loadActivities, query])
 
-  const visibleActivities = useMemo(() => activities.filter((activity) => (
-    (assignment === 'all' || activity.responsible === (assignment === 'responsible'))
-    && (status ? activity.status === status : activity.status !== 'UNDER_CHECKING')
-    && (!assignedFrom || activity.assignedDate >= assignedFrom)
-    && (!assignedTo || activity.assignedDate <= assignedTo)
-  )), [activities, assignment, status, assignedFrom, assignedTo])
+  useEffect(() => {
+    if (isLoading) return
+    const state = location.state as { highlightActivityId?: number; highlightBadge?: string; highlightTone?: 'saved' | 'complete' } | null
+    if (!state?.highlightActivityId) return
+    const elementId = `translator-activity-${state.highlightActivityId}`
+    if (!document.getElementById(elementId)) return
+    const handle = window.setTimeout(() => {
+      flash(elementId, state.highlightBadge ?? 'Saved', state.highlightTone ?? 'saved')
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+    }, 0)
+    return () => window.clearTimeout(handle)
+  }, [activities, flash, isLoading, location.pathname, location.search, location.state, navigate])
+
+  const today = todayLocalDateString()
+  const visibleActivities = useMemo(() => activities
+    .filter((activity) => (
+      (assignment === 'all' || activity.responsible === (assignment === 'responsible'))
+      && (status ? activity.status === status : activity.status !== 'UNDER_CHECKING')
+      && (!assignedFrom || activity.assignedDate >= assignedFrom)
+      && (!assignedTo || activity.assignedDate <= assignedTo)
+    ))
+    .sort((a, b) => {
+      const rank = (activity: ActivitySummary) => {
+        if ((activity.status === 'ASSIGNED' || activity.status === 'IN_PROGRESS')
+          && activity.progress?.lastRecordDate !== today) return 0
+        if (activity.status === 'CORRECTION_REQUIRED') return 1
+        if (activity.status === 'FINISHED') return 2
+        return 3
+      }
+      return rank(a) - rank(b) || a.activityNumber.localeCompare(b.activityNumber)
+    }),
+  [activities, assignment, status, assignedFrom, assignedTo, today])
   const hasHiddenUnderCheckingActivities = !status && activities.some((activity) => (
     activity.status === 'UNDER_CHECKING'
     && (assignment === 'all' || activity.responsible === (assignment === 'responsible'))
@@ -114,7 +142,6 @@ export function TranslatorActivitiesPage() {
     if (next) navigate(`/translator/activities/${next.id}/daily${location.search}`, { replace: true })
   }, [activities, error, isLoading, location.hash, location.search, navigate])
 
-  const today = todayLocalDateString()
   const needsRecordToday = activities.filter((activity) => (
     (activity.status === 'ASSIGNED' || activity.status === 'IN_PROGRESS')
     && activity.progress?.lastRecordDate !== today
@@ -388,7 +415,7 @@ export function TranslatorActivitiesPage() {
               const hasRecords = recordCount > 0
               const total = toNumberOrNull(activity.progress?.totalTranslatedVolume)
               return (
-                <Link className="activity-row" key={activity.id} to={`/translator/activities/${activity.id}${detailSearch ? `?${detailSearch}` : ''}`}>
+                <Link className="activity-row" id={`translator-activity-${activity.id}`} key={activity.id} to={`/translator/activities/${activity.id}${detailSearch ? `?${detailSearch}` : ''}`}>
                   <span className="activity-row__main">
                     <ActivityLabel name={activity.activityName} number={activity.activityNumber} project={activity.projectName} />
                     <small>{activity.responsible ? 'Responsible' : 'Assisting'}</small>

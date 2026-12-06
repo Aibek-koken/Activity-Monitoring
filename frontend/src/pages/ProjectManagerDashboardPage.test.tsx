@@ -3,11 +3,11 @@ import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProjectManagerDashboardPage } from './ProjectManagerDashboardPage'
-import { managerProgressApi, projectManagerApi } from '../lib/api'
+import { ApiError, managerProgressApi, projectManagerApi } from '../lib/api'
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ retry: vi.fn() }) }))
 vi.mock('../components/WorkspaceLayout', () => ({ WorkspaceLayout: ({ children }: { children: ReactNode }) => <>{children}</> }))
-vi.mock('../lib/api', async (original) => ({ ...await original<typeof import('../lib/api')>(), projectManagerApi: { projects: vi.fn(), dashboard: vi.fn(), problemActivities: vi.fn(), replaceTranslator: vi.fn() }, managerProgressApi: { progress: vi.fn() } }))
+vi.mock('../lib/api', async (original) => ({ ...await original<typeof import('../lib/api')>(), projectManagerApi: { projects: vi.fn(), dashboard: vi.fn(), problemActivities: vi.fn(), replaceTranslator: vi.fn(), createUser: vi.fn() }, managerProgressApi: { progress: vi.fn() } }))
 
 const assignments = [
   { activityId: 1, projectId: 5, activityNumber: 'EL-101', activityName: 'Policy', projectName: 'Portal', status: 'IN_PROGRESS', translators: [{ translatorId: 10, translatorName: 'Maya Chen', responsible: true, assignedDate: '2026-12-01' }] },
@@ -40,6 +40,41 @@ describe('manager staffing decision desk', () => {
     expect(screen.getByRole('heading', { name: 'Replace the responsible translator?' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm replacement' }))
     await waitFor(() => expect(projectManagerApi.replaceTranslator).toHaveBeenCalledWith(1, 20))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Replace the responsible translator?' })).not.toBeInTheDocument())
+  })
+
+  it('keeps the replacement dialog open with the server reason when the assignment is rejected', async () => {
+    vi.mocked(projectManagerApi.replaceTranslator).mockRejectedValueOnce(
+      new ApiError(409, 'Translator has active assigned activities in your projects'),
+    )
+    render(<MemoryRouter><ProjectManagerDashboardPage /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: /Noor Patel/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Replace with Noor Patel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm replacement' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Translator has active assigned activities in your projects')
+    expect(screen.getByRole('heading', { name: 'Replace the responsible translator?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Staffing' })).toBeInTheDocument()
+  })
+
+  it('creates a user account and closes the dialog', async () => {
+    vi.mocked(projectManagerApi.createUser).mockResolvedValue({
+      id: 99, fullName: 'New Translator', email: 'new.translator@example.test', initials: 'NT', role: 'TRANSLATOR',
+    })
+    render(<MemoryRouter><ProjectManagerDashboardPage /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Create user' }))
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'New Translator' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new.translator@example.test' } })
+    fireEvent.change(screen.getByLabelText('Initial password'), { target: { value: 'DemoPass123!' } })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create user' }))
+
+    await waitFor(() => expect(projectManagerApi.createUser).toHaveBeenCalledWith({
+      fullName: 'New Translator',
+      email: 'new.translator@example.test',
+      password: 'DemoPass123!',
+      role: 'TRANSLATOR',
+    }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Create user' })).not.toBeInTheDocument())
   })
 
   it('marks priority in the activity list and filters the list by it', async () => {

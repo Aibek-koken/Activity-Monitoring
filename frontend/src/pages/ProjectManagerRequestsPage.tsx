@@ -48,8 +48,6 @@ export function ProjectManagerRequestsPage() {
 
   return <WorkspaceLayout role="PROJECT_MANAGER" title="Edit requests" navItems={managerNavigation(projects)}>
     <PageTemplate
-      backLabel="Command center"
-      backTo="/project-manager"
       breadcrumb={[
         { label: 'Command center', to: '/project-manager' },
         { label: 'Edit requests' },

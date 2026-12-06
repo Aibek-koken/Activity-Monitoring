@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 const accounts = [
   { role: 'Translator', path: '/translator', heading: 'Assigned activities' },
-  { role: 'Chief Editor', path: '/chief-editor', heading: 'Your projects' },
+  { role: 'Chief Editor', path: '/chief-editor', heading: 'Projects' },
   { role: 'Project Manager', path: '/project-manager', heading: 'Manager command center' },
 ] as const
 
@@ -28,10 +28,10 @@ for (const account of accounts) {
       await expect(page.getByRole('button', { name: 'Profile: Maya Chen' })).toBeVisible()
     } else if (account.role === 'Chief Editor') {
       await expect(page.getByRole('heading', { name: 'Assigned projects' })).toBeVisible()
-      await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Chief Editor navigation' })).toBeVisible()
     } else {
       await expect(page.getByRole('heading', { name: 'Problematic activities' })).toBeVisible()
-      await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Project Manager navigation' })).toBeVisible()
     }
     const otherRolePath = account.role === 'Translator' ? '/chief-editor' : '/translator'
     await page.goto(otherRolePath)

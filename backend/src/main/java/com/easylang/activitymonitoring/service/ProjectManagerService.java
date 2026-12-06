@@ -2,6 +2,8 @@ package com.easylang.activitymonitoring.service;
 
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ActivityAssignmentResponse;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.AssignedTranslatorResponse;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.CreateUserRequest;
+import com.easylang.activitymonitoring.dto.ProjectManagerDtos.CreateUserResponse;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.DashboardResponse;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.ReplaceTranslatorRequest;
 import com.easylang.activitymonitoring.dto.ProjectManagerDtos.TranslatorResponse;
@@ -14,21 +16,28 @@ import com.easylang.activitymonitoring.repository.UserRepository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ProjectManagerService {
+    private static final List<ActivityStatus> ACTIVE_RESPONSIBLE = List.of(
+            ActivityStatus.ASSIGNED, ActivityStatus.IN_PROGRESS, ActivityStatus.CORRECTION_REQUIRED);
     private final ActivityTranslatorRepository assignments;
     private final UserRepository users;
+    private final PasswordEncoder passwordEncoder;
 
-    public ProjectManagerService(ActivityTranslatorRepository assignments, UserRepository users) {
+    public ProjectManagerService(ActivityTranslatorRepository assignments, UserRepository users,
+                                 PasswordEncoder passwordEncoder) {
         this.assignments = assignments;
         this.users = users;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
@@ -41,7 +50,10 @@ public class ProjectManagerService {
         List<TranslatorResponse> translators = users.findByRoleAndActiveTrueOrderByFullNameAsc(Role.TRANSLATOR)
                 .stream().map(user -> {
                     int open = openCounts.getOrDefault(user.getId(), 0);
-                    return new TranslatorResponse(user.getId(), user.getFullName(), user.getInitials(), open == 0, open);
+                    int responsible = assignments.findActiveResponsibleActivityIds(user.getId(), ACTIVE_RESPONSIBLE,
+                            LocalDate.now()).size();
+                    return new TranslatorResponse(user.getId(), user.getFullName(), user.getInitials(), open == 0, open,
+                            responsible);
                 }).toList();
         Map<Long, List<ActivityTranslator>> byActivity = managerAssignments.stream().collect(
                 Collectors.groupingBy(a -> a.getActivity().getId(), LinkedHashMap::new, Collectors.toList()));
@@ -59,6 +71,35 @@ public class ProjectManagerService {
     }
 
     @Transactional
+    public CreateUserResponse createUser(Long managerId, CreateUserRequest request) {
+        users.findById(managerId)
+                .filter(user -> user.isActive() && user.getRole() == Role.PROJECT_MANAGER)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Project Manager access required"));
+        if (request.role() != Role.TRANSLATOR && request.role() != Role.CHIEF_EDITOR) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only Translator and Chief Editor accounts can be created here");
+        }
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        if (users.findByEmailIgnoreCase(email).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists");
+        }
+        String fullName = request.fullName().trim();
+        User user = new User(email, initials(fullName), fullName,
+                passwordEncoder.encode(request.password()), request.role());
+        users.saveAndFlush(user);
+        return new CreateUserResponse(user.getId(), user.getFullName(), user.getEmail(),
+                user.getInitials(), user.getRole());
+    }
+
+    private String initials(String fullName) {
+        String[] parts = fullName.trim().split("\\s+");
+        if (parts.length == 1) {
+            return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase(Locale.ROOT);
+        }
+        return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1))
+                .toUpperCase(Locale.ROOT);
+    }
+
+    @Transactional
     public void replaceTranslator(Long managerId, Long activityId, ReplaceTranslatorRequest request) {
         List<ActivityTranslator> activityAssignments = assignments.findAllByActivityId(activityId);
         ActivityTranslator current = activityAssignments.stream()
@@ -72,15 +113,23 @@ public class ProjectManagerService {
         if (current.getTranslator().getId().equals(replacement.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a different translator");
         }
-        boolean hasConflictingWork = assignments.findForProjectManager(managerId).stream()
+        ActivityTranslator existing = assignments.findByActivityIdAndTranslatorId(activityId, replacement.getId())
+                .orElse(null);
+        // A person who already supports this activity can take it over. Other
+        // open assignments still block a replacement so the candidate list and
+        // the server rule stay consistent.
+        boolean hasConflictingWork = existing == null && assignments.findForProjectManager(managerId).stream()
                 .anyMatch(a -> a.getTranslator().getId().equals(replacement.getId())
                         && !a.getActivity().getId().equals(activityId)
                         && isOpen(a.getActivity().getStatus()));
         if (hasConflictingWork) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Translator has active assigned activities");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Translator has active assigned activities in your projects");
         }
-        ActivityTranslator existing = assignments.findByActivityIdAndTranslatorId(activityId, replacement.getId())
-                .orElse(null);
+        int responsibleCount = assignments.findActiveResponsibleActivityIds(replacement.getId(),
+                ACTIVE_RESPONSIBLE, LocalDate.now()).size();
+        if (responsibleCount >= 5) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Translator already has 5 active responsible activities");
+        }
         if (existing == null) {
             assignments.deleteAll(activityAssignments.stream().filter(ActivityTranslator::isResponsible).toList());
             assignments.flush();

@@ -36,17 +36,17 @@ public class ManagerProgressService {
         Activity activity = progress.findOwnedActivity(managerId, activityId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Activity not found"));
         var totals = progress.summarizeRecords(managerId, activityId);
-        var estimate = progress.findLatestEstimate(managerId, activityId, PageRequest.of(0, 1))
-                .stream().findFirst()
+        var history = progress.findLatestEstimate(managerId, activityId, PageRequest.of(0, 52)).stream()
                 .map(value -> new LatestEstimate(value.getRemainingTextVolume(),
                         value.getCompletedVolumeSnapshot() == null ? null : value.getCompletedVolumeSnapshot().add(value.getRemainingTextVolume()),
                         value.getCompletedVolumeSnapshot() != null,
                         value.getWeekStartDate(), value.getUpdatedAt()))
-                .orElse(null);
+                .toList();
+        var estimate = history.stream().findFirst().orElse(null);
         return new ActivityProgressResponse(summary(activity), totals.getWorkedHours(),
                 totals.getTranslatedVolume(), totals.getReworkVolume(), totals.getRecordCount(),
                 totals.getKnownHoursRecordCount(), totals.getRecordCount() - totals.getKnownHoursRecordCount(),
-                totals.getReportingTranslatorCount(), totals.getLastRecordDate(), estimate);
+                totals.getReportingTranslatorCount(), totals.getLastRecordDate(), estimate, history);
     }
 
     private ActivitySummary summary(Activity activity) {

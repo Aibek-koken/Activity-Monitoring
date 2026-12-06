@@ -38,6 +38,14 @@ npm run dev
 
 Open `http://localhost:5173`.
 
+Current role routes after the 2026-12-06 QA pass:
+
+- Translator: `/translator` and `/translator/activities/{id}/{overview|daily|estimate|versions}`; no sidebar, blue top context bar.
+- Chief Editor: `/chief-editor` (projects monitor), `/chief-editor/queue` (open-version queue), `/chief-editor/workload`, `/chief-editor/reviews/{id}`; no sidebar, blue top context bar with Projects / Review queue / Workload.
+- Project Manager: `/project-manager`, `/project-manager/projects`, `/project-manager/projects/{id}`, `/project-manager/staffing`, `/project-manager/chief-editors`, `/project-manager/progress`, `/project-manager/performance`, `/project-manager/requests`; the collapsible sidebar remains.
+
+The Project Manager Staffing page also has **Create user** for Translators and Chief Editors. The project-team dialog is opened from an activity rather than the removed `/projects/{id}/team` page.
+
 ### Maya showcase data
 
 After the backend starts, `translator@easylang.local` receives idempotent non-production showcase data:

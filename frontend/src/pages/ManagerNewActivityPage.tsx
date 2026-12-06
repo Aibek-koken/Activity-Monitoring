@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AlertCircle, Plus, RefreshCw } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { FilterField } from '../components/FilterBar'
 import { managerNavigation, useManagerProject, useManagerProjects } from '../components/ManagerNavigation'
 import { ManagerTeamPicker } from '../components/ManagerTeamPicker'
 import { PageTemplate } from '../components/PageTemplate'
+import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { ApiError, projectManagerApi, type ManagerTranslatorOption } from '../lib/api'
 import { projectSections } from './ManagerProjectActivitiesPage'
@@ -24,6 +26,8 @@ export function ManagerNewActivityPage() {
   const [assistantIds, setAssistantIds] = useState<number[]>([])
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
+  const hasDraft = Boolean(number.trim() || name.trim() || startDate || dueDate || responsibleId || assistantIds.length)
+  useUnsavedChanges(hasDraft && !saving)
 
   useEffect(() => {
     void projectManagerApi.translators().then(setTranslators)
@@ -86,18 +90,18 @@ export function ManagerNewActivityPage() {
               </div>
             </div>
             <div className="filter-bar__grid">
-              <label className="filter-field">Activity number
-                <input maxLength={40} onChange={(event) => setNumber(event.target.value)} placeholder="e.g. EL-2026-003" value={number} />
-              </label>
-              <label className="filter-field">Activity name
-                <input maxLength={220} onChange={(event) => setName(event.target.value)} placeholder="Document or task name" value={name} />
-              </label>
-              <label className="filter-field">Start date
-                <input onChange={(event) => setStartDate(event.target.value)} type="date" value={startDate} />
-              </label>
-              <label className="filter-field">Due date
-                <input min={startDate || undefined} onChange={(event) => setDueDate(event.target.value)} type="date" value={dueDate} />
-              </label>
+              <FilterField htmlFor="activity-number" label="Activity number">
+                <input id="activity-number" maxLength={40} onChange={(event) => setNumber(event.target.value)} placeholder="e.g. EL-2026-003" value={number} />
+              </FilterField>
+              <FilterField htmlFor="activity-name" label="Activity name">
+                <input id="activity-name" maxLength={220} onChange={(event) => setName(event.target.value)} placeholder="Document or task name" value={name} />
+              </FilterField>
+              <FilterField htmlFor="activity-start-date" label="Start date">
+                <input id="activity-start-date" onChange={(event) => setStartDate(event.target.value)} type="date" value={startDate} />
+              </FilterField>
+              <FilterField htmlFor="activity-due-date" label="Due date">
+                <input id="activity-due-date" min={startDate || undefined} onChange={(event) => setDueDate(event.target.value)} type="date" value={dueDate} />
+              </FilterField>
             </div>
             <p className="field-hint">Dates use your browser’s format. Example: 2026-12-31 (year-month-day).</p>
 

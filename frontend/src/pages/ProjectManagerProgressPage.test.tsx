@@ -1,5 +1,5 @@
 import { MemoryRouter } from 'react-router-dom'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProjectManagerProgressPage } from './ProjectManagerProgressPage'
@@ -106,8 +106,11 @@ describe('ProjectManagerProgressPage', () => {
     })
     renderPage()
 
-    expect((await screen.findAllByText('Estimated total not reported')).length).toBeGreaterThan(0)
-    expect(screen.queryByText('0 pages estimated total')).not.toBeInTheDocument()
+    const row = await screen.findByRole('link', { name: /EL-001/ })
+    const facts = row.querySelector('.monitoring-activity-row__facts')
+    expect(facts).not.toBeNull()
+    expect(within(facts as HTMLElement).getByText('Not reported')).toBeInTheDocument()
+    expect(screen.queryByText('0 pages')).not.toBeInTheDocument()
   })
 
   it('shows an empty state when no activities exist', async () => {

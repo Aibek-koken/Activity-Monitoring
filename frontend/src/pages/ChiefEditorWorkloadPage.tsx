@@ -97,10 +97,10 @@ export function ChiefEditorWorkloadPage() {
   return (
     <WorkspaceLayout navItems={chiefEditorNavigation(projects, workload)} role="CHIEF_EDITOR" title="Workload">
       <PageTemplate
-        backLabel="Review queue"
+        backLabel="Projects"
         backTo="/chief-editor"
         breadcrumb={[
-          { label: 'Review queue', to: '/chief-editor' },
+          { label: 'Projects', to: '/chief-editor' },
           { label: 'Workload' },
         ]}
         description="Compare the known checking hours in your open queue with the time you can review this week. Unscored versions stay separate."
@@ -119,7 +119,7 @@ export function ChiefEditorWorkloadPage() {
           <div className="activity-section-stack" id="workload-summary">
             <SummaryStrip
               headline={headline}
-              link={{ label: 'Open queue', to: '/chief-editor' }}
+              link={{ label: 'Open queue', to: '/chief-editor/queue' }}
               metrics={[
                 { label: 'Open versions', value: workload.openCount },
                 { label: 'Known queue hours', value: knownHours == null || (knownHours === 0 && unscored > 0) ? '—' : formatCheckingTime(knownHours) },
@@ -175,7 +175,7 @@ export function ChiefEditorWorkloadPage() {
               <NoDataPanel
                 title={`${unscored} ${unscored === 1 ? 'version has' : 'versions have'} no checking-time estimate`}
                 action={(
-                  <button className="button button--secondary" onClick={() => navigate('/chief-editor')} type="button">
+                  <button className="button button--secondary" onClick={() => navigate('/chief-editor/queue')} type="button">
                     Open queue
                   </button>
                 )}

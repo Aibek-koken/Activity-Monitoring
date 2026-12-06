@@ -1,6 +1,28 @@
 # State
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
+
+## QA bug report 2026-12-06 — Translator, Chief Editor, Project Manager
+
+Worked through the 23-item QA report against the current `main` tree. No other branch had unmerged work: `main`, `origin/main`, and `ux-refactor-night` all point at `6d82298`; the historical Sprint 4 worktree is already an ancestor and was left untouched.
+
+Shell and feedback: the advanced filter popover is now anchored to its filter bar instead of opening below the viewport; the Help dialog has a real modal backdrop and readable card; collapsed sidebar indicators are hidden; feedback appears at the top of the viewport with clearer success/error treatment, optional next-step links, and distinct saved/completed row highlights. A shared unsaved-changes guard covers project/activity forms, the Chief Editor review form, and translator record/estimate drafts. The Project Manager top-level pages no longer repeat a non-contextual “Back to Command center” link.
+
+Project Manager: project creation stays on the Projects list, sorts newest first, highlights the created row, and exposes search plus status/editor filters. The new-project dialog is wider and the Activity form uses the shared filter-field component. Team selection has a name search in both create/draft and assigned-activity flows. Duplicate activity-created feedback is guarded against React StrictMode’s double effect. The duplicate Editorial team page and route were removed; “Open project editorial team” now opens a blurred project-team dialog that manages Chief Editors, responsible/supporting translators, and review transfer context without leaving the activity. Chief Editors now opens on a project list showing assigned editors, then drills into one project. Staffing adds a Create user form for Translators and Chief Editors with optional immediate assignment; the server validates role, email, password, ownership, quotas, and the one-responsible/editor rules. Translator availability is derived from open assignments, planned date overlaps, and the five-responsible quota; ineligible candidates are no longer offered. Responsible-translator replacement now allows an existing supporting translator to take over, enforces the quota, returns the server reason in the confirmation dialog, and closes the dialog on success.
+
+Chief Editor: the home route is a projects-first monitoring list (`/chief-editor`) with search, workload, per-project open versions, known hours, oldest waiting version, and attention-first ordering. The queue moved to `/chief-editor/queue` with project filtering and a back path to Projects; `/chief-editor/projects` redirects to the new home. The Chief Editor sidebar was removed in favour of a blue top context bar with Projects / Review queue / Workload links; the Translator uses the same context-bar pattern. The queue and review links, tests, and navigation configuration were updated.
+
+Translator: quick views now sort activities that need a record first, then corrections, finished work, and the rest. Daily-record and weekly-estimate saves first show a confirmation dialog; after success the list opens, the row is highlighted (indigo “saved” versus green “finished”), and the top notification offers the next step (add estimate or finish). Finishing returns to the list with the green completion treatment. Weekly estimate zero preserves the explicit two-step Finish flow. Project Manager Activity Progress now reads and renders real weekly estimate history instead of the previous “backend field is missing” panel.
+
+Verification: frontend 125/125 unit tests, `npm run lint` (0 errors, existing fast-refresh warnings), production build, backend 120 tests (0 failures/errors), and live browser probes for filter/help, translator save confirmation and list highlight, project/Chief Editor routes, project-team and create-user dialogs, unsaved-change confirmation, and a successful staffing replacement. The temporary probe user, daily record, and replacement were removed from the local demo database. No Flyway migration, auth scheme, CSRF rule, or dependency changed.
+
+## US-24 / US-25 walkthrough review — 2026-12-06
+
+Checked the current Project Manager routes, project/activity creation screens, draft team assignment screen, demo credentials, and backend validation/authorization rules to prepare a manual QA walkthrough. The running Vite page returned HTTP 200 and API health returned `UP`. No product code or database data changed during this review.
+
+## Local launch — 2026-12-06
+
+Started Docker Desktop, the Compose PostgreSQL container, Spring Boot API, and Vite dev server. PostgreSQL is healthy, `http://127.0.0.1:8080/actuator/health` returned `UP`, and `http://127.0.0.1:5173/` returned HTTP 200. The API and Vite remain running in local command sessions. No product code changed.
 
 ## Owner-directive UX refactor v2 — 2026-12-05
 

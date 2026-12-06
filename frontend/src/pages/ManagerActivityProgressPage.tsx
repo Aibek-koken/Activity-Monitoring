@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { managerNavigation, useManagerProject, useManagerProjects } from '../components/ManagerNavigation'
 import { PageTemplate } from '../components/PageTemplate'
 import { ActivityLabel, NoDataPanel, NotReportedRow, StatusBadge } from '../components/Presentation'
+import { ProjectTeamDialog } from '../components/ProjectTeamDialog'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { formatDate, formatDateTimeInAlmaty, formatVolume, formatWeekRange, formatWorkHours, toNumberOrNull } from '../lib/activity-format'
 import { ApiError, managerProgressApi, projectManagerApi, type ManagerActivity, type ProblemActivity } from '../lib/api'
@@ -39,10 +40,11 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
   const projectKey = Number(projectId)
   const activityKey = Number(activityId)
   const { projects } = useManagerProjects()
-  const { project } = useManagerProject(projectKey)
+  const { project, reload: reloadProject } = useManagerProject(projectKey)
   const [progress, setProgress] = useState<ManagerActivityProgress | null>(null)
   const [activity, setActivity] = useState<ManagerActivity | null>(null)
   const [risk, setRisk] = useState<ProblemActivity | null>(null)
+  const [teamDialogOpen, setTeamDialogOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -72,6 +74,9 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
   const title = activity ? `${activity.name} — ${sectionLabel}` : 'Activity progress'
   const unit = progress?.activity.volumeUnitLabel ?? 'pages'
   const estimate = progress?.latestEstimate
+  const estimateHistory = progress?.estimateHistory?.length
+    ? progress.estimateHistory
+    : estimate ? [estimate] : []
   const hasAnyReport = Boolean(progress && (progress.workRecordCount > 0 || estimate))
   const responsible = activity?.responsibleTranslatorName ?? risk?.responsibleTranslatorName ?? null
 
@@ -227,7 +232,7 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
 
             {section === 'estimates' && (
               <div className="activity-section-stack">
-                {!estimate ? (
+                {estimateHistory.length === 0 ? (
                   <NoDataPanel title="No weekly estimate yet">
                     <p>Remaining volume is unknown, not zero. The first estimate will appear here with its week and update time.</p>
                   </NoDataPanel>
@@ -236,31 +241,36 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                     <div className="section-heading-v2">
                       <div>
                         <h2 id="estimate-history-title">Weekly estimate history</h2>
-                        <p>Reported history only. No forecast or completion percentage is inferred.</p>
+                        <p>Reported points only, newest first. Missing weeks are gaps, not zero.</p>
                       </div>
                     </div>
-                    <div className="estimate-points">
-                      <div className="estimate-point">
-                        <span>Week of {formatWeekRange(estimate.weekStartDate)}</span>
-                        <strong>{formatVolume(estimate.remainingVolume)} {unit} remaining</strong>
-                        <small>{estimate.estimatedTotalVolume == null ? 'Estimated total unavailable' : `${formatVolume(estimate.estimatedTotalVolume)} ${unit} estimated total`}</small>
-                      </div>
-                      <div className="estimate-gap" role="status">
-                        <AlertCircle aria-hidden="true" size={15} />
-                        No earlier weekly points are available from the current activity endpoint. Missing weeks are gaps, not zero.
-                      </div>
+                    <div className="record-table-wrapper">
+                      <table className="record-table monitoring-table">
+                        <thead>
+                          <tr><th>Week</th><th>Remaining</th><th>Estimated total</th><th>Updated</th></tr>
+                        </thead>
+                        <tbody>
+                          {estimateHistory.map((point) => (
+                            <tr key={`${point.weekStartDate}-${point.updatedAt}`}>
+                              <td><strong>{formatWeekRange(point.weekStartDate)}</strong></td>
+                              <td>{formatVolume(point.remainingVolume)} <small>{unit} remaining</small></td>
+                              <td>{point.estimatedTotalVolume == null
+                                ? <span className="monitoring-muted">Not reported</span>
+                                : <>{formatVolume(point.estimatedTotalVolume)} <small>{unit}</small></>}</td>
+                              <td>{formatDateTimeInAlmaty(point.updatedAt)}<small>{responsible ?? 'Responsible translator'}</small></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                     <p className="field-hint">
-                      Latest point updated {formatDateTimeInAlmaty(estimate.updatedAt)} (Almaty) by {responsible ?? 'the responsible translator'}.
-                      {estimate.historicalEstimateAvailable
-                        ? ' The completed-volume snapshot is present.'
-                        : ' This legacy estimate has no completed-volume snapshot, so the estimated total is unavailable.'}
+                      {estimateHistory.length === 1
+                        ? 'One recorded week is shown. Future weeks add new points without rewriting earlier ones.'
+                        : `${estimateHistory.length} recorded weeks are shown, newest first.`}
+                      {' '}The completed-volume snapshot is missing on legacy points, so their estimated total is not inferred.
                     </p>
                   </section>
                 )}
-                <NoDataPanel title="Historical trend is a backlog item">
-                  <p>The current API returns the latest estimate only. A week-by-week trend needs an additive backend field or endpoint, so it is not drawn here.</p>
-                </NoDataPanel>
               </div>
             )}
 
@@ -302,12 +312,20 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                     Replacement keeps existing work records. The staffing desk shows the candidate’s other activities and assignment load before you confirm.
                   </p>
                 </section>
-                <Link className="button button--secondary" to={`/project-manager/projects/${projectKey}/team`}>
+                <button className="button button--secondary" onClick={() => setTeamDialogOpen(true)} type="button">
                   Open project editorial team
-                </Link>
+                </button>
               </div>
             )}
           </>
+        )}
+        {teamDialogOpen && project && (
+          <ProjectTeamDialog
+            activity={activity}
+            onChanged={async () => { await Promise.all([load(), reloadProject()]) }}
+            onClose={() => setTeamDialogOpen(false)}
+            project={project}
+          />
         )}
       </PageTemplate>
     </WorkspaceLayout>

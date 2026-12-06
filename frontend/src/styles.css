@@ -5492,3 +5492,564 @@ body { background-image: none; }
   letter-spacing: .02em;
   text-transform: uppercase;
 }
+
+/* ==========================================================================
+   QA bug report 2026-12-06 — shell and feedback fixes
+   ========================================================================== */
+
+/* 01 — the advanced filter popover must anchor to the filter bar, not to the
+   viewport. Without a positioned ancestor it opened below the fold. */
+.filter-bar { position: relative; }
+.activity-filter-popover { z-index: 60; }
+
+/* 02 — collapsed navigation keeps icons only; counters must not cover them. */
+.app-sidebar--rail .app-sidebar__indicator { display: none; }
+
+/* 03 — Help opened as an unstyled transparent block because these classes had
+   no styles at all. */
+.app-help-overlay {
+  position: fixed;
+  z-index: 140;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: hsl(220 20% 8% / .48);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.app-help-dialog {
+  width: min(560px, 100%);
+  max-height: min(720px, calc(100dvh - 48px));
+  overflow-y: auto;
+  padding: 22px 24px;
+  border: 1px solid #d8dee8;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 28px 80px hsl(220 25% 10% / .28);
+}
+.app-help-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+.app-help-dialog__head > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #4f46e5;
+}
+.app-help-dialog__head h2 {
+  margin: 0;
+  color: #111318;
+  font-size: 1.25rem;
+}
+.app-help-close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  color: #4b5563;
+  background: #f6f7f9;
+  cursor: pointer;
+}
+.app-help-close:hover { color: #111318; background: #eceef2; }
+.app-help-dialog > p { margin: 10px 0 14px; color: #4b5563; font-size: 13px; line-height: 1.55; }
+.app-help-dialog ul { display: grid; gap: 10px; margin: 0; padding-left: 20px; color: #374151; font-size: 13px; line-height: 1.55; }
+.app-help-dialog li::marker { color: #4f46e5; }
+@media (max-width: 640px) {
+  .app-help-overlay { padding: 12px; align-items: end; }
+  .app-help-dialog { max-height: calc(100dvh - 24px); padding: 18px; }
+}
+
+/* 05 — activity page sections must stay inside the content column. */
+.page-template,
+.workspace-content,
+.activity-section-stack,
+.activity-section-card { min-width: 0; }
+.activity-section-stack > * { min-width: 0; max-width: 100%; }
+
+/* 23 — success feedback appears at the top of the viewport and is easier to
+   notice. Errors keep the same placement so they are not missed either. */
+.feedback-region {
+  top: 74px;
+  right: 20px;
+  bottom: auto;
+  width: min(460px, calc(100vw - 32px));
+}
+.feedback-message {
+  border-left-width: 5px;
+  border-radius: 10px;
+  box-shadow: 0 18px 50px hsl(220 25% 12% / .26);
+  animation: easylang-feedback-in .22s ease-out;
+}
+.feedback-message__icon { color: #15803d; }
+.feedback-message--error .feedback-message__icon { color: #b91c1c; }
+@keyframes easylang-feedback-in {
+  from { opacity: 0; transform: translateY(-8px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 640px) {
+  .feedback-region { top: 68px; right: 10px; width: calc(100vw - 20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-message { animation: none; }
+}
+
+/* 10 — unsaved-changes confirmation for in-app links and browser unload. */
+.unsaved-changes-backdrop {
+  position: fixed;
+  z-index: 150;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: hsl(220 20% 8% / .5);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.unsaved-changes-dialog {
+  width: min(480px, 100%);
+  padding: 22px;
+  border: 1px solid #d8dee8;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 28px 80px hsl(220 25% 10% / .3);
+}
+.unsaved-changes-dialog__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.unsaved-changes-dialog__head h2 { flex: 1; margin: 0; color: #111318; font-size: 1.2rem; }
+.unsaved-changes-dialog__icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  color: #b45309;
+  background: #fff7ed;
+}
+.unsaved-changes-dialog__close {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: #6b7280;
+  background: transparent;
+  cursor: pointer;
+}
+.unsaved-changes-dialog__close:hover { color: #111318; background: #f3f4f6; }
+.unsaved-changes-dialog > p { margin: 14px 0 18px; color: #4b5563; font-size: 13px; line-height: 1.55; }
+.unsaved-changes-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+/* 16/23 — shared row highlight tones. */
+[data-flash-tone='complete']::after { background: #15803d; }
+[data-flash-tone='complete'].is-flash { border-left-color: #16a34a !important; }
+[data-flash-tone='saved']::after { background: #4f46e5; }
+
+.feedback-message__action {
+  display: inline-flex;
+  min-height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 11px;
+  border: 1px solid #c7d2fe;
+  border-radius: 6px;
+  color: #4338ca;
+  background: #eef2ff;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.feedback-message__action:hover { background: #e0e7ff; }
+
+/* 04 — the new-project modal needs room for two fields and their labels. */
+.notification-dialog--wide {
+  width: min(100%, 640px);
+  max-height: min(760px, calc(100dvh - 40px));
+  overflow-y: auto;
+}
+.notification-dialog--wide .manager-create__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.notification-dialog--wide .manager-create label { min-width: 0; }
+.notification-dialog--wide .manager-create input,
+.notification-dialog--wide .manager-create select { min-width: 0; }
+@media (max-width: 620px) {
+  .notification-dialog--wide .manager-create__grid { grid-template-columns: 1fr; }
+}
+.manager-project-list .filter-bar { margin: 16px 0 4px; }
+.manager-project-list .filter-bar__grid { grid-template-columns: minmax(200px, 1.5fr) repeat(3, minmax(130px, auto)); }
+@media (max-width: 900px) {
+  .manager-project-list .filter-bar__grid { grid-template-columns: 1fr; }
+}
+
+/* 21 — translator availability from planned activity dates. */
+.staffing-availability { margin-top: 18px; }
+.staffing-availability .manager-decision-list__heading p {
+  max-width: 780px;
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.staffing-availability .record-table-wrapper { margin-top: 14px; }
+.availability-table td { vertical-align: top; }
+.availability-table small { display: block; margin-top: 3px; color: #6b7280; }
+.availability-chip {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.availability-chip--positive { color: #15803d; background: #e7f8ef; }
+.availability-chip--warning { color: #b45309; background: #fff7ed; }
+.availability-chip--neutral { color: #4b5563; background: #f3f4f6; }
+
+/* 17/18 — project team management dialog replaces the duplicate team page. */
+.project-team-backdrop {
+  position: fixed;
+  z-index: 145;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: hsl(220 20% 8% / .46);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.project-team-dialog {
+  width: min(920px, 100%);
+  max-height: min(860px, calc(100dvh - 48px));
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid #cfd7e3;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 30px 90px hsl(220 25% 10% / .32);
+}
+.project-team-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.project-team-dialog__head h2 { margin: 2px 0 4px; color: #111318; font-size: 1.5rem; }
+.project-team-dialog__head p { margin: 0; color: #4b5563; font-size: 13px; line-height: 1.5; }
+.project-team-dialog__close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  color: #4b5563;
+  background: #f6f7f9;
+  cursor: pointer;
+}
+.project-team-dialog__close:hover { color: #111318; background: #eceef2; }
+.project-team-section { display: grid; gap: 14px; padding: 20px 0; border-bottom: 1px solid #e5e7eb; }
+.project-team-section .section-heading-v2 { margin-bottom: 0; }
+.project-team-section h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 1.05rem; }
+.project-team-section .section-heading-v2 p { margin-top: 4px; }
+.project-team-section .manager-editor-row { border: 1px solid #e5e7eb; border-radius: 10px; background: #f9fafb; }
+.project-team-people { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.project-team-person {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 11px;
+  background: #f9fafb;
+}
+.project-team-person > span { color: #6b7280; font-size: 11px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.project-team-person > strong { color: #111318; overflow-wrap: anywhere; }
+.project-team-person > small { color: #6b7280; }
+.project-team-inline-form { display: grid; gap: 8px; }
+.project-team-inline-form label { display: grid; gap: 6px; color: #4b5563; font-size: 12px; font-weight: 650; }
+.project-team-inline-form select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #cbd4e1;
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 13px;
+}
+.project-team-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+  background: #fffbeb;
+}
+.project-team-confirm p { margin: 0; color: #78350f; font-size: 12px; line-height: 1.45; }
+.project-team-confirm > div { display: flex; gap: 6px; flex-wrap: wrap; }
+.project-team-people__list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.project-team-people__list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border: 1px solid #e5e7eb; border-radius: 7px; background: #ffffff; }
+.project-team-inline-actions { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.project-team-dialog__footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; }
+.project-team-dialog__footer p { margin: 0; color: #6b7280; font-size: 12px; }
+@media (max-width: 760px) {
+  .project-team-backdrop { padding: 10px; align-items: end; }
+  .project-team-dialog { max-height: calc(100dvh - 20px); padding: 18px; }
+  .project-team-people { grid-template-columns: 1fr; }
+  .project-team-dialog__footer { flex-direction: column; align-items: stretch; }
+}
+
+/* 19 — Chief Editors opens on a project/assignment list, then the project. */
+.editor-project-picker { padding: 20px; }
+.editor-project-picker__rows { display: grid; gap: 8px; margin-top: 16px; }
+.editor-project-picker__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #cfd7e3;
+  border-radius: 10px;
+  color: #111318;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+.editor-project-picker__row:hover { border-color: #a5b4fc; background: #f8f9ff; }
+.editor-project-picker__row strong,
+.editor-project-picker__row small { display: block; }
+.editor-project-picker__row small { margin-top: 4px; color: #6b7280; font-size: 12px; line-height: 1.45; }
+.editor-project-back { margin-bottom: 14px; }
+@media (max-width: 640px) {
+  .editor-project-picker__row { grid-template-columns: 1fr auto; }
+  .editor-project-picker__row .availability-chip { grid-column: 1; justify-self: start; }
+}
+
+/* 20 — Create user form in Staffing. */
+.manager-create__assignment {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #d8dee8;
+  border-radius: 11px;
+  background: #f9fafb;
+}
+.manager-create__assignment legend {
+  padding: 0 6px;
+  color: #111318;
+  font-size: 13px;
+  font-weight: 750;
+}
+.manager-create__assignment legend span {
+  margin-left: 6px;
+  color: #6b7280;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.manager-create__assignment .manager-field-hint { margin-top: -4px; }
+
+/* 22 — Chief Editor and Translator use a blue context/path bar instead of a
+   left sidebar, with the same role navigation available at the top. */
+.app-contextbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 10px clamp(16px, 3vw, 34px);
+  color: #ffffff;
+  background: linear-gradient(90deg, #1e3a8a 0%, #1e40af 62%, #1d4ed8 100%);
+  box-shadow: 0 8px 24px hsl(225 70% 25% / .16);
+}
+.app-contextbar__path { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.app-contextbar__path span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #dbeafe;
+  background: hsl(0 0% 100% / .14);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.app-contextbar__path strong { overflow: hidden; color: #ffffff; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.app-contextbar__nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.app-contextbar__link {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 7px;
+  color: #dbeafe;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.app-contextbar__link:hover { color: #ffffff; background: hsl(0 0% 100% / .12); }
+.app-contextbar__link[aria-current='page'] { color: #1e3a8a; background: #ffffff; }
+.app-contextbar__icon { display: inline-grid; place-items: center; }
+.app-contextbar__indicator {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: hsl(0 0% 100% / .18);
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+.app-contextbar__indicator--warning { background: #dc2626; }
+.app-contextbar__indicator--positive { background: #16a34a; }
+.app-contextbar__link[aria-current='page'] .app-contextbar__indicator { color: #ffffff; background: #1e40af; }
+@media (max-width: 640px) {
+  .app-contextbar { padding: 9px 14px; }
+  .app-contextbar__nav { width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .app-contextbar__link { flex: 0 0 auto; }
+}
+
+/* 22 — Chief Editor project monitor: attention-first list before the queue. */
+.editor-project-monitor { padding: 20px; }
+.editor-project-monitor .manager-list-head { align-items: end; }
+.editor-project-monitor .manager-list-head label { min-width: min(320px, 100%); }
+.editor-project-monitor__rows { display: grid; gap: 8px; margin-top: 16px; }
+.editor-project-monitor__row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(110px, .7fr)) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #cfd7e3;
+  border-radius: 10px;
+  color: #111318;
+  background: #ffffff;
+  text-decoration: none;
+}
+.editor-project-monitor__row:hover { border-color: #a5b4fc; background: #f8f9ff; }
+.editor-project-monitor__identity strong,
+.editor-project-monitor__identity small { display: block; }
+.editor-project-monitor__identity small { margin-top: 3px; color: #6b7280; font-size: 12px; }
+.editor-project-monitor__metric { display: grid; gap: 3px; min-width: 0; }
+.editor-project-monitor__metric > span { color: #6b7280; font-size: 10px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.editor-project-monitor__metric > strong { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; }
+.editor-urgency {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.editor-urgency--warning { color: #b45309; background: #fff7ed; }
+.editor-urgency--positive { color: #15803d; background: #e7f8ef; }
+.editor-urgency--neutral { color: #4b5563; background: #f3f4f6; }
+@media (max-width: 1000px) {
+  .editor-project-monitor__row { grid-template-columns: minmax(180px, 1fr) repeat(2, minmax(100px, .7fr)) auto; }
+  .editor-project-monitor__metric:nth-of-type(4) { display: none; }
+}
+@media (max-width: 700px) {
+  .editor-project-monitor__row { grid-template-columns: 1fr auto; }
+  .editor-project-monitor__metric { display: none; }
+}
+
+/* 16 — every monitored activity row exposes the same information blocks. */
+.monitoring-activity-row { grid-template-columns: minmax(0, 1.2fr) minmax(250px, auto) minmax(120px, auto) auto; }
+.monitoring-activity-row__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(74px, auto));
+  gap: 14px;
+  align-items: start;
+  padding: 2px 0;
+}
+.monitoring-activity-row__facts > span { display: grid; gap: 3px; min-width: 0; }
+.monitoring-activity-row__facts small {
+  color: #6b7280;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.monitoring-activity-row__facts strong {
+  overflow: hidden;
+  color: #111318;
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 980px) {
+  .monitoring-activity-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .monitoring-activity-row__facts { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .monitoring-activity-row { grid-template-columns: minmax(0, 1fr); }
+  .monitoring-activity-row__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .monitoring-activity-row__meta { justify-items: start; text-align: left; }
+}
+
+/* 05 — keep the activity working column and its ruled edges inside the frame. */
+.app-main { overflow-x: clip; }
+.activity-section-card, .activity-section-stack, .page-template { overflow-x: clip; }
+
+/* 23 — a saving state is visibly alive without moving the layout. */
+.button[aria-busy='true'] { position: relative; opacity: .82; }
+.button[aria-busy='true']::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  margin-left: 7px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: easylang-spin .7s linear infinite;
+}
+@keyframes easylang-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .button[aria-busy='true']::after { animation: none; }
+}
+
+[data-flash-tone='complete'].is-flash {
+  box-shadow: inset 4px 0 #16a34a;
+  animation-name: easylang-flash-complete;
+}
+@keyframes easylang-flash-complete {
+  0% { background-color: #e7f8ef; }
+  60% { background-color: #e7f8ef; }
+  100% { background-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-flash-tone='complete'].is-flash { animation: none; background-color: #e7f8ef; }
+}

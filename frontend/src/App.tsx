@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthContext'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { FeedbackProvider } from './components/Feedback'
 import { ResettingRouteErrorBoundary } from './components/RouteErrorBoundary'
+import { UnsavedChangesProvider } from './components/UnsavedChanges'
 import { LoginPage } from './pages/LoginPage'
 import { LandingPage } from './pages/LandingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -20,7 +21,6 @@ import { ProjectManagerEditorsPage } from './pages/ProjectManagerEditorsPage'
 import { ProjectManagerRequestsPage } from './pages/ProjectManagerRequestsPage'
 import { ManagerProjectsPage } from './pages/ManagerProjectsPage'
 import { ManagerProjectActivitiesPage } from './pages/ManagerProjectActivitiesPage'
-import { ManagerProjectTeamPage } from './pages/ManagerProjectTeamPage'
 import { ManagerNewActivityPage } from './pages/ManagerNewActivityPage'
 import { ManagerActivityProgressPage } from './pages/ManagerActivityProgressPage'
 import { ManagerActivityDetailPage } from './pages/ManagerActivityDetailPage'
@@ -30,6 +30,7 @@ export function App() {
     <BrowserRouter>
       <AuthProvider>
         <FeedbackProvider>
+        <UnsavedChangesProvider>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -46,9 +47,10 @@ export function App() {
           </Route>
           <Route element={<ProtectedRoute allowedRole="CHIEF_EDITOR" />}>
             <Route element={<ResettingRouteErrorBoundary />}>
-              <Route path="/chief-editor" element={<ChiefEditorDashboardPage />} />
+              <Route path="/chief-editor" element={<ChiefEditorProjectsPage />} />
+              <Route path="/chief-editor/queue" element={<ChiefEditorDashboardPage />} />
               <Route path="/chief-editor/workload" element={<ChiefEditorWorkloadPage />} />
-              <Route path="/chief-editor/projects" element={<ChiefEditorProjectsPage />} />
+              <Route path="/chief-editor/projects" element={<Navigate replace to="/chief-editor" />} />
               <Route path="/chief-editor/reviews/:reviewId" element={<ChiefEditorReviewDetailPage />} />
             </Route>
           </Route>
@@ -57,7 +59,6 @@ export function App() {
             <Route path="/project-manager/staffing" element={<ProjectManagerDashboardPage />} />
             <Route path="/project-manager/projects" element={<ManagerProjectsPage />} />
             <Route path="/project-manager/projects/:projectId" element={<ManagerProjectActivitiesPage />} />
-            <Route path="/project-manager/projects/:projectId/team" element={<ManagerProjectTeamPage />} />
             <Route path="/project-manager/projects/:projectId/activities/new" element={<ManagerNewActivityPage />} />
             <Route path="/project-manager/projects/:projectId/activities/:activityId" element={<ManagerActivityProgressPage section="progress" />} />
             <Route path="/project-manager/projects/:projectId/activities/:activityId/progress" element={<ManagerActivityProgressPage section="progress" />} />
@@ -72,6 +73,7 @@ export function App() {
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </UnsavedChangesProvider>
         </FeedbackProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -87,8 +87,6 @@ export function ProjectManagerProgressPage() {
             <RefreshCw size={16} aria-hidden="true" /> Refresh
           </button>
         )}
-        backLabel="Command center"
-        backTo="/project-manager"
         breadcrumb={[
           { label: 'Command center', to: '/project-manager' },
           { label: 'Activity monitoring' },
@@ -182,9 +180,14 @@ export function ProjectManagerProgressPage() {
                         <small>No risk flag</small>
                       )}
                     </span>
+                    <span className="monitoring-activity-row__facts">
+                      <span><small>Created</small><strong>{formatDate(activity.createdDate)}</strong></span>
+                      <span><small>Unit</small><strong>{activity.volumeUnitLabel ?? 'pages'}</strong></span>
+                      <span><small>Estimated total</small><strong>{risk?.estimatedTotalVolume != null ? `${formatVolume(risk.estimatedTotalVolume)} ${risk.volumeUnitLabel}` : 'Not reported'}</strong></span>
+                    </span>
                     <span className="monitoring-activity-row__meta">
                       <StatusBadge status={activity.status} />
-                      <small>{risk?.estimatedTotalVolume != null ? `${formatVolume(risk.estimatedTotalVolume)} ${risk.volumeUnitLabel} estimated total` : 'Estimated total not reported'}</small>
+                      <small>{risk ? `${risk.signals.length} risk ${risk.signals.length === 1 ? 'signal' : 'signals'}` : 'No current risk signal'}</small>
                     </span>
                     <ArrowRight aria-hidden="true" size={18} />
                   </Link>
