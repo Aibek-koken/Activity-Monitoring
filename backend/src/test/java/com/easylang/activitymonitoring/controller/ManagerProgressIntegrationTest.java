@@ -142,11 +142,26 @@ class ManagerProgressIntegrationTest {
         estimates.save(new WeeklyEstimate(activity, previous, DAY.minusWeeks(1), decimal("90"), NOW.plusSeconds(60)));
         WeeklyEstimate newest = new WeeklyEstimate(activity, translator, DAY, decimal("30"), NOW.minusSeconds(60));
         newest.updateRemainingTextVolume(decimal("24.50"), NOW);
+        newest.setCompletedVolumeSnapshot(decimal("20"));
         estimates.saveAndFlush(newest);
         var latest = service.activityProgress(manager.getId(), activity.getId()).latestEstimate();
         assertDecimal("24.50", latest.remainingVolume());
+        assertDecimal("44.50", latest.estimatedTotalVolume());
+        assertTrue(latest.historicalEstimateAvailable());
         assertEquals(DAY, latest.weekStartDate());
         assertEquals(NOW, latest.updatedAt());
+    }
+
+    @Test
+    void legacyEstimateWithoutSnapshotHasNoEstimatedTotal() {
+        User manager = findUser("manager@easylang.local");
+        Activity activity = activity("legacy-estimate", manager);
+        WeeklyEstimate legacy = new WeeklyEstimate(activity, findUser("translator@easylang.local"), DAY, decimal("12"), NOW);
+        estimates.saveAndFlush(legacy);
+        var latest = service.activityProgress(manager.getId(), activity.getId()).latestEstimate();
+        assertDecimal("12", latest.remainingVolume());
+        assertNull(latest.estimatedTotalVolume());
+        assertFalse(latest.historicalEstimateAvailable());
     }
 
     @Test
