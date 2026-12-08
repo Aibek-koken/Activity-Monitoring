@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { FilterBar, FilterField, FilterSearch } from '../components/FilterBar'
-import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
+import { managerNavigation } from '../components/ManagerNavigation'
 import { PageTemplate } from '../components/PageTemplate'
 import { ActivityLabel, NoDataPanel, StatusBadge, SummaryStrip } from '../components/Presentation'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { activityStatusLabels, formatDate, formatVolume } from '../lib/activity-format'
-import { ApiError, managerProgressApi, projectManagerApi, type ProblemActivity, type ProblemActivitiesResponse } from '../lib/api'
-import type { ManagerActivitySummary } from '../types/manager-progress'
+import { ApiError, managerProgressApi, projectManagerApi, type ProblemActivity } from '../lib/api'
+import { useProgressRequest } from './useProgressRequest'
 import type { ActivityStatus } from '../types/activity'
 
 function loadError(error: unknown) {
@@ -20,35 +20,18 @@ function loadError(error: unknown) {
 }
 
 export function ProjectManagerProgressPage() {
-  const { projects } = useManagerProjects()
   const [params, setParams] = useSearchParams()
-  const [activities, setActivities] = useState<ManagerActivitySummary[]>([])
-  const [problems, setProblems] = useState<ProblemActivitiesResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const load = () => setRevision((value) => value + 1)
+  const list = useProgressRequest(managerProgressApi.activities, revision)
+  const flags = useProgressRequest(projectManagerApi.problemActivities, revision)
+  const activities = list.status === 'ready' ? list.data.activities : []
+  const problems = flags.status === 'ready' ? flags.data : null
+  const loading = list.status === 'loading'
+  const error = list.status === 'error' ? loadError(list.error) : ''
   const query = params.get('q') ?? ''
   const status = params.get('status') ?? ''
   const projectFilter = params.get('project') ?? ''
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const [activityResult, problemResult] = await Promise.all([
-        managerProgressApi.activities(),
-        projectManagerApi.problemActivities().catch(() => null),
-      ])
-      setActivities(activityResult.activities)
-      setProblems(problemResult)
-    } catch (caught) {
-      setActivities([])
-      setError(loadError(caught))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => { void load() }, [load])
 
   const setFilter = (key: string, value: string) => {
     setParams((current) => {
@@ -80,7 +63,7 @@ export function ProjectManagerProgressPage() {
   const high = flagged.filter((item) => riskByActivity.get(item.activityId)?.severity === 'HIGH')
 
   return (
-    <WorkspaceLayout navItems={managerNavigation(projects)} role="PROJECT_MANAGER" title="Activity monitoring">
+    <WorkspaceLayout navItems={managerNavigation()} role="PROJECT_MANAGER" title="Activity monitoring">
       <PageTemplate
         actions={(
           <button className="button button--secondary" disabled={loading} onClick={() => void load()} type="button">
@@ -94,7 +77,7 @@ export function ProjectManagerProgressPage() {
         description="One activity list sorted by risk, then by activity number. Open an activity for progress, estimate history and assignment."
         title="Activity monitoring"
       >
-        {!loading && !error && activities.length > 0 && (
+        {!loading && !error && activities.length > 0 && problems && (
           <SummaryStrip
             headline={high.length > 0
               ? `${high.length} ${high.length === 1 ? 'activity is' : 'activities are'} high priority`
@@ -110,6 +93,10 @@ export function ProjectManagerProgressPage() {
             tone={high.length > 0 ? 'warning' : 'neutral'}
           />
         )}
+
+        {activities.length > 0 && !problems && <p role="status" className="field-hint">
+          {flags.status === 'loading' ? 'Loading risk flags…' : 'Risk flags could not be loaded. Refresh to retry.'}
+        </p>}
 
         <FilterBar label="Filter activities">
           <FilterField className="filter-field--search" htmlFor="monitor-search" label="Search">
@@ -136,7 +123,7 @@ export function ProjectManagerProgressPage() {
           </FilterField>
         </FilterBar>
 
-        {loading && <section aria-busy="true" className="feature-card" role="status">Loading activities…</section>}
+        {loading && <section aria-busy="true" className="feature-card" role="status">{revision ? 'Refreshing activities…' : 'Loading activities…'}</section>}
         {!loading && error && (
           <section className="inline-error" role="alert">
             <AlertCircle size={22} aria-hidden="true" />
@@ -160,7 +147,7 @@ export function ProjectManagerProgressPage() {
             <div className="section-heading-v2">
               <div>
                 <h2 id="monitored-activities-title">Activities</h2>
-                <p>{visible.length} shown · risk first</p>
+                <p>{visible.length} shown{problems && ' · risk first'}</p>
               </div>
             </div>
             <div className="monitoring-activity-list">
@@ -177,17 +164,17 @@ export function ProjectManagerProgressPage() {
                           {risk.signals.length > 1 ? ` · ${risk.signals.length - 1} more signal${risk.signals.length === 2 ? '' : 's'}` : ''}
                         </small>
                       ) : (
-                        <small>No risk flag</small>
+                        problems && <small>No risk flag</small>
                       )}
                     </span>
                     <span className="monitoring-activity-row__facts">
                       <span><small>Created</small><strong>{formatDate(activity.createdDate)}</strong></span>
                       <span><small>Unit</small><strong>{activity.volumeUnitLabel ?? 'pages'}</strong></span>
-                      <span><small>Estimated total</small><strong>{risk?.estimatedTotalVolume != null ? `${formatVolume(risk.estimatedTotalVolume)} ${risk.volumeUnitLabel}` : 'Not reported'}</strong></span>
+                      <span><small>Estimated total</small><strong>{risk?.estimatedTotalVolume != null ? `${formatVolume(risk.estimatedTotalVolume)} ${risk.volumeUnitLabel}` : problems ? 'Not reported' : 'Unavailable'}</strong></span>
                     </span>
                     <span className="monitoring-activity-row__meta">
                       <StatusBadge status={activity.status} />
-                      <small>{risk ? `${risk.signals.length} risk ${risk.signals.length === 1 ? 'signal' : 'signals'}` : 'No current risk signal'}</small>
+                      <small>{risk ? `${risk.signals.length} risk ${risk.signals.length === 1 ? 'signal' : 'signals'}` : problems ? 'No current risk signal' : ''}</small>
                     </span>
                     <ArrowRight aria-hidden="true" size={18} />
                   </Link>

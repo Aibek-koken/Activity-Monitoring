@@ -113,6 +113,18 @@ describe('ProjectManagerProgressPage', () => {
     expect(screen.queryByText('0 pages')).not.toBeInTheDocument()
   })
 
+  it('keeps the activity list usable when flags fail and restores risk ordering on refresh', async () => {
+    vi.mocked(projectManagerApi.problemActivities).mockRejectedValueOnce(new Error('offline'))
+    renderPage()
+    expect(await screen.findByRole('link', { name: /EL-001/ })).toBeInTheDocument()
+    expect(screen.getByText(/Risk flags could not be loaded/)).toBeInTheDocument()
+    expect(screen.queryByText('No flagged activities')).not.toBeInTheDocument()
+    expect(screen.queryByText('No risk flag')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByText('1 activity is high priority')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /EL-00/ })[0]).toHaveTextContent('EL-002')
+  })
+
   it('shows an empty state when no activities exist', async () => {
     vi.mocked(managerProgressApi.activities).mockResolvedValue({ activities: [] })
     vi.mocked(projectManagerApi.problemActivities).mockResolvedValue({ ...problems, activities: [], monitoredActivities: 0 })

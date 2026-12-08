@@ -6774,3 +6774,15 @@ body { background-image: none; }
 @media (max-width: 600px) {
   .staffing-availability-topfilters { grid-template-columns: 1fr; }
 }
+
+.progress-report-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 0;
+  padding-block: 12px;
+  border-block: 1px solid var(--border);
+}
+.progress-report-facts dt { color: var(--muted); font-size: .82rem; }
+.progress-report-facts dd { margin: 4px 0 0; font-weight: 650; }
+.activity-section-stack .activity-progress-card small { font-size: .8rem; }

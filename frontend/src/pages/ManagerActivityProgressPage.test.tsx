@@ -1,9 +1,9 @@
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ManagerActivityProgressPage } from './ManagerActivityProgressPage'
-import { managerProgressApi, projectManagerApi } from '../lib/api'
+import { ApiError, managerProgressApi, projectManagerApi } from '../lib/api'
 import type { ManagerActivityProgress } from '../types/manager-progress'
 import type { ManagerActivity } from '../lib/api'
 
@@ -82,9 +82,10 @@ const progress: ManagerActivityProgress = {
   ],
 }
 
-function renderAt(section = 'progress') {
+function renderAt(section = 'progress', controls?: ReactNode) {
   return render(
     <MemoryRouter initialEntries={[`/project-manager/projects/1/activities/10/${section}`]}>
+      {controls}
       <Routes>
         <Route path="/project-manager/projects/:projectId/activities/:activityId/progress" element={<ManagerActivityProgressPage section="progress" />} />
         <Route path="/project-manager/projects/:projectId/activities/:activityId/estimates" element={<ManagerActivityProgressPage section="estimates" />} />
@@ -176,6 +177,77 @@ describe('ManagerActivityProgressPage', () => {
     expect(screen.getByRole('link', { name: /Open in staffing/ })).toHaveAttribute(
       'href', '/project-manager/staffing?activity=10',
     )
+  })
+
+  it('uses activity units for translation, pages for rework, and neutral estimate attribution', async () => {
+    vi.mocked(managerProgressApi.progress).mockResolvedValue({
+      ...progress, workedHours: 0, activity: { ...progress.activity, volumeUnit: 'WORDS', volumeUnitLabel: 'words' },
+      latestEstimate: { ...progress.latestEstimate!, remainingVolume: 0 },
+    })
+    renderAt()
+    expect(await screen.findByText('Rework')).toBeInTheDocument()
+    expect(screen.getByText('Rework').parentElement).toHaveTextContent('2.50 pages')
+    expect(screen.getByText('Worked hours').closest('article')).toHaveTextContent('0 h')
+    expect(screen.getByText('Remaining volume').closest('article')).toHaveTextContent('0 words')
+    expect(screen.getByText('Remaining volume').closest('article')).toHaveTextContent(/Week of.*Updated/)
+    expect(screen.queryByText(/reported by Maya/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Progress' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('shows progress while optional requests are pending and reports their failures independently', async () => {
+    let rejectRisk!: (reason: Error) => void
+    vi.mocked(projectManagerApi.problemActivities).mockReturnValue(new Promise((_, reject) => { rejectRisk = reject }))
+    vi.mocked(projectManagerApi.activity).mockRejectedValue(new Error('offline'))
+    renderAt()
+    expect(await screen.findByText('Translated volume')).toBeInTheDocument()
+    expect(screen.getByText('Loading risk flags…')).toBeInTheDocument()
+    expect(screen.queryByText('No responsible translator')).not.toBeInTheDocument()
+    await act(async () => rejectRisk(new Error('offline')))
+    expect(screen.getByText('Risk flags could not be loaded.')).toBeInTheDocument()
+    expect(screen.queryByText('No current risk flag for this activity.')).not.toBeInTheDocument()
+  })
+
+  it('ignores a late response from an activity left via client-side navigation', async () => {
+    let finish!: (value: ManagerActivityProgress) => void
+    vi.mocked(managerProgressApi.progress).mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+      .mockResolvedValueOnce({ ...progress, activity: { ...progress.activity, activityId: 20, activityName: 'New activity' } })
+    vi.mocked(projectManagerApi.activity).mockResolvedValueOnce(activity).mockResolvedValueOnce({ ...activity, id: 20, name: 'New activity' })
+    renderAt('progress', <Link to="/project-manager/projects/1/activities/20/progress">Next activity</Link>)
+    fireEvent.click(screen.getByRole('link', { name: 'Next activity' }))
+    expect(await screen.findByRole('heading', { name: 'New activity — Progress' })).toBeInTheDocument()
+    await act(async () => finish(progress))
+    expect(screen.getByRole('heading', { name: 'New activity — Progress' })).toBeInTheDocument()
+    expect(screen.queryByText('Legal translation')).not.toBeInTheDocument()
+  })
+
+  it('clears previous headings, links and metrics when the next route fails', async () => {
+    vi.mocked(managerProgressApi.progress).mockResolvedValueOnce(progress).mockRejectedValueOnce(new ApiError(404, 'Missing'))
+    renderAt('progress', <Link to="/project-manager/projects/2/activities/20/progress">Next activity</Link>)
+    expect(await screen.findByRole('heading', { name: 'Legal translation — Progress' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Next activity' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('no longer available')
+    expect(screen.queryByText('Legal translation')).not.toBeInTheDocument()
+    expect(screen.queryByText('Legal Portal')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit activity' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Worked hours')).not.toBeInTheDocument()
+  })
+
+  it('withholds progress whose returned project differs from the URL', async () => {
+    vi.mocked(managerProgressApi.progress).mockResolvedValue({ ...progress, activity: { ...progress.activity, projectId: 9 } })
+    renderAt()
+    expect(await screen.findByRole('alert')).toHaveTextContent('no longer available')
+    expect(screen.queryByText('Translated volume')).not.toBeInTheDocument()
+  })
+
+  it('refreshes primary metrics and ignores the previous risk request', async () => {
+    let failOldRequest!: (error: Error) => void
+    vi.mocked(projectManagerApi.problemActivities).mockReturnValueOnce(new Promise((_, reject) => { failOldRequest = reject }))
+    renderAt()
+    fireEvent.click(await screen.findByRole('button', { name: 'Refresh this activity' }))
+    expect(await screen.findByText('No current risk flag for this activity.')).toBeInTheDocument()
+    await act(async () => failOldRequest(new Error('old request')))
+    expect(screen.getByText('No current risk flag for this activity.')).toBeInTheDocument()
+    expect(managerProgressApi.progress).toHaveBeenCalledTimes(2)
   })
 
   it('handles access errors and retries', async () => {
