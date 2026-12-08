@@ -1,5 +1,13 @@
 # State
 
+## US-29 · Assign Additional Chief Editor — 2026-12-08
+
+The Chief Editors workspace uses the owned-project summary for project and editor search. Opening a project loads its assigned editors, external candidates and open reviews. Managers can filter candidates by name or spare capacity, compare known hours and missing estimates, and confirm assignment beside the selected editor. A conflict shows the server reason and reloads the project. Returning to the picker reloads the team names. Candidate reads use a project-scoped assignment query and a single external-editor membership query.
+
+The additional-assignment endpoint rechecks active Chief Editor status, other-project membership, existing responsibility and confirmed spare capacity. Transfer retains the existing activity/review locks, expected-owner check and transactional review_transfers audit. The general project-team editor has a separate staffing workflow.
+
+Verification on Java 17: 126 backend tests passed, including 21 manager-editor cases and all six opt-in PostgreSQL cases. Final frontend run: 132 passed. Lint had zero errors and five existing warnings. Production build passed with its chunk-size warning. An intermediate run saw an intermittent duplicate “Open versions” selector in ChiefEditorReviewFlow; subsequent full runs passed. Chromium exercised assignment and transfer against a disposable PostgreSQL 17 instance, including keyboard confirmation/cancel, refreshed team names, and identical PDF bytes, annotations, cycle and estimate for the receiving editor. Layout checked at 1440, 1024 and 390 px.
+
 Last updated: 2026-12-06
 
 ## Branch sync audit — 2026-12-06

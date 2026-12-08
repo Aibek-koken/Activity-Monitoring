@@ -35,7 +35,12 @@ import com.easylang.activitymonitoring.service.ManagerEditorService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import com.easylang.activitymonitoring.model.AnnotationKind;
+import com.easylang.activitymonitoring.model.ReviewAnnotation;
+import com.easylang.activitymonitoring.repository.ReviewAnnotationRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -63,6 +68,7 @@ class ManagerEditorIntegrationTest {
     @Autowired private ActivityRepository activities;
     @Autowired private ReviewRepository reviews;
     @Autowired private ReviewTransferRepository transfers;
+    @Autowired private ReviewAnnotationRepository annotations;
     @Autowired private ChiefEditorReviewService reviewService;
 
     @Test
@@ -169,6 +175,52 @@ class ManagerEditorIntegrationTest {
         assertFalse(editorAssignments.existsByProjectIdAndChiefEditorId(target.getId(), candidate.getId()));
     }
 
+    @ParameterizedTest
+    @CsvSource({"2,FULL", "3,OVERLOADED", ",UNKNOWN"})
+    void rechecksCapacityWhenWorkArrivesAfterCandidateSelection(BigDecimal estimate, CapacityStatus status) {
+        User manager = findUser("manager@easylang.local");
+        Project target = project("US29 capacity target", manager);
+        Project source = project("US29 capacity source", manager);
+        User candidate = editor("us29-capacity-candidate@easylang.local");
+        assignments.assign(target, editor("us29-capacity-owner@easylang.local"), true);
+        assignments.assign(source, candidate, true);
+        availability.save(new ChiefEditorAvailability(candidate.getId(), new BigDecimal("2"), Instant.now()));
+        assertEquals(CapacityStatus.AVAILABLE, candidateStatus(manager, target, candidate));
+
+        Activity activity = activities.save(new Activity("US29-CAP", "New review", source,
+                ActivityStatus.UNDER_CHECKING, LocalDate.now()));
+        Review review = new Review(activity, candidate, 1, Instant.now());
+        if (estimate != null) review.schedule(estimate);
+        reviews.saveAndFlush(review);
+        assertEquals(status, candidateStatus(manager, target, candidate));
+        var conflict = assertThrows(ResponseStatusException.class, () -> service.assignAdditionalEditor(
+                manager.getId(), target.getId(), new AssignAdditionalEditorRequest(candidate.getId())));
+        assertEquals(409, conflict.getStatusCode().value());
+        assertFalse(editorAssignments.existsByProjectIdAndChiefEditorId(target.getId(), candidate.getId()));
+    }
+
+    private CapacityStatus candidateStatus(User manager, Project project, User editor) {
+        return service.projectEditors(manager.getId(), project.getId()).candidates().stream()
+                .filter(candidate -> editor.getId().equals(candidate.editorId()))
+                .findFirst().orElseThrow().capacityStatus();
+    }
+
+    @Test
+    void rejectsInactiveAndMissingEditors() {
+        var f = transferFixture("inactive");
+        f.assistant().setActive(false);
+        for (Long editorId : java.util.List.of(f.assistant().getId(), Long.MAX_VALUE)) {
+            var error = assertThrows(ResponseStatusException.class, () -> service.assignAdditionalEditor(
+                    f.manager().getId(), f.project().getId(), new AssignAdditionalEditorRequest(editorId)));
+            assertEquals(400, error.getStatusCode().value());
+        }
+        var conflict = assertThrows(ResponseStatusException.class, () -> service.reassignEditor(
+                f.manager().getId(), f.project().getId(), f.review().getId(),
+                new ReassignEditorRequest(f.assistant().getId(), f.owner().getId())));
+        assertEquals(409, conflict.getStatusCode().value());
+        assertTrue(transfers.findByReviewIdOrderByIdAsc(f.review().getId()).isEmpty());
+    }
+
     @Test
     void rejectsTranslatorAsEditor() {
         User manager = findUser("manager@easylang.local");
@@ -229,6 +281,9 @@ class ManagerEditorIntegrationTest {
     @Test
     void transfersOpenReviewAndPreservesAuditAndEditorRights() throws Exception {
         var fixture = transferFixture("success");
+        fixture.review().attachDocument("us29-key", "brief.pdf", "application/pdf", 120L, "a".repeat(64));
+        var annotation = annotations.save(new ReviewAnnotation(fixture.review(), 1, AnnotationKind.HIGHLIGHT,
+                "[]", "Introduction", "Check this heading", null, Instant.now()));
         fixture.review().schedule(new BigDecimal("2.00"));
         reviews.flush();
         Long id = fixture.review().getId();
@@ -247,6 +302,11 @@ class ManagerEditorIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.editorId").value(fixture.assistant().getId()));
+        Review moved = reviews.findById(id).orElseThrow();
+        assertEquals(1, moved.getCycleNumber());
+        assertEquals("us29-key", moved.getDocumentStorageKey());
+        assertEquals("Check this heading", annotations.findByIdAndReviewId(annotation.getId(), id)
+                .orElseThrow().getComment());
         var audit = transfers.findByReviewIdOrderByIdAsc(id);
         assertEquals(1, audit.size());
         assertEquals(fixture.manager().getId(), audit.get(0).getManagerId());
@@ -278,6 +338,21 @@ class ManagerEditorIntegrationTest {
                 f.manager().getId(), f.project().getId(), f.review().getId(),
                 new ReassignEditorRequest(f.assistant().getId(), f.owner().getId())));
         assertEquals(409, error.getStatusCode().value());
+        assertTrue(transfers.findByReviewIdOrderByIdAsc(f.review().getId()).isEmpty());
+    }
+
+    @Test
+    void rejectsTransferByAnotherManager() throws Exception {
+        var f = transferFixture("foreignmanager");
+        User otherManager = users.save(new User("us29-transfer-manager@easylang.local", "FM",
+                "Other Manager", "unused-test-hash", Role.PROJECT_MANAGER));
+        mvc.perform(csrfPost("/api/v1/project-manager/projects/{id}/reviews/{reviewId}/reassign-editor",
+                        f.project().getId(), f.review().getId()).with(user(new AuthenticatedUser(otherManager)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ReassignEditorRequest(
+                                f.assistant().getId(), f.owner().getId()))))
+                .andExpect(status().isNotFound());
+        assertEquals(f.owner().getId(), f.review().getChiefEditor().getId());
         assertTrue(transfers.findByReviewIdOrderByIdAsc(f.review().getId()).isEmpty());
     }
 
