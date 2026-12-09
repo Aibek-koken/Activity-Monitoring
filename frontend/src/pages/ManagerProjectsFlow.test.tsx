@@ -82,8 +82,9 @@ describe('Project Manager project flow', () => {
     fireEvent.change(screen.getByLabelText('Activity name'), { target: { value: draft.name } })
     fireEvent.change(screen.getByLabelText('Start date'), { target: { value: draft.startDate } })
     fireEvent.change(screen.getByLabelText('Due date'), { target: { value: draft.dueDate } })
-    fireEvent.change(screen.getByLabelText('Responsible translator'), { target: { value: '4' } })
-    fireEvent.click(screen.getByText('Supporting translators'))
+    fireEvent.change(screen.getByLabelText('Search responsible translators'), { target: { value: 'Maya' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Maya Chen/ }))
+    fireEvent.change(screen.getByLabelText('Search supporting translators'), { target: { value: 'Ravi' } })
     fireEvent.click(await screen.findByRole('checkbox', { name: /Ravi Anand/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Create and assign' }))
     await waitFor(() => expect(projectManagerApi.createActivity).toHaveBeenCalledWith(7, {

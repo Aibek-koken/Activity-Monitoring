@@ -1,6 +1,46 @@
 # State
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
+
+## Project Manager UI integration — 2026-12-10
+
+Prepared the completed Staffing availability/person details, user-row feedback, assignment filtering, activity creation validation/team picker, and shared field styling for integration on `main`. The last full frontend run passed 147/147 tests, lint reported 0 errors and 5 existing warnings, production build passed, and live Chromium checks found aligned 48px controls without horizontal overflow. The removed schedule workbook and unrelated `opencode.json` schema change remain outside this UI commit.
+
+## Shared filter field styling — 2026-12-10
+
+Unified shared FilterBar search/select controls and the Project Manager Staffing, manager edit, and editor candidate fields with the New activity control frame: 48px height, semantic border/background/focus colors, matching radius, and top-aligned grid rows. Search icons retain a single outer border. Live Chromium inspection of Project activities, Projects, Activity monitoring, and Staffing at desktop/mobile widths found 48px controls and no horizontal overflow; the Project activities screenshot was reviewed. Frontend 147/147 tests, lint 0 errors with 5 existing warnings, and production build passed. Existing unrelated workspace edits were preserved.
+
+## New activity field alignment — 2026-12-10
+
+The Project Manager new-activity form now uses a scoped four-field grid aligned at the top, so a validation message beneath Due date does not lift that field above its neighbors. Number, name, start date, and due date share the same 48px control height, rounded border, spacing, and focus treatment. The grid becomes two columns on tablet and one on mobile. Verified the two targeted validation tests, lint with 0 errors and 5 existing warnings, and the production build. Existing unrelated workspace edits were preserved.
+
+## Staffing assignment filters — 2026-12-10
+
+Reworked the Project Manager Staffing → Assignments sidebar into a searchable project picker with activity counts, a separate activity search, labeled status/priority filters, and a clear-filters action. The selected activity now stays within the filtered result; an empty result no longer shows unrelated activity details. Filter values remain URL-backed. Verified 8 targeted Staffing tests, lint (0 errors, 5 existing warnings), and production build.
+
+## Responsible translator replacement test guide — 2026-12-10
+
+Reviewed the current Project Manager Staffing → Assignments replacement flow and backend eligibility rules for the user-story walkthrough. The manager selects an assigned activity, compares an eligible translator's current work and date overlaps, confirms replacement, and verifies the new responsible person while existing work records remain. No product code changed.
+
+## New activity field validation — 2026-12-10
+
+The Project Manager new-activity form now shows required-field and date-order errors beneath the affected input, highlights invalid inputs, and focuses the first invalid field on submit. Errors update as fields are corrected. A duplicate activity number returned by the API is attached to the number field. Other API failures remain in the form alert. Verified 6 targeted frontend tests, lint (0 errors, 5 existing warnings), and production build.
+
+## US-26 translator availability details — 2026-12-10
+
+Staffing Availability now defaults to an activity with planned dates when no activity is specified, explains undated legacy activities and offers a link to edit their dates. Translator names open a work detail dialog listing their assigned activities, projects, roles, statuses, and planned windows; project/activity navigation requires an explicit destination confirmation. Undated assignments no longer show a misleading "No date overlap" result. People now highlights and scrolls to the affected account row after create, edit, deactivate, or reactivate, including account creation when the optional assignment fails. Added targeted interaction tests; 7/7 Staffing tests passed, lint had 0 errors and 5 existing warnings, and the production build passed. No backend or schema changes; existing user edits were preserved.
+
+## US-26 availability audit — 2026-12-09
+
+Confirmed that Project Manager Staffing → Availability shows open translator assignments and overlaps between planned activity date ranges in the manager's projects. Replacement blocks a candidate with other open work except an existing assistant on the same activity; the UI warns about date overlaps in that exception. Initial responsible/supporting assignments enforce active activity count limits but do not reject overlapping dates. This was a read-only product audit; no tests were run.
+
+## Activity team picker search — 2026-12-09
+
+Refactored the Project Manager new-activity team picker into separate responsible and supporting translator lists, each with its own name search. Selected translators stay visible while filtering; changing the responsible translator removes that person from the supporting selection. Kept existing capacity limits and draft creation. Verified the manager project flow (4 tests), the picker behavior (1 test), lint (0 errors, 5 existing warnings), and production build.
+
+## Local launch — 2026-12-09
+
+Restarted Docker Desktop and the healthy Compose PostgreSQL container. Existing Spring Boot and Vite processes remained running; the API health endpoint returned `UP`, and the frontend's proxied CSRF endpoint returned HTTP 200. The local UI is available at `http://127.0.0.1:5173/`. No product code changed.
 
 ## New-project dialog layout — 2026-12-09
 

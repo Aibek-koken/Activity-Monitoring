@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, ArrowRight, CalendarClock, ClipboardList, RefreshCw, Search, UsersRound } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useMutationFeedback } from '../components/Feedback'
@@ -32,6 +32,7 @@ function rangesOverlap(startA?: string | null, dueA?: string | null, startB?: st
 }
 
 export function ProjectManagerDashboardPage() {
+  const navigate = useNavigate()
   const { projects, reload: reloadProjects } = useManagerProjects()
   const { notify, flash } = useMutationFeedback()
   const [params, setParams] = useSearchParams()
@@ -48,9 +49,13 @@ export function ProjectManagerDashboardPage() {
   const [saving, setSaving] = useState(false)
   const [candidateId, setCandidateId] = useState<number | null>(null)
   const [confirmingReplacement, setConfirmingReplacement] = useState(false)
+  const [projectPickerOpen, setProjectPickerOpen] = useState(false)
+  const [projectSearch, setProjectSearch] = useState('')
   const [availabilityQuery, setAvailabilityQuery] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState<'' | 'available' | 'busy' | 'overlap'>('')
   const [availabilityProjectId, setAvailabilityProjectId] = useState('')
+  const [inspectedTranslatorId, setInspectedTranslatorId] = useState<number | null>(null)
+  const [navigationTarget, setNavigationTarget] = useState<{ label: string; path: string } | null>(null)
   const query = params.get('q') ?? ''
   const viewParam = params.get('view') ?? 'assignments'
   const view = viewParam === 'availability' || viewParam === 'users' ? viewParam : 'assignments'
@@ -100,7 +105,9 @@ export function ProjectManagerDashboardPage() {
       if (Boolean(riskFor(b.activityId)) !== Boolean(riskFor(a.activityId))) return Number(Boolean(riskFor(b.activityId))) - Number(Boolean(riskFor(a.activityId)))
       return a.activityNumber.localeCompare(b.activityNumber)
     })
-  const selected = assignments.find((item) => item.activityId === selectedId) ?? visible[0] ?? assignments[0]
+  const datedAssignment = assignments.find((item) => projects.some((project) => project.activities.some(
+    (activity) => activity.id === item.activityId && activity.startDate && activity.dueDate)))
+  const selected = (view === 'availability' ? assignments.find((item) => item.activityId === selectedId) ?? datedAssignment : visible.find((item) => item.activityId === selectedId) ?? visible[0])
   const selectedActivityId = selected?.activityId
   useEffect(() => {
     if (!selectedActivityId) return
@@ -119,13 +126,24 @@ export function ProjectManagerDashboardPage() {
   }, [selectedActivityId, assignments.length])
 
   const highPriorityCount = visible.filter((item) => riskFor(item.activityId)?.severity === 'HIGH').length
-  const projectNames = [...new Set(assignments.map((item) => item.projectName))]
+  const projectNames = [...new Set(assignments.map((item) => item.projectName))].sort((a, b) => a.localeCompare(b))
+  const matchingProjects = projectNames.filter((name) => name.toLocaleLowerCase().includes(projectSearch.trim().toLocaleLowerCase()))
+  const activeFilterCount = Number(Boolean(project)) + Number(Boolean(query)) + Number(Boolean(statusFilter)) + Number(Boolean(riskFilter))
   const setFilter = (key: string, value: string) => {
     setParams((current) => {
       const next = new URLSearchParams(current)
       if (value) next.set(key, value)
       else next.delete(key)
       if (key !== 'activity') next.delete('activity')
+      return next
+    })
+  }
+  const clearAssignmentFilters = () => {
+    setProjectSearch('')
+    setProjectPickerOpen(false)
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      for (const key of ['project', 'q', 'status', 'risk', 'activity']) next.delete(key)
       return next
     })
   }
@@ -162,6 +180,10 @@ export function ProjectManagerDashboardPage() {
         && item.translators.some((translator) => translator.translatorId === person.id))
       return { person, conflicts, supportingHere, openAssignments }
     })
+  const inspectedTranslator = availabilityRows.find(({ person }) => person.id === inspectedTranslatorId)
+  const inspectedAssignments = inspectedTranslator
+    ? assignments.filter((item) => item.translators.some((person) => person.translatorId === inspectedTranslator.person.id))
+    : []
   const normalizedAvailabilityQuery = availabilityQuery.trim().toLowerCase()
   const visibleAvailability = availabilityRows.filter(({ person, conflicts, openAssignments }) => {
     if (normalizedAvailabilityQuery && !person.name.toLowerCase().includes(normalizedAvailabilityQuery)) return false
@@ -251,13 +273,27 @@ export function ProjectManagerDashboardPage() {
       {!loading && assignments.length > 0 && <div className="manager-decision-layout">
         <section className="profile-card manager-decision-list" aria-label="Assigned activities">
           <div className="manager-decision-list__heading"><div><h2>Activities</h2><span>{visible.length} shown</span></div>{highPriorityCount > 0 && <span className="manager-decision-list__count">{highPriorityCount} high priority</span>}</div>
-          <div className="manager-decision-filters">
-            <label><span className="sr-only">Choose a project first</span><select aria-label="Choose a project first" value={project} onChange={(event) => setFilter('project', event.target.value)}><option value="">All projects</option>{projectNames.map((name) => <option key={name}>{name}</option>)}</select></label>
-            <label><Search size={17} aria-hidden="true" /><span className="sr-only">Search activities</span><input type="search" placeholder="Number or name" value={query} onChange={(event) => setFilter('q', event.target.value)} /></label>
-            <label><span className="sr-only">Filter by status</span><select aria-label="Filter activities by status" value={statusFilter} onChange={(event) => setFilter('status', event.target.value)}><option value="">All statuses</option>{(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label><span className="sr-only">Filter by priority</span><select value={riskFilter} onChange={(event) => setFilter('risk', event.target.value)}><option value="">All priorities</option><option value="high">High priority</option><option value="watch">Watch</option><option value="none">No flag</option></select></label>
+          <div className="staffing-assignment-filters">
+            <div className="staffing-assignment-filters__top"><strong>Find an activity</strong>{activeFilterCount > 0 && <button type="button" onClick={clearAssignmentFilters}>Clear filters ({activeFilterCount})</button>}</div>
+            <div className="staffing-project-picker">
+              <span className="staffing-filter-label">Project</span>
+              <button aria-expanded={projectPickerOpen} aria-controls="staffing-project-options" className="staffing-project-picker__trigger" onClick={() => setProjectPickerOpen((open) => !open)} type="button"><span>{project || 'All projects'}</span><span aria-hidden="true">▾</span></button>
+              {projectPickerOpen && <div className="staffing-project-picker__menu" id="staffing-project-options">
+                <label className="staffing-project-picker__search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search projects</span><input autoFocus aria-label="Search projects" onChange={(event) => setProjectSearch(event.target.value)} placeholder="Search projects by name" type="search" value={projectSearch} /></label>
+                <div className="staffing-project-picker__options">
+                  <button aria-current={!project ? 'true' : undefined} onClick={() => { setFilter('project', ''); setProjectPickerOpen(false) }} type="button">All projects <small>{assignments.length} activities</small></button>
+                  {matchingProjects.map((name) => <button aria-current={project === name ? 'true' : undefined} key={name} onClick={() => { setFilter('project', name); setProjectPickerOpen(false) }} type="button">{name}<small>{assignments.filter((item) => item.projectName === name).length} activities</small></button>)}
+                  {matchingProjects.length === 0 && <p role="status">No projects match this search.</p>}
+                </div>
+              </div>}
+            </div>
+            <label className="staffing-assignment-filters__search"><span className="staffing-filter-label">Activity number or name</span><span><Search size={16} aria-hidden="true" /><input type="search" placeholder="Search activities" value={query} onChange={(event) => setFilter('q', event.target.value)} /></span></label>
+            <div className="staffing-assignment-filters__secondary">
+              <label><span className="staffing-filter-label">Status</span><select aria-label="Filter activities by status" value={statusFilter} onChange={(event) => setFilter('status', event.target.value)}><option value="">All statuses</option>{(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label><span className="staffing-filter-label">Priority</span><select aria-label="Filter by priority" value={riskFilter} onChange={(event) => setFilter('risk', event.target.value)}><option value="">All priorities</option><option value="high">High priority</option><option value="watch">Watch</option><option value="none">No flag</option></select></label>
+            </div>
           </div>
-          {visible.length === 0 ? <p>No activities match your filters.</p> : <div className="manager-decision-rows">{visible.map((item) => {
+          {visible.length === 0 ? <div className="staffing-assignment-empty"><p>No activities match these filters.</p><button type="button" onClick={clearAssignmentFilters}>Clear filters</button></div> : <div className="manager-decision-rows">{visible.map((item) => {
             const risk = riskFor(item.activityId)
             return <button className={`manager-decision-row${item.activityId === selected?.activityId ? ' is-selected' : ''}`} id={`staffing-activity-${item.activityId}`} type="button" key={item.activityId} onClick={() => setParams((current) => { const next = new URLSearchParams(current); next.set('activity', String(item.activityId)); return next })} aria-current={item.activityId === selected?.activityId ? 'true' : undefined}>
               <span>
@@ -331,7 +367,8 @@ export function ProjectManagerDashboardPage() {
                   <strong>{selected.activityNumber} · {selected.activityName}</strong>
                   <small>{selectedActivity?.startDate && selectedActivity?.dueDate
                     ? `${formatDate(selectedActivity.startDate)} – ${formatDate(selectedActivity.dueDate)}`
-                    : 'Planned dates not set'}</small>
+                    : 'This activity has no planned dates. Choose an activity with dates to compare overlaps.'}</small>
+                  {selected && (!selectedActivity?.startDate || !selectedActivity?.dueDate) && <button className="availability-set-dates" onClick={() => setNavigationTarget({ label: `${selected.activityNumber} activity editor`, path: `/project-manager/projects/${selected.projectId}/activities/${selected.activityId}/edit` })} type="button">Set planned dates</button>}
                 </>
               ) : (
                 <strong>No activity selected</strong>
@@ -351,16 +388,22 @@ export function ProjectManagerDashboardPage() {
                     .filter((date): date is string => Boolean(date))
                     .sort()
                   const latestDue = dueDates[dueDates.length - 1]
+                  const hasUndatedWork = openAssignments.some((item) => {
+                    const activity = activityDetails.get(item.activityId)
+                    return !activity?.startDate || !activity?.dueDate
+                  })
                   const status = conflicts.length > 0
                     ? { label: `${conflicts.length} overlapping ${conflicts.length === 1 ? 'assignment' : 'assignments'}`, tone: 'warning' }
                     : openAssignments.length === 0
                       ? { label: 'Available now', tone: 'positive' }
                       : selectedActivity?.startDate && selectedActivity?.dueDate
-                        ? { label: supportingHere ? 'Supporting here · no other overlap' : 'No date overlap', tone: 'positive' }
+                        ? hasUndatedWork
+                          ? { label: 'Some work has no planned dates', tone: 'neutral' }
+                          : { label: supportingHere ? 'Supporting here · no other overlap' : 'No date overlap', tone: 'positive' }
                         : { label: 'No planned dates to compare', tone: 'neutral' }
                   return (
                     <tr key={person.id}>
-                      <td><strong>{person.name}</strong>{supportingHere && <small>Supporting this activity</small>}</td>
+                      <td><button className="availability-person-button" onClick={() => setInspectedTranslatorId(person.id)} type="button">{person.name}</button>{supportingHere && <small>Supporting this activity</small>}</td>
                       <td>{openAssignments.length === 0 ? <span className="monitoring-muted">None</span> : openAssignments.length}</td>
                       <td>{latestDue ? formatDate(latestDue) : <span className="monitoring-muted">Not set</span>}</td>
                       <td><span className={`availability-chip availability-chip--${status.tone}`}>{status.label}</span></td>
@@ -372,6 +415,40 @@ export function ProjectManagerDashboardPage() {
           </div>
           {visibleAvailability.length === 0 && <p className="manager-empty">No translator matches these filters.</p>}
         </section>
+      )}
+
+      {inspectedTranslator && (
+        <div className="notification-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setInspectedTranslatorId(null) }}>
+          <section aria-labelledby="translator-work-title" aria-modal="true" className="notification-dialog translator-work-dialog" role="dialog">
+            <header>
+              <div><h2 id="translator-work-title">{inspectedTranslator.person.name}</h2><p>Translator · {inspectedTranslator.openAssignments.length} open {inspectedTranslator.openAssignments.length === 1 ? 'assignment' : 'assignments'} in your projects</p></div>
+              <button aria-label="Close translator details" onClick={() => setInspectedTranslatorId(null)} type="button">×</button>
+            </header>
+            <p className="translator-work-intro">Assigned projects and activities are listed below. Planned dates show the assignment window; missing dates mean the activity has no schedule to compare.</p>
+            {inspectedAssignments.length === 0 ? <p>No assigned activities in your projects.</p> : (
+              <div className="translator-work-list">{inspectedAssignments.map((item) => {
+                const activity = activityDetails.get(item.activityId)
+                const role = item.translators.find((person) => person.translatorId === inspectedTranslator.person.id)?.responsible ? 'Responsible' : 'Supporting'
+                return <article className="translator-work-item" key={item.activityId}>
+                  <div><strong>{item.activityNumber} · {item.activityName}</strong><span>{item.projectName} · {role} · {activityStatusLabels[item.status as ActivityStatus] ?? item.status}</span><small>{activity?.startDate && activity?.dueDate ? `${formatDate(activity.startDate)} – ${formatDate(activity.dueDate)}` : 'Planned dates not set'}</small></div>
+                  <div className="translator-work-links">
+                    <button className="button button--secondary button--compact" onClick={() => setNavigationTarget({ label: `${item.projectName} project`, path: `/project-manager/projects/${item.projectId}` })} type="button">View project</button>
+                    <button className="button button--secondary button--compact" onClick={() => setNavigationTarget({ label: `${item.activityNumber} activity`, path: `/project-manager/projects/${item.projectId}/activities/${item.activityId}` })} type="button">View activity</button>
+                  </div>
+                </article>
+              })}</div>
+            )}
+          </section>
+        </div>
+      )}
+      {navigationTarget && (
+        <div className="notification-dialog-backdrop">
+          <section aria-labelledby="translator-navigation-title" aria-modal="true" className="notification-dialog" role="dialog">
+            <header><h2 id="translator-navigation-title">Go to another page?</h2><button aria-label="Stay on staffing" onClick={() => setNavigationTarget(null)} type="button">×</button></header>
+            <p>You will leave Staffing and open the {navigationTarget.label} page.</p>
+            <div className="notification-dialog__actions"><button className="button button--secondary" onClick={() => setNavigationTarget(null)} type="button">Stay here</button><button className="button button--primary" onClick={() => navigate(navigationTarget.path)} type="button">Open page</button></div>
+          </section>
+        </div>
       )}
 
       {view === 'users' && (

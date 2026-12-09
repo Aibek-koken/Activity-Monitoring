@@ -10,6 +10,11 @@ import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { ApiError, projectManagerApi, type ManagerTranslatorOption } from '../lib/api'
 import { projectSections } from './ManagerProjectActivitiesPage'
 
+type ActivityField = 'number' | 'name' | 'startDate' | 'dueDate'
+const fieldIds: Record<ActivityField, string> = {
+  number: 'activity-number', name: 'activity-name', startDate: 'activity-start-date', dueDate: 'activity-due-date',
+}
+
 export function ManagerNewActivityPage() {
   const { projectId } = useParams()
   const id = Number(projectId)
@@ -24,6 +29,8 @@ export function ManagerNewActivityPage() {
   const [responsibleId, setResponsibleId] = useState('')
   const [assistantIds, setAssistantIds] = useState<number[]>([])
   const [formError, setFormError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<ActivityField, string>>>({})
+  const [validationStarted, setValidationStarted] = useState(false)
   const [saving, setSaving] = useState(false)
   const hasDraft = Boolean(number.trim() || name.trim() || startDate || dueDate || responsibleId || assistantIds.length)
   useUnsavedChanges(hasDraft && !saving)
@@ -33,11 +40,34 @@ export function ManagerNewActivityPage() {
       .catch(() => setTeamError('Translator list could not be loaded. You can still save a draft.'))
   }, [])
 
+  const validate = (values = { number, name, startDate, dueDate }) => {
+    const errors: Partial<Record<ActivityField, string>> = {}
+    if (!values.number.trim()) errors.number = 'Enter an activity number.'
+    if (!values.name.trim()) errors.name = 'Enter an activity name.'
+    if (!values.startDate) errors.startDate = 'Choose a start date.'
+    if (!values.dueDate) errors.dueDate = 'Choose a due date.'
+    else if (values.startDate && values.dueDate < values.startDate) errors.dueDate = 'Due date must be on or after the start date.'
+    return errors
+  }
+
+  const updateField = (field: ActivityField, value: string) => {
+    const values = { number, name, startDate, dueDate, [field]: value }
+    if (validationStarted) setFieldErrors(validate(values))
+    ;({ number: setNumber, name: setName, startDate: setStartDate, dueDate: setDueDate })[field](value)
+  }
+
+  const focusFirstError = (errors: Partial<Record<ActivityField, string>>) => {
+    const first = (Object.keys(fieldIds) as ActivityField[]).find((field) => errors[field])
+    if (first) document.getElementById(fieldIds[first])?.focus()
+  }
+
   const create = async (event: FormEvent) => {
     event.preventDefault()
     setFormError('')
-    if (!number.trim() || !name.trim() || !startDate || !dueDate) { setFormError('Complete every activity field.'); return }
-    if (startDate > dueDate) { setFormError('Due date must be on or after the start date.'); return }
+    setValidationStarted(true)
+    const errors = validate()
+    setFieldErrors(errors)
+    if (Object.keys(errors).length) { focusFirstError(errors); return }
     setSaving(true)
     try {
       const activity = await projectManagerApi.createActivity(id, {
@@ -51,7 +81,12 @@ export function ManagerNewActivityPage() {
       await reload()
       navigate(`/project-manager/projects/${id}`, { state: { createdActivityNumber: activity.number } })
     } catch (caught) {
-      setFormError(caught instanceof ApiError ? caught.message : 'Activity could not be created. Try again.')
+      const message = caught instanceof ApiError ? caught.message : 'Activity could not be created. Try again.'
+      if (/activity with this number already exists/i.test(message)) {
+        const errors = { number: 'This activity number is already in use.' }
+        setFieldErrors(errors)
+        focusFirstError(errors)
+      } else setFormError(message)
     } finally {
       setSaving(false)
     }
@@ -81,25 +116,29 @@ export function ManagerNewActivityPage() {
         )}
 
         {!loading && project && (
-          <form className="activity-section-card" onSubmit={(event) => void create(event)}>
+          <form className="activity-section-card activity-create-form" noValidate onSubmit={(event) => void create(event)}>
             <div className="section-heading-v2">
               <div>
                 <h2>Activity details</h2>
                 <p>Planned dates are not daily work records. A past start date is allowed; the due date must be on or after it.</p>
               </div>
             </div>
-            <div className="filter-bar__grid">
+            <div className="filter-bar__grid activity-create-fields">
               <FilterField htmlFor="activity-number" label="Activity number">
-                <input id="activity-number" maxLength={40} onChange={(event) => setNumber(event.target.value)} placeholder="e.g. EL-2026-003" value={number} />
+                <input aria-label="Activity number" aria-describedby={fieldErrors.number ? 'activity-number-error' : undefined} aria-invalid={Boolean(fieldErrors.number)} id="activity-number" maxLength={40} onChange={(event) => updateField('number', event.target.value)} placeholder="e.g. EL-2026-003" value={number} />
+                {fieldErrors.number && <small className="field-error" id="activity-number-error">{fieldErrors.number}</small>}
               </FilterField>
               <FilterField htmlFor="activity-name" label="Activity name">
-                <input id="activity-name" maxLength={220} onChange={(event) => setName(event.target.value)} placeholder="Document or task name" value={name} />
+                <input aria-label="Activity name" aria-describedby={fieldErrors.name ? 'activity-name-error' : undefined} aria-invalid={Boolean(fieldErrors.name)} id="activity-name" maxLength={220} onChange={(event) => updateField('name', event.target.value)} placeholder="Document or task name" value={name} />
+                {fieldErrors.name && <small className="field-error" id="activity-name-error">{fieldErrors.name}</small>}
               </FilterField>
               <FilterField htmlFor="activity-start-date" label="Start date">
-                <input id="activity-start-date" onChange={(event) => setStartDate(event.target.value)} type="date" value={startDate} />
+                <input aria-label="Start date" aria-describedby={fieldErrors.startDate ? 'activity-start-date-error' : undefined} aria-invalid={Boolean(fieldErrors.startDate)} id="activity-start-date" onChange={(event) => updateField('startDate', event.target.value)} type="date" value={startDate} />
+                {fieldErrors.startDate && <small className="field-error" id="activity-start-date-error">{fieldErrors.startDate}</small>}
               </FilterField>
               <FilterField htmlFor="activity-due-date" label="Due date">
-                <input id="activity-due-date" min={startDate || undefined} onChange={(event) => setDueDate(event.target.value)} type="date" value={dueDate} />
+                <input aria-label="Due date" aria-describedby={fieldErrors.dueDate ? 'activity-due-date-error' : undefined} aria-invalid={Boolean(fieldErrors.dueDate)} id="activity-due-date" onChange={(event) => updateField('dueDate', event.target.value)} type="date" value={dueDate} />
+                {fieldErrors.dueDate && <small className="field-error" id="activity-due-date-error">{fieldErrors.dueDate}</small>}
               </FilterField>
             </div>
             <p className="field-hint">Dates use your browser’s format. Example: 2026-12-31 (year-month-day). Volume is always measured in pages.</p>

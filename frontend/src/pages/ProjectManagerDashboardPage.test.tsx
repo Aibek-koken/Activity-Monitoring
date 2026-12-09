@@ -26,6 +26,24 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 describe('manager staffing decision desk', () => {
+  it('searches projects inside the project picker and keeps the activity list scoped', async () => {
+    vi.mocked(projectManagerApi.dashboard).mockResolvedValue({ assignments: [
+      ...assignments,
+      { ...assignments[0], activityId: 3, projectId: 8, activityNumber: 'EL-201', activityName: 'Contract', projectName: 'Legal Office' },
+    ], translators })
+    render(<MemoryRouter><ProjectManagerDashboardPage /></MemoryRouter>)
+    expect(await screen.findByRole('button', { name: /EL-201/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /All projects/ }))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search projects' }), { target: { value: 'Legal' } })
+    expect(screen.getByRole('button', { name: /Legal Office.*1 activities/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Portal.*2 activities/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Legal Office.*1 activities/ }))
+    expect(screen.getByRole('button', { name: /EL-201/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /EL-101/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Clear filters/ }))
+    expect(screen.getByRole('button', { name: /EL-101/ })).toBeInTheDocument()
+  })
+
   it('shows one contextual replacement surface and honest progress', async () => {
     render(<MemoryRouter><ProjectManagerDashboardPage /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: 'Replace responsible translator' })).toBeInTheDocument()
@@ -75,6 +93,40 @@ describe('manager staffing decision desk', () => {
     expect(screen.getByRole('heading', { name: 'People and accounts' })).toBeInTheDocument()
     expect(screen.getByLabelText('Role')).toBeInTheDocument()
     expect(screen.getByLabelText('Status')).toBeInTheDocument()
+  })
+
+  it('opens translator work and confirms leaving Staffing for an activity', async () => {
+    vi.mocked(projectManagerApi.projects).mockResolvedValue({ projects: [{
+      id: 5, name: 'Portal', createdDate: '2026-11-01', status: 'ACTIVE', responsibleChiefEditorId: null, responsibleChiefEditorName: null,
+      activities: [
+        { id: 1, number: 'EL-101', name: 'Policy', status: 'IN_PROGRESS', createdDate: '2026-11-01', startDate: '2026-12-01', dueDate: '2026-12-10', volumeUnit: 'PAGES', volumeUnitLabel: 'pages', responsibleTranslatorId: 10, responsibleTranslatorName: 'Maya Chen', assistantTranslators: [] },
+        { id: 2, number: 'EL-102', name: 'Guide', status: 'IN_PROGRESS', createdDate: '2026-11-01', startDate: '2026-12-05', dueDate: '2026-12-12', volumeUnit: 'PAGES', volumeUnitLabel: 'pages', responsibleTranslatorId: null, responsibleTranslatorName: null, assistantTranslators: [{ id: 20, name: 'Noor Patel' }] },
+      ],
+    }] })
+    render(<MemoryRouter><ProjectManagerDashboardPage /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('tab', { name: /Availability/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Noor Patel' }))
+    const detail = screen.getByRole('dialog', { name: 'Noor Patel' })
+    expect(within(detail).getByText(/EL-102 · Guide/)).toBeInTheDocument()
+    expect(within(detail).getByText(/Portal · Supporting/)).toBeInTheDocument()
+    fireEvent.click(within(detail).getByRole('button', { name: 'View activity' }))
+    expect(screen.getByRole('dialog', { name: 'Go to another page?' })).toHaveTextContent('You will leave Staffing')
+    fireEvent.click(screen.getByRole('button', { name: 'Stay here' }))
+    expect(screen.getByRole('dialog', { name: 'Noor Patel' })).toBeInTheDocument()
+  })
+
+  it('highlights a created user in People after refresh', async () => {
+    const created = { id: 99, fullName: 'New Translator', email: 'new.translator@example.test', initials: 'NT', role: 'TRANSLATOR' as const }
+    vi.mocked(projectManagerApi.createUser).mockResolvedValue(created)
+    vi.mocked(projectManagerApi.users).mockResolvedValue({ users: [{ ...created, active: true, assignmentCount: 0, responsibleCount: 0 }] })
+    render(<MemoryRouter><ProjectManagerDashboardPage /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('tab', { name: /People/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Create user' }))
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: created.fullName } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: created.email } })
+    fireEvent.change(screen.getByLabelText('Initial password'), { target: { value: 'DemoPass123!' } })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create user' }))
+    await waitFor(() => expect(document.getElementById('staffing-user-99')).toHaveAttribute('data-flash-badge', 'Created'))
   })
 
   it('creates a user account and closes the dialog', async () => {

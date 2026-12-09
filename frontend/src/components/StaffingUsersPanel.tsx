@@ -50,7 +50,7 @@ function errorMessage(error: unknown) {
 }
 
 export function StaffingUsersPanel({ projects, onChanged }: StaffingUsersPanelProps) {
-  const { notify } = useMutationFeedback()
+  const { notify, flash } = useMutationFeedback()
   const [users, setUsers] = useState<ManagedUser[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -61,6 +61,7 @@ export function StaffingUsersPanel({ projects, onChanged }: StaffingUsersPanelPr
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
   const [deactivateTarget, setDeactivateTarget] = useState<ManagedUser | null>(null)
+  const [changedUser, setChangedUser] = useState<{ id: number; badge: string } | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -76,6 +77,21 @@ export function StaffingUsersPanel({ projects, onChanged }: StaffingUsersPanelPr
   }, [])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    if (!changedUser || loading || !users.some((user) => user.id === changedUser.id)) return
+    const row = document.getElementById(`staffing-user-${changedUser.id}`)
+    if (!row) return
+    flash(row.id, changedUser.badge)
+    row.scrollIntoView?.({ block: 'nearest' })
+    setChangedUser(null)
+  }, [changedUser, flash, loading, users])
+
+  const markChanged = (id: number, badge: string) => {
+    setQuery('')
+    setRoleFilter('')
+    setStatusFilter('')
+    setChangedUser({ id, badge })
+  }
 
   const activityOptions = useMemo(() => projects.flatMap((project) => project.activities.map((activity) => ({
     ...activity,
@@ -184,10 +200,12 @@ export function StaffingUsersPanel({ projects, onChanged }: StaffingUsersPanelPr
         })
         setForm(null)
         setSaving(false)
+        markChanged(created.id, 'Created')
         await Promise.all([load(), onChanged()])
         return
       }
       notify({ message: `User created · ${created.fullName} · ${roleLabel(created.role)}${assignmentNote}`, tone: 'success' })
+      markChanged(created.id, 'Created')
     } else {
       try {
         await projectManagerApi.updateUser(form.userId!, {
@@ -197,6 +215,7 @@ export function StaffingUsersPanel({ projects, onChanged }: StaffingUsersPanelPr
           active: form.active,
         })
         notify({ message: `User updated · ${form.fullName.trim()}`, tone: 'success' })
+        markChanged(form.userId!, 'Updated')
       } catch (caught) {
         setFormError(errorMessage(caught))
         setSaving(false)
@@ -215,6 +234,7 @@ export function StaffingUsersPanel({ projects, onChanged }: StaffingUsersPanelPr
     try {
       await projectManagerApi.deactivateUser(deactivateTarget.id)
       notify({ message: `User deactivated · ${deactivateTarget.fullName}`, tone: 'success' })
+      markChanged(deactivateTarget.id, 'Deactivated')
       setDeactivateTarget(null)
       await Promise.all([load(), onChanged()])
     } catch (caught) {
@@ -234,6 +254,7 @@ export function StaffingUsersPanel({ projects, onChanged }: StaffingUsersPanelPr
         active: true,
       })
       notify({ message: `User reactivated · ${user.fullName}`, tone: 'success' })
+      markChanged(user.id, 'Reactivated')
       await Promise.all([load(), onChanged()])
     } catch (caught) {
       setError(errorMessage(caught))
@@ -302,7 +323,7 @@ export function StaffingUsersPanel({ projects, onChanged }: StaffingUsersPanelPr
             <span role="columnheader">Actions</span>
           </div>
           {visible.map((user) => (
-            <div className={`staffing-users-row${user.active ? '' : ' is-inactive'}`} key={user.id} role="row">
+            <div className={`staffing-users-row${user.active ? '' : ' is-inactive'}`} id={`staffing-user-${user.id}`} key={user.id} role="row">
               <span className="staffing-users-person" role="cell">
                 <span aria-hidden="true" className="user-chip__avatar">{user.initials}</span>
                 <span><strong>{user.fullName}</strong><small>{user.email}</small></span>

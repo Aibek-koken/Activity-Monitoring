@@ -1186,6 +1186,19 @@ p { margin-top: 0; }
 .manager-team-picker__choices span { display: grid; min-width: 0; gap: 2px; }
 .manager-team-picker__choices strong { overflow-wrap: anywhere; font-size: .86rem; }
 .manager-team-picker__choices small { color: var(--muted); font-size: .76rem; font-weight: 500; }
+.manager-team-picker__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.manager-team-picker__group { display: grid; align-content: start; gap: 10px; min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.manager-team-picker__group legend { padding: 0 6px; font-weight: 700; color: var(--foreground); }
+.manager-team-picker__group legend span { margin-left: 8px; color: var(--muted); font-size: .82rem; font-weight: 500; }
+.manager-team-picker__search { font-size: .85rem; font-weight: 600; }
+.manager-team-picker__group .filter-search { width: 100%; }
+.manager-team-picker__group .filter-search input { width: 100%; }
+.manager-team-picker__group .manager-team-picker__choices { grid-template-columns: 1fr; max-height: 280px; padding: 0; }
+.manager-team-picker__group .manager-team-picker__choices label { border: 1px solid transparent; }
+.manager-team-picker__group .manager-team-picker__choices label:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.manager-team-picker__group .manager-team-picker__choices label:has(input:disabled) { cursor: not-allowed; opacity: .6; }
+.manager-team-picker__empty { margin: 0; color: var(--muted); font-size: .9rem; }
+@media (max-width: 760px) { .manager-team-picker__columns { grid-template-columns: 1fr; } }
 .manager-team-roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .manager-team-roster > div { display: grid; align-content: start; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-control); }
 .manager-team-roster > div > strong { font-size: .88rem; }
@@ -3913,6 +3926,29 @@ p { margin-top: 0; }
 .manager-decision-filters { display: grid; gap: 8px; padding: 0 16px 16px; }
 .manager-decision-filters label { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .manager-decision-filters input, .manager-decision-filters select { width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--foreground); font: inherit; }
+.staffing-assignment-filters { display: grid; gap: 13px; padding: 0 20px 18px; }
+.staffing-assignment-filters__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.staffing-assignment-filters__top strong { font-size: .88rem; }
+.staffing-assignment-filters__top button, .staffing-assignment-empty button { padding: 0; border: 0; background: none; color: var(--brand); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.staffing-filter-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: .77rem; font-weight: 650; }
+.staffing-project-picker { position: relative; min-width: 0; }
+.staffing-project-picker__trigger, .staffing-assignment-filters__search > span:last-child, .staffing-assignment-filters__secondary select { width: 100%; min-height: 42px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--foreground); font: inherit; }
+.staffing-project-picker__trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px; text-align: left; cursor: pointer; }
+.staffing-project-picker__trigger > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staffing-project-picker__menu { position: absolute; z-index: 20; top: calc(100% + 5px); left: 0; right: 0; padding: 9px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); box-shadow: var(--shadow-card); }
+.staffing-project-picker__search, .staffing-assignment-filters__search > span:last-child { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+.staffing-project-picker__search { border: 1px solid var(--border-strong); border-radius: var(--radius-control); }
+.staffing-project-picker__search svg, .staffing-assignment-filters__search svg { flex: none; color: var(--muted); }
+.staffing-project-picker__search input, .staffing-assignment-filters__search input { width: 100%; min-width: 0; min-height: 40px; border: 0; outline: 0; background: transparent; color: var(--foreground); font: inherit; }
+.staffing-project-picker__options { max-height: 260px; overflow-y: auto; margin-top: 7px; }
+.staffing-project-picker__options button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 9px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+.staffing-project-picker__options button:hover, .staffing-project-picker__options button[aria-current='true'] { background: var(--surface-subtle); }
+.staffing-project-picker__options small { flex: none; color: var(--muted); }
+.staffing-project-picker__options p { margin: 9px; color: var(--muted); font-size: .84rem; }
+.staffing-assignment-filters__secondary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.staffing-assignment-filters__secondary select { padding: 8px; font-size: .83rem; }
+.staffing-assignment-empty { padding: 14px 20px 24px; border-top: 1px solid var(--border); }
+.staffing-assignment-empty p { margin: 0 0 8px; color: var(--muted); }
 .manager-decision-rows { max-height: 72vh; overflow-y: auto; }
 .manager-decision-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 14px 20px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
 .manager-decision-row.is-selected { background: var(--surface-subtle); box-shadow: inset 4px 0 var(--brand); }
@@ -4314,6 +4350,9 @@ p { margin-top: 0; }
 .filter-field > span { min-height: 16px; }
 .filter-field input,
 .filter-field select { width: 100%; min-height: 40px; }
+.activity-section-card .filter-field input[aria-invalid='true'] { border-color: var(--danger); background: var(--danger-soft); }
+.activity-section-card .filter-field input[aria-invalid='true']:focus-visible { outline-color: var(--danger); }
+.activity-section-card .filter-field .field-error { min-height: 0; color: var(--danger); font-size: .78rem; font-weight: 500; }
 .filter-field--search { order: -1; }
 .filter-bar__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 @media (max-width: 640px) {
@@ -5752,6 +5791,20 @@ body { background-image: none; }
 .staffing-availability .record-table-wrapper { margin-top: 14px; }
 .availability-table td { vertical-align: top; }
 .availability-table small { display: block; margin-top: 3px; color: #6b7280; }
+.availability-person-button { border: 0; padding: 0; background: none; color: var(--foreground); font: inherit; font-weight: 750; text-align: left; cursor: pointer; }
+.availability-person-button:hover { color: var(--brand); text-decoration: underline; }
+.availability-person-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+.availability-set-dates { justify-self: start; border: 0; padding: 4px 0; background: none; color: var(--brand); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.availability-set-dates:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.translator-work-dialog { width: min(100%, 760px); max-height: min(82vh, 820px); overflow-y: auto; }
+.translator-work-dialog header p { margin: 4px 0 0; color: var(--muted); font-size: .85rem; }
+.translator-work-intro { color: var(--muted); }
+.translator-work-list { display: grid; gap: 0; border-top: 1px solid var(--border); }
+.translator-work-item { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.translator-work-item strong, .translator-work-item span, .translator-work-item small { display: block; }
+.translator-work-item span, .translator-work-item small { margin-top: 4px; color: var(--muted); font-size: .82rem; }
+.translator-work-links { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+@media (max-width: 620px) { .translator-work-item { align-items: flex-start; flex-direction: column; } }
 .availability-chip {
   display: inline-flex;
   min-height: 24px;
@@ -6829,3 +6882,177 @@ body { background-image: none; }
 .progress-report-facts dt { color: var(--muted); font-size: .82rem; }
 .progress-report-facts dd { margin: 4px 0 0; font-weight: 650; }
 .activity-section-stack .activity-progress-card small { font-size: .8rem; }
+
+/* New activity fields keep their labels and controls aligned when validation appears. */
+.activity-create-fields {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) repeat(2, minmax(0, .85fr));
+  align-items: start;
+  gap: 14px;
+}
+.activity-create-fields .filter-field {
+  display: grid;
+  grid-template-rows: auto 48px auto;
+  align-content: start;
+  gap: 7px;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 650;
+}
+.activity-create-fields .filter-field > span { min-height: 0; }
+.activity-create-fields .filter-field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: .94rem;
+  font-weight: 550;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.activity-create-fields .filter-field input:hover { border-color: var(--brand); }
+.activity-create-fields .filter-field input:focus-visible {
+  border-color: var(--focus);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.activity-create-fields .filter-field input[aria-invalid='true'] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.activity-create-fields .filter-field .field-error {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .activity-create-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .activity-create-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity-create-fields .filter-field input { transition: none; }
+}
+
+/* Shared workspace filters use the same control frame as New activity. */
+.filter-bar__grid { align-items: start; }
+.filter-bar .filter-field { gap: 7px; color: var(--muted); font-size: .82rem; }
+.filter-bar .filter-field > span:first-child { min-height: 19px; }
+.filter-bar .filter-field > input,
+.filter-bar .filter-field > select,
+.activity-section-card .filter-field > input {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: .94rem;
+  font-weight: 550;
+}
+.filter-bar .filter-field > input:hover,
+.filter-bar .filter-field > select:hover,
+.activity-section-card .filter-field > input:hover { border-color: var(--brand); }
+.filter-bar .filter-field > input:focus-visible,
+.filter-bar .filter-field > select:focus-visible,
+.activity-section-card .filter-field > input:focus-visible { border-color: var(--focus); }
+.filter-bar .filter-search,
+.staffing-users-toolbar .filter-search,
+.staffing-availability-topfilters .filter-search {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  padding-inline: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.filter-bar .filter-search:hover,
+.staffing-users-toolbar .filter-search:hover,
+.staffing-availability-topfilters .filter-search:hover { border-color: var(--brand); }
+.filter-bar .filter-search:focus-within,
+.staffing-users-toolbar .filter-search:focus-within,
+.staffing-availability-topfilters .filter-search:focus-within {
+  border-color: var(--focus);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.filter-bar .filter-field .filter-search input,
+.staffing-users-toolbar .filter-search input,
+.staffing-availability-topfilters .filter-search input {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.filter-bar .filter-field--action .button,
+.staffing-users-toolbar .button,
+.staffing-availability-topfilters .button { height: 48px; min-height: 48px; }
+.staffing-users-toolbar,
+.staffing-availability-topfilters { align-items: start; }
+.staffing-users-toolbar select,
+.staffing-availability-topfilters select,
+.staffing-assignment-filters__secondary select,
+.staffing-project-picker__trigger,
+.staffing-assignment-filters__search > span:last-child {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: .94rem;
+}
+.staffing-users-toolbar select,
+.staffing-availability-topfilters select { padding-inline: 14px; }
+.staffing-users-toolbar select:focus-visible,
+.staffing-availability-topfilters select:focus-visible,
+.staffing-assignment-filters__secondary select:focus-visible,
+.staffing-project-picker__trigger:focus-visible,
+.staffing-assignment-filters__search:focus-within { border-color: var(--focus); }
+.manager-create input,
+.manager-create select {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: .94rem;
+}
+.manager-create input:hover,
+.manager-create select:hover { border-color: var(--brand); }
+.manager-create input:focus-visible,
+.manager-create select:focus-visible { border-color: var(--focus); }
+.manager-create .filter-search { height: 48px; min-height: 48px; }
+.manager-create .filter-search input {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+}
+.editor-candidate-filters .filter-search {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-control);
+}
+.editor-candidate-filters .filter-search:focus-within { border-color: var(--focus); }
+.editor-candidate-filters .filter-search input { min-height: 0; height: 100%; }
