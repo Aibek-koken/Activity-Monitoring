@@ -2,7 +2,7 @@
 
 Date: 2026-12-08
 Working tree: `/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj`
-Baseline: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76` (local `main`)
+Baseline: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76`; integration on `main` authorized 2026-12-09
 Status: review draft; three P0 submission blockers remain (public URL, public mock-up URL, human usability results).
 
 ## What was completed
@@ -20,7 +20,14 @@ Status: review draft; three P0 submission blockers remain (public URL, public mo
 - Final testing summary, bug report, implementation changelog, final report, checklist and blockers.
 - `docs/STATE.md` updated with a Stage 2 entry; pre-existing edit preserved.
 
-## Current test status
+## Merge verification on 2026-12-09
+
+- Backend: 130 discovered, 124 passed, 6 PostgreSQL-profile skips.
+- Frontend: 140/140 passed; lint 0 errors and 5 existing warnings; production build passed.
+- Full isolated browser E2E was not rerun after the merge; the Stage 2 result below is historical.
+- The Stage 2 PDF/screenshots predate the merged UI and need a fresh review.
+
+## Stage 2 test snapshot
 
 - Backend: 122 tests, 116 passed, 0 failed/errors, 6 PostgreSQL-profile skips.
 - Frontend: 130/130; lint 0 errors; production build pass.
@@ -40,11 +47,11 @@ Status: review draft; three P0 submission blockers remain (public URL, public mo
 4. Publish the local gallery at `mockups/repository/` and add the public URL to Section 5.
 5. Run the real usability sessions, fill `testing/USABILITY_RESULTS_TEMPLATE.xlsx`, update Section 7.6 and the
    video.
-6. Confirm Practice Group / filename, re-export the PDF, run Aidos review, then commit/push with owner approval.
+6. Confirm Practice Group / filename, refresh documentation/screenshots against the merged build, re-export the PDF, and run Aidos review.
 
 ## Important cautions
 
-- Do not merge `origin/main`: it contains a large CSS deletion and preview artifacts.
+- Remote PR #6 and the US-30 branch were merged after owner authorization. The deleted UX CSS was restored during conflict resolution; verify the merged interface before submission.
 - Do not rewrite applied Flyway migrations.
 - Do not claim the red E2E flow as passing, or the PENDING usability block as complete.
 - Do not put demo passwords, tokens or real client data in public documents/video.

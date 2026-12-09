@@ -2,7 +2,7 @@
 
 Project root: `/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj`
 Final delivery date: 2026-12-08
-Baseline commit: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76` + Stage 2 US-34 fix (working tree; not pushed)
+Stage 2 baseline: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76`; integrated branch: `main` (2026-12-09)
 
 ## If you are continuing the work
 
@@ -32,5 +32,5 @@ Baseline commit: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76` + Stage 2 US-34 fix 
   `ENVIRONMENT_VERIFICATION.md`. Do not paste OAuth tokens into prompts or reports.
 - Docker Desktop must be running; PostgreSQL is published on host port 55432.
 - State-changing browser tests must use the isolated runner, not the shared demo database.
-- `origin/main` is two commits ahead with a large CSS deletion; do not merge without owner review.
+- The owner authorized integration on 2026-12-09. Remote PR #6 and `origin/us30/activity-progress` were merged; the working UX stylesheet was retained with the PR editor-row adjustments. Refresh screenshots and the review-draft PDF against the final merged build.
 - Do not commit secrets, real client documents, or invented usability results.

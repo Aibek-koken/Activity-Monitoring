@@ -28,7 +28,7 @@ Status vocabulary: OPEN / OWNER ACTION / TEAM ACTION / RESOLVED
 - Availability is derived from planned dates, not a time-off calendar.
 - No object storage, retention or orphan reconciliation for review files.
 - No production load, penetration or availability test; no SLA claimed.
-- `origin/main` has two extra commits with a large CSS deletion; not merged.
+- The 2026-12-09 merge includes PR #6 and the US-30 branch. Screenshots and the review-draft PDF should be refreshed against the merged build before submission.
 
 ## What is already done to reduce the blockers
 

@@ -1,24 +1,24 @@
-import { useCallback, useEffect, useState } from 'react'
-import { AlertCircle, ArrowRight, CalendarDays, Clock, FileText, RefreshCw, RotateCcw, UsersRound } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
-import { managerNavigation, useManagerProject, useManagerProjects } from '../components/ManagerNavigation'
+import { useCallback, useState } from 'react'
+import { AlertCircle, ArrowRight, CalendarDays, Clock, FileText, RefreshCw } from 'lucide-react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { managerNavigation, useManagerProject } from '../components/ManagerNavigation'
 import { PageTemplate } from '../components/PageTemplate'
 import { ActivityLabel, NoDataPanel, NotReportedRow, StatusBadge } from '../components/Presentation'
 import { ProjectTeamDialog } from '../components/ProjectTeamDialog'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
-import { formatDate, formatDateTimeInAlmaty, formatVolume, formatWeekRange, formatWorkHours, toNumberOrNull } from '../lib/activity-format'
-import { ApiError, managerProgressApi, projectManagerApi, type ManagerActivity, type ProblemActivity } from '../lib/api'
-import type { ManagerActivityProgress } from '../types/manager-progress'
+import { formatDate, formatDateTimeInAlmaty, formatVolume, formatWeekRange, toNumberOrNull } from '../lib/activity-format'
+import { ApiError, managerProgressApi, projectManagerApi } from '../lib/api'
+import { useProgressRequest } from './useProgressRequest'
 
 function initials(name: string | null | undefined) {
   if (!name) return '—'
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')
 }
 
-function activitySections(projectId: number, activityId: number) {
+function activitySections(projectId: number, activityId: number, explicitProgress: boolean) {
   const base = `/project-manager/projects/${projectId}/activities/${activityId}`
   return [
-    { label: 'Progress', to: base, end: true },
+    { label: 'Progress', to: explicitProgress ? `${base}/progress` : base, end: true },
     { label: 'Estimate history', to: `${base}/estimates` },
     { label: 'Assignment', to: `${base}/assignment` },
   ]
@@ -37,85 +37,81 @@ export type ManagerActivitySection = 'progress' | 'estimates' | 'assignment'
 
 export function ManagerActivityProgressPage({ section = 'progress' }: { section?: ManagerActivitySection }) {
   const { projectId, activityId } = useParams()
-  const projectKey = Number(projectId)
-  const activityKey = Number(activityId)
-  const { projects } = useManagerProjects()
-  const { project, reload: reloadProject } = useManagerProject(projectKey)
-  const [progress, setProgress] = useState<ManagerActivityProgress | null>(null)
-  const [activity, setActivity] = useState<ManagerActivity | null>(null)
-  const [risk, setRisk] = useState<ProblemActivity | null>(null)
+  return <ActivityDetails key={`${projectId}/${activityId}`} projectKey={Number(projectId)} activityKey={Number(activityId)} section={section} />
+}
+
+function ActivityDetails({ projectKey, activityKey, section }: {
+  projectKey: number; activityKey: number; section: ManagerActivitySection
+}) {
+  const { pathname } = useLocation()
+  const { project, reload: reloadProject, error: projectError } = useManagerProject(projectKey)
   const [teamDialogOpen, setTeamDialogOpen] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const [progressResult, activityResult, problemResult] = await Promise.all([
-        managerProgressApi.progress(activityKey),
-        projectManagerApi.activity(projectKey, activityKey),
-        projectManagerApi.problemActivities().catch(() => null),
-      ])
-      setProgress(progressResult)
-      setActivity(activityResult)
-      setRisk(problemResult?.activities.find((item) => item.activityId === activityKey) ?? null)
-    } catch (caught) {
-      setProgress(null)
-      setError(progressError(caught))
-    } finally {
-      setLoading(false)
+  const [revision, setRevision] = useState(0)
+  const refresh = () => setRevision((value) => value + 1)
+  const readProgress = useCallback(async () => {
+    const result = await managerProgressApi.progress(activityKey)
+    if (result.activity.projectId !== projectKey || result.activity.activityId !== activityKey) {
+      throw new ApiError(404, 'Activity not found')
     }
+    return result
   }, [activityKey, projectKey])
-
-  useEffect(() => { void load() }, [load])
-
+  const readActivity = useCallback(() => projectManagerApi.activity(projectKey, activityKey), [activityKey, projectKey])
+  const report = useProgressRequest(readProgress, revision)
+  const details = useProgressRequest(readActivity, revision)
+  const flags = useProgressRequest(projectManagerApi.problemActivities, revision)
+  const accessDenied = details.status === 'error' && details.error instanceof ApiError
+    && [401, 403, 404].includes(details.error.status)
+  const error = accessDenied ? progressError(details.error) : report.status === 'error' ? progressError(report.error) : ''
+  const progress = !error && report.status === 'ready' ? report.data : null
+  const activity = details.status === 'ready' ? details.data : null
+  const risk = flags.status === 'ready' ? flags.data.activities.find((item) => item.activityId === activityKey) : null
+  const info = progress?.activity
   const sectionLabel = section === 'estimates' ? 'Estimate history' : section === 'assignment' ? 'Assignment' : 'Progress'
-  const title = activity ? `${activity.name} — ${sectionLabel}` : 'Activity progress'
+  const title = info ? `${info.activityName} — ${sectionLabel}` : 'Activity progress'
   const unit = progress?.activity.volumeUnitLabel ?? 'pages'
   const estimate = progress?.latestEstimate
   const estimateHistory = progress?.estimateHistory?.length
     ? progress.estimateHistory
     : estimate ? [estimate] : []
   const hasAnyReport = Boolean(progress && (progress.workRecordCount > 0 || estimate))
-  const responsible = activity?.responsibleTranslatorName ?? risk?.responsibleTranslatorName ?? null
+  const responsible = activity?.responsibleTranslatorName
 
   return (
-    <WorkspaceLayout navItems={managerNavigation(projects)} role="PROJECT_MANAGER" title="Activity monitoring">
+    <WorkspaceLayout navItems={managerNavigation()} role="PROJECT_MANAGER" title="Activity monitoring">
       <PageTemplate
-        actions={activity ? (
+        actions={info ? (
           <Link className="button button--secondary" to={`/project-manager/projects/${projectKey}/activities/${activityKey}/edit`}>
             Edit activity
           </Link>
         ) : undefined}
-        backLabel={project?.name ?? 'Project activities'}
+        backLabel={info?.projectName ?? 'Project activities'}
         backTo={`/project-manager/projects/${projectKey}`}
         breadcrumb={[
           { label: 'Projects', to: '/project-manager/projects' },
-          { label: project?.name ?? 'Project', to: `/project-manager/projects/${projectKey}` },
-          { label: activity?.number ?? 'Activity', to: `/project-manager/projects/${projectKey}/activities/${activityKey}` },
+          { label: info?.projectName ?? 'Project', to: `/project-manager/projects/${projectKey}` },
+          { label: info?.activityNumber ?? 'Activity', to: `/project-manager/projects/${projectKey}/activities/${activityKey}` },
           { label: sectionLabel },
         ]}
-        description={activity ? (
+        description={info ? (
           <span className="page-description-line">
-            <ActivityLabel name={activity.name} number={activity.number} project={project?.name} />
-            <StatusBadge status={activity.status as never} />
-            <span>{responsible ? `Responsible: ${responsible}` : 'No responsible translator'}</span>
+            <ActivityLabel name={info.activityName} number={info.activityNumber} project={info.projectName} />
+            <StatusBadge status={info.status} />
+            {activity && <span>{responsible ? `Responsible: ${responsible}` : 'No responsible translator'}</span>}
           </span>
         ) : undefined}
-        sectionNav={activity ? activitySections(projectKey, activityKey) : undefined}
+        sectionNav={info ? activitySections(projectKey, activityKey, pathname.endsWith('/progress')) : undefined}
         title={title}
       >
-        {loading && <section aria-busy="true" className="feature-card" role="status">Loading activity progress…</section>}
-        {!loading && error && (
+        {!error && report.status === 'loading' && <section aria-busy="true" className="feature-card" role="status">{revision ? 'Refreshing activity progress…' : 'Loading activity progress…'}</section>}
+        {error && (
           <section className="inline-error" role="alert">
             <AlertCircle size={22} aria-hidden="true" />
             <p>{error}</p>
-            <button className="button button--secondary" onClick={() => void load()} type="button"><RefreshCw size={16} /> Retry</button>
+            <button className="button button--secondary" onClick={refresh} type="button"><RefreshCw size={16} /> Retry</button>
           </section>
         )}
 
-        {!loading && progress && activity && (
+        {progress && (
           <>
             {section === 'progress' && (
               <div className="activity-section-stack">
@@ -128,14 +124,14 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                       </Link>
                     )}
                   >
-                    <p>
+                    {activity && <p>
                       {responsible
                         ? `${responsible} (${initials(responsible)}) is responsible for ${activity.number}.`
                         : 'No responsible translator is assigned.'}
-                    </p>
+                    </p>}
                     <p>
                       Expected next: a daily record or the first weekly remaining estimate.
-                      {activity.dueDate ? ` Planned due date ${formatDate(activity.dueDate)}.` : ''}
+                      {activity?.dueDate ? ` Planned due date ${formatDate(activity.dueDate)}.` : ''}
                     </p>
                   </NoDataPanel>
                 ) : (
@@ -144,7 +140,7 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                       {toNumberOrNull(progress.workedHours) != null && (
                         <article className="activity-progress-card">
                           <span><Clock aria-hidden="true" size={13} /> Worked hours</span>
-                          <strong>{formatWorkHours(progress.workedHours)}</strong>
+                          <strong>{formatVolume(progress.workedHours)} <small>h</small></strong>
                           <small>{progress.missingHoursRecordCount > 0
                             ? `Partial — ${progress.missingHoursRecordCount} of ${progress.workRecordCount} records have no hours`
                             : 'All recorded hours included'}</small>
@@ -154,37 +150,16 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                         <article className="activity-progress-card">
                           <span><FileText aria-hidden="true" size={13} /> Translated volume</span>
                           <strong>{formatVolume(progress.translatedVolume)} <small>{unit}</small></strong>
-                          <small>Reported by all translators on this activity</small>
+                          <small>First-time translation from daily records</small>
                         </article>
                       )}
                       {estimate && (
                         <article className="activity-progress-card">
                           <span><CalendarDays aria-hidden="true" size={13} /> Remaining volume</span>
                           <strong>{formatVolume(estimate.remainingVolume)} <small>{unit}</small></strong>
-                          <small>Latest estimate · week of {formatWeekRange(estimate.weekStartDate)}</small>
+                          <small>Week of {formatWeekRange(estimate.weekStartDate)}<br />Updated {formatDateTimeInAlmaty(estimate.updatedAt)} (Almaty)</small>
                         </article>
                       )}
-                      {estimate?.estimatedTotalVolume != null && (
-                        <article className="activity-progress-card">
-                          <span>Estimated total</span>
-                          <strong>{formatVolume(estimate.estimatedTotalVolume)} <small>{unit}</small></strong>
-                          <small>{estimate.historicalEstimateAvailable
-                            ? 'Completed volume plus the remaining volume at that estimate'
-                            : 'This legacy estimate has no completed-volume snapshot'}</small>
-                        </article>
-                      )}
-                      {toNumberOrNull(progress.reworkVolume) != null && (
-                        <article className="activity-progress-card">
-                          <span><RotateCcw aria-hidden="true" size={13} /> Rework volume</span>
-                          <strong>{formatVolume(progress.reworkVolume)} <small>{unit}</small></strong>
-                          <small>Correction work, kept separate from translated volume</small>
-                        </article>
-                      )}
-                      <article className="activity-progress-card">
-                        <span><UsersRound aria-hidden="true" size={13} /> Reporting translators</span>
-                        <strong>{progress.reportingTranslatorCount}</strong>
-                        <small>{progress.workRecordCount} daily {progress.workRecordCount === 1 ? 'record' : 'records'}</small>
-                      </article>
                     </div>
 
                     <NotReportedRow items={[
@@ -194,12 +169,13 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                       ...(estimate && estimate.estimatedTotalVolume == null ? [{ label: 'Estimated total', reason: 'legacy estimate without a snapshot' }] : []),
                     ]} />
 
-                    {estimate && (
-                      <p className="field-hint">
-                        Estimate as of {formatDateTimeInAlmaty(estimate.updatedAt)} (Almaty), reported by {responsible ?? 'the responsible translator'}.
-                        {' '}Reported volume is not verified unique text; no completion percentage is inferred.
-                      </p>
-                    )}
+                    <dl className="progress-report-facts" aria-label="Reporting details">
+                      {estimate?.estimatedTotalVolume != null && <div><dt>Estimated total</dt><dd>{formatVolume(estimate.estimatedTotalVolume)} {unit}</dd></div>}
+                      {progress.reworkVolume != null && <div><dt>Rework</dt><dd>{formatVolume(progress.reworkVolume)} pages</dd></div>}
+                      <div><dt>Reporting translators</dt><dd>{progress.reportingTranslatorCount}</dd></div>
+                      <div><dt>Daily records</dt><dd>{progress.workRecordCount}</dd></div>
+                      {progress.lastRecordDate && <div><dt>Last daily record</dt><dd>{formatDate(progress.lastRecordDate)}</dd></div>}
+                    </dl>
                   </>
                 )}
 
@@ -210,7 +186,9 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                       <p>Flags use the weekly estimate points and reported progress. A missing estimate is a gap, never zero.</p>
                     </div>
                   </div>
-                  {risk ? (
+                  {flags.status === 'loading' ? <p role="status">Loading risk flags…</p>
+                    : flags.status === 'error' ? <p role="status">Risk flags could not be loaded.</p>
+                    : risk ? (
                     <>
                       <p><strong className={risk.severity === 'HIGH' ? 'monitoring-badge monitoring-badge--high' : 'monitoring-badge monitoring-badge--medium'}>{risk.severity === 'HIGH' ? 'High priority' : 'Watch'}</strong></p>
                       <ul className="monitoring-signals">
@@ -223,7 +201,7 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                 </section>
 
                 <p className="field-hint">
-                  <button className="button button--ghost button--compact" onClick={() => void load()} type="button">
+                  <button className="button button--ghost button--compact" onClick={refresh} type="button">
                     <RefreshCw size={15} aria-hidden="true" /> Refresh this activity
                   </button>
                 </p>
@@ -257,7 +235,7 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                               <td>{point.estimatedTotalVolume == null
                                 ? <span className="monitoring-muted">Not reported</span>
                                 : <>{formatVolume(point.estimatedTotalVolume)} <small>{unit}</small></>}</td>
-                              <td>{formatDateTimeInAlmaty(point.updatedAt)}<small>{responsible ?? 'Responsible translator'}</small></td>
+                              <td>{formatDateTimeInAlmaty(point.updatedAt)} (Almaty)</td>
                             </tr>
                           ))}
                         </tbody>
@@ -274,7 +252,12 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
               </div>
             )}
 
-            {section === 'assignment' && (
+            {details.status === 'error' && <div role="alert" className="inline-error">
+              <p>Activity assignment details could not be loaded.</p>
+              <button type="button" className="button button--secondary" onClick={refresh}>Retry details</button>
+            </div>}
+            {section === 'assignment' && details.status === 'loading' && <p role="status">Loading assignment…</p>}
+            {section === 'assignment' && activity && (
               <div className="activity-section-stack">
                 <section className="activity-section-card" aria-labelledby="assignment-title">
                   <div className="section-heading-v2">
@@ -312,17 +295,18 @@ export function ManagerActivityProgressPage({ section = 'progress' }: { section?
                     Replacement keeps existing work records. The staffing desk shows the candidate’s other activities and assignment load before you confirm.
                   </p>
                 </section>
-                <button className="button button--secondary" onClick={() => setTeamDialogOpen(true)} type="button">
+                {projectError && <p role="alert">{projectError} <button type="button" className="button button--secondary" onClick={reloadProject}>Retry project</button></p>}
+                <button disabled={!project} className="button button--secondary" onClick={() => setTeamDialogOpen(true)} type="button">
                   Open project editorial team
                 </button>
               </div>
             )}
           </>
         )}
-        {teamDialogOpen && project && (
+        {!error && teamDialogOpen && project && (
           <ProjectTeamDialog
             activity={activity}
-            onChanged={async () => { await Promise.all([load(), reloadProject()]) }}
+            onChanged={async () => { refresh(); await reloadProject() }}
             onClose={() => setTeamDialogOpen(false)}
             project={project}
           />

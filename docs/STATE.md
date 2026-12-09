@@ -1,6 +1,10 @@
 # State
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
+
+## Stage 2 and remote branch integration — 2026-12-09
+
+With owner authorization, committed the local Stage 2 package on `stage2-final-delivery-20261209`, fast-forwarded `main` to the two new `origin/main` commits (PR #6), and merged the Stage 2 branch. Also merged the previously unmerged `origin/us30/activity-progress` branch, preserving its manager editor/progress reliability work. Resolved Activity monitoring in favor of the US-30 risk-first, URL-filtered list linked to activity detail; kept the full active UX stylesheet and PR #6 editor-row sizing adjustments rather than carrying its large stylesheet deletion. Verification on the merged tree: backend Maven 130 tests, 124 passed and 6 PostgreSQL-profile skips; frontend 140/140 tests, lint 0 errors with 5 existing warnings, production build passed. Full isolated browser E2E was not rerun. Stage 2 PDF and screenshots predate this merge and remain review drafts that need refresh before final submission.
 
 ## Final delivery Stage 2 — 2026-12-08
 
@@ -13,6 +17,14 @@ Prepared local `final-delivery/` handoff and preserved the supplied technical pl
 ## Local launch — 2026-12-07
 
 Reviewed the current architecture and run instructions, then started Docker Desktop, the healthy Compose PostgreSQL container, the Spring Boot API, and the Vite development server. `http://127.0.0.1:8080/actuator/health` returned `UP` and `http://127.0.0.1:5173/` returned HTTP 200. The API and Vite remain running in local command sessions. No product code changed.
+
+## US-29 · Assign Additional Chief Editor — 2026-12-08
+
+The Chief Editors workspace uses the owned-project summary for project and editor search. Opening a project loads its assigned editors, external candidates and open reviews. Managers can filter candidates by name or spare capacity, compare known hours and missing estimates, and confirm assignment beside the selected editor. A conflict shows the server reason and reloads the project. Returning to the picker reloads the team names. Candidate reads use a project-scoped assignment query and a single external-editor membership query.
+
+The additional-assignment endpoint rechecks active Chief Editor status, other-project membership, existing responsibility and confirmed spare capacity. Transfer retains the existing activity/review locks, expected-owner check and transactional review_transfers audit. The general project-team editor has a separate staffing workflow.
+
+Verification on Java 17: 126 backend tests passed, including 21 manager-editor cases and all six opt-in PostgreSQL cases. Final frontend run: 132 passed. Lint had zero errors and five existing warnings. Production build passed with its chunk-size warning. An intermediate run saw an intermittent duplicate “Open versions” selector in ChiefEditorReviewFlow; subsequent full runs passed. Chromium exercised assignment and transfer against a disposable PostgreSQL 17 instance, including keyboard confirmation/cancel, refreshed team names, and identical PDF bytes, annotations, cycle and estimate for the receiving editor. Layout checked at 1440, 1024 and 390 px.
 
 ## Branch sync audit — 2026-12-06
 

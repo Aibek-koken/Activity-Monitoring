@@ -1,124 +1,146 @@
+import { MemoryRouter } from 'react-router-dom'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProjectManagerProgressPage } from './ProjectManagerProgressPage'
-import { ApiError, managerProgressApi } from '../lib/api'
-import type { ManagerActivityProgress, ManagerActivitySummary } from '../types/manager-progress'
+import { ApiError, managerProgressApi, projectManagerApi } from '../lib/api'
+import type { ManagerActivitySummary } from '../types/manager-progress'
 
 vi.mock('../components/WorkspaceLayout', () => ({ WorkspaceLayout: ({ children }: { children: ReactNode }) => <>{children}</> }))
+vi.mock('../components/ManagerNavigation', () => ({
+  managerNavigation: () => [],
+  useManagerProjects: () => ({ projects: [], loading: false, error: '', reload: vi.fn() }),
+}))
 vi.mock('../lib/api', async (importOriginal) => ({
   ...await importOriginal<typeof import('../lib/api')>(),
   managerProgressApi: { activities: vi.fn(), progress: vi.fn() },
+  projectManagerApi: { problemActivities: vi.fn() },
 }))
 
-const first: ManagerActivitySummary = { activityId: 10, activityNumber: 'EL-001', activityName: 'Legal translation', projectId: 1, projectName: 'Legal Portal', status: 'IN_PROGRESS', createdDate: '2026-11-01' }
-const second: ManagerActivitySummary = { ...first, activityId: 20, activityNumber: 'EL-002', activityName: 'Terminology appendix', projectId: 2, projectName: 'Health Portal', status: 'COMPLETED' }
-const progress: ManagerActivityProgress = {
-  activity: first, workedHours: '5.25', translatedVolume: 14.75, reworkVolume: 2.5, workRecordCount: 3,
-  knownHoursRecordCount: 2, missingHoursRecordCount: 1, reportingTranslatorCount: 2, lastRecordDate: '2026-11-30',
-  latestEstimate: { remainingVolume: '24.50', estimatedTotalVolume: '39.25', historicalEstimateAvailable: true, weekStartDate: '2026-11-30', updatedAt: '2026-11-30T09:00:00Z' },
+const first: ManagerActivitySummary = {
+  activityId: 10,
+  activityNumber: 'EL-001',
+  activityName: 'Legal translation',
+  projectId: 1,
+  projectName: 'Legal Portal',
+  status: 'IN_PROGRESS',
+  createdDate: '2026-11-01',
+  volumeUnitLabel: 'pages',
+}
+const second: ManagerActivitySummary = {
+  ...first,
+  activityId: 20,
+  activityNumber: 'EL-002',
+  activityName: 'Terminology appendix',
+  projectId: 2,
+  projectName: 'Health Portal',
+  status: 'COMPLETED',
+}
+const problems = {
+  asOf: '2026-12-05',
+  monitoredActivities: 2,
+  rules: { noWorkDays: 7, lowProgressMinDays: 14, lowProgressPercent: 15, risingEstimatePercent: 5, risingEstimateMinimum: 1 },
+  activities: [{
+    activityId: 20,
+    projectId: 2,
+    activityNumber: 'EL-002',
+    activityName: 'Terminology appendix',
+    projectName: 'Health Portal',
+    status: 'COMPLETED',
+    volumeUnit: 'PAGES' as const,
+    volumeUnitLabel: 'pages',
+    responsibleTranslatorName: 'Maya Chen',
+    daysSinceAssigned: 10,
+    completedVolume: 3,
+    estimatedTotalVolume: 12,
+    previousEstimatedTotalVolume: 10,
+    progressPercent: null,
+    severity: 'HIGH' as const,
+    signals: [{ code: 'RISING_ESTIMATE', severity: 'HIGH' as const, message: 'Estimated total rose by 20%.' }],
+  }],
+}
+
+function renderPage(url = '/project-manager/progress') {
+  return render(<MemoryRouter initialEntries={[url]}><ProjectManagerProgressPage /></MemoryRouter>)
 }
 
 describe('ProjectManagerProgressPage', () => {
   beforeEach(() => {
     vi.mocked(managerProgressApi.activities).mockResolvedValue({ activities: [first, second] })
-    vi.mocked(managerProgressApi.progress).mockImplementation(async (id) => ({ ...progress, activity: id === 20 ? second : first }))
+    vi.mocked(projectManagerApi.problemActivities).mockResolvedValue(problems)
   })
   afterEach(() => { cleanup(); vi.resetAllMocks() })
 
-  it('renders recorded values, partial hours and honest volume labels', async () => {
-    render(<ProjectManagerProgressPage />)
-    expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
-    expect(within(screen.getByRole('article', { name: 'Actually recorded to date' })).getByText('14.75')).toBeInTheDocument()
-    expect(within(screen.getByRole('article', { name: 'Estimated total work' })).getByText('39.25')).toBeInTheDocument()
-    expect(screen.getByText(/Snapshot plus remaining volume/)).toBeInTheDocument()
-    expect(within(screen.getByRole('article', { name: 'Worked hours' })).getByText('5.25')).toBeInTheDocument()
-    expect(within(screen.getByRole('article', { name: 'Remaining volume' })).getByText('24.50')).toBeInTheDocument()
-    expect(within(screen.getByRole('article', { name: 'Rework volume' })).getByText('2.50')).toBeInTheDocument()
-    expect(screen.getByText(/Partial total/)).toBeInTheDocument()
-    expect(screen.getByText(/not guaranteed to be unique/)).toBeInTheDocument()
+  it('lists activities with risk first and links each row to its activity page', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Activity monitoring' })).toBeInTheDocument()
+    const rows = screen.getAllByRole('link', { name: /EL-00/ })
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveAttribute('href', '/project-manager/projects/2/activities/20')
+    expect(rows[0]).toHaveTextContent('Estimated total rose by 20%.')
+    expect(rows[1]).toHaveAttribute('href', '/project-manager/projects/1/activities/10')
+    expect(screen.getByText('1 activity is high priority')).toBeInTheDocument()
   })
 
-  it('preserves unknown values when the API omits nullable fields', async () => {
-    vi.mocked(managerProgressApi.progress).mockResolvedValue({ activity: first, workRecordCount: 0, knownHoursRecordCount: 0, missingHoursRecordCount: 0, reportingTranslatorCount: 0 })
-    render(<ProjectManagerProgressPage />)
-    expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
-    expect(within(screen.getByRole('article', { name: 'Actually recorded to date' })).getByText('No records')).toBeInTheDocument()
-    for (const name of ['Worked hours', 'Remaining volume', 'Estimated total work', 'Rework volume']) {
-      expect(within(screen.getByRole('article', { name })).getByText('Unavailable')).toBeInTheDocument()
-    }
-    expect(screen.getByText('No daily work has been recorded yet.')).toBeInTheDocument()
+  it('filters by project, status and search without hiding the current filter context', async () => {
+    renderPage('/project-manager/progress?project=1&status=IN_PROGRESS')
+
+    expect(await screen.findByRole('link', { name: /EL-001/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /EL-002/ })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Project')).toHaveValue('1')
+    expect(screen.getByLabelText('Status')).toHaveValue('IN_PROGRESS')
+
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'appendix' } })
+    expect(await screen.findByText('No activities match these filters')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: '' } })
+    expect(await screen.findByRole('link', { name: /EL-002/ })).toBeInTheDocument()
   })
 
-  it('keeps actual zero distinct from unknown', async () => {
-    vi.mocked(managerProgressApi.progress).mockResolvedValue({ ...progress, workedHours: 0, translatedVolume: 0, reworkVolume: '0', latestEstimate: { ...progress.latestEstimate!, remainingVolume: 0, estimatedTotalVolume: 0 } })
-    render(<ProjectManagerProgressPage />)
-    expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
-    for (const name of ['Worked hours', 'Actually recorded to date', 'Remaining volume', 'Estimated total work', 'Rework volume']) {
-      expect(within(screen.getByRole('article', { name })).getByText('0')).toBeInTheDocument()
-    }
+  it('shows an explicit unknown value instead of zero when the estimate total is absent', async () => {
+    vi.mocked(projectManagerApi.problemActivities).mockResolvedValue({
+      ...problems,
+      activities: [{ ...problems.activities[0], estimatedTotalVolume: null }],
+    })
+    renderPage()
+
+    const row = await screen.findByRole('link', { name: /EL-001/ })
+    const facts = row.querySelector('.monitoring-activity-row__facts')
+    expect(facts).not.toBeNull()
+    expect(within(facts as HTMLElement).getByText('Not reported')).toBeInTheDocument()
+    expect(screen.queryByText('0 pages')).not.toBeInTheDocument()
   })
 
-  it('explains that an older estimate without a snapshot has no total', async () => {
-    vi.mocked(managerProgressApi.progress).mockResolvedValue({ ...progress, latestEstimate: { remainingVolume: 12, historicalEstimateAvailable: false, weekStartDate: '2026-11-23', updatedAt: '2026-11-24T09:00:00Z' } })
-    render(<ProjectManagerProgressPage />)
-    await screen.findByRole('heading', { name: first.activityName })
-    expect(within(screen.getByRole('article', { name: 'Estimated total work' })).getByText('Unavailable')).toBeInTheDocument()
-    expect(screen.getByText(/older estimate has no completed-volume snapshot/)).toBeInTheDocument()
-    expect(screen.getByText(/Nov 23–Nov 29, 2026/)).toBeInTheDocument()
+  it('keeps the activity list usable when flags fail and restores risk ordering on refresh', async () => {
+    vi.mocked(projectManagerApi.problemActivities).mockRejectedValueOnce(new Error('offline'))
+    renderPage()
+    expect(await screen.findByRole('link', { name: /EL-001/ })).toBeInTheDocument()
+    expect(screen.getByText(/Risk flags could not be loaded/)).toBeInTheDocument()
+    expect(screen.queryByText('No flagged activities')).not.toBeInTheDocument()
+    expect(screen.queryByText('No risk flag')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByText('1 activity is high priority')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /EL-00/ })[0]).toHaveTextContent('EL-002')
   })
 
-  it('filters by project and loads the matching activity', async () => {
-    render(<ProjectManagerProgressPage />)
-    await screen.findByRole('heading', { name: first.activityName })
-    fireEvent.change(screen.getByLabelText('Project', { exact: true }), { target: { value: '2' } })
-    expect(await screen.findByRole('heading', { name: second.activityName })).toBeInTheDocument()
-    expect(managerProgressApi.progress).toHaveBeenLastCalledWith(20)
-    expect(screen.queryByRole('heading', { name: first.activityName })).not.toBeInTheDocument()
-  })
-
-  it('searches and filters status, then clears filters', async () => {
-    render(<ProjectManagerProgressPage />)
-    await screen.findByRole('heading', { name: first.activityName })
-    fireEvent.change(screen.getByLabelText('Status', { exact: true }), { target: { value: 'COMPLETED' } })
-    expect(await screen.findByRole('heading', { name: second.activityName })).toBeInTheDocument()
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'EL-001' } })
-    expect(screen.getByText('No activities match your filters.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
-  })
-
-  it('switches the activity and refreshes its data', async () => {
-    render(<ProjectManagerProgressPage />)
-    await screen.findByRole('heading', { name: first.activityName })
-    fireEvent.change(screen.getByLabelText('Activity', { exact: true }), { target: { value: '20' } })
-    await screen.findByRole('heading', { name: second.activityName })
-    vi.mocked(managerProgressApi.progress).mockResolvedValue({ ...progress, activity: second, workedHours: 12 })
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh progress' }))
-    await waitFor(() => expect(within(screen.getByRole('article', { name: 'Worked hours' })).getByText('12')).toBeInTheDocument())
-  })
-
-  it('shows the empty activity state without requesting detail', async () => {
+  it('shows an empty state when no activities exist', async () => {
     vi.mocked(managerProgressApi.activities).mockResolvedValue({ activities: [] })
-    render(<ProjectManagerProgressPage />)
-    expect(await screen.findByText('No activities yet')).toBeInTheDocument()
-    expect(managerProgressApi.progress).not.toHaveBeenCalled()
+    vi.mocked(projectManagerApi.problemActivities).mockResolvedValue({ ...problems, activities: [], monitoredActivities: 0 })
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'No activities yet' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open projects' })).toHaveAttribute('href', '/project-manager/projects')
   })
 
   it('handles list errors and retries', async () => {
-    vi.mocked(managerProgressApi.activities).mockRejectedValueOnce(new Error('offline'))
-    render(<ProjectManagerProgressPage />)
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Retry activities' }))
-    expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
-  })
+    vi.mocked(managerProgressApi.activities).mockRejectedValueOnce(new ApiError(404, 'Not found'))
+    renderPage()
 
-  it('handles detail access errors without showing stale data', async () => {
-    vi.mocked(managerProgressApi.progress).mockRejectedValueOnce(new ApiError(404, 'missing'))
-    render(<ProjectManagerProgressPage />)
-    expect(await screen.findByText('This activity is no longer available in your projects.')).toBeInTheDocument()
-    expect(screen.queryByRole('article', { name: 'Worked hours' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Retry progress' }))
-    expect(await screen.findByRole('heading', { name: first.activityName })).toBeInTheDocument()
+    expect(await screen.findByText(/Activities could not be loaded/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(managerProgressApi.activities).toHaveBeenCalledTimes(2))
+    expect(await screen.findByRole('link', { name: /EL-001/ })).toBeInTheDocument()
   })
 })

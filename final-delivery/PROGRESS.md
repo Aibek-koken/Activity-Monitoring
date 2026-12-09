@@ -1,6 +1,6 @@
 # EasyLang Delivery Progress
 
-Last updated: 2026-12-08 23:20 (Asia/Almaty)
+Last updated: 2026-12-09 (Asia/Almaty)
 
 ## Stage status
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-08 23:20 (Asia/Almaty)
 | G — Documentation | DONE (review draft) | 8 sections, 53 pages, 4.56 MB, DOCX + PDF; human results and public URLs pending |
 | H — Documentation QA | DONE | Compliance matrix generated from final PDF; Aidos handoff; spot-checked pages |
 | I — Video materials | DONE | Overview, demo scenario, matrix, facts, evidence, backstage, handoff |
-| J — Final regression | DONE (except commit) | Final test rerun, smoke tests, cleanup; no commit/push without owner approval |
+| J — Final regression and integration | MERGED LOCALLY | Owner authorized commit and merge on 2026-12-09; Stage 2, remote PR #6 and US-30 combined on main. Frontend 140 tests, lint and build pass; backend 130 tests (124 passed, 6 PostgreSQL-profile skips). |
 
 ## Evidence locations
 
@@ -35,7 +35,7 @@ Last updated: 2026-12-08 23:20 (Asia/Almaty)
 3. Run real usability sessions and fill `USABILITY_RESULTS_TEMPLATE.xlsx`; update Section 7.6 and the video.
 4. Confirm Project 3 / Practice Group and rename the PDF if needed.
 5. Re-export the PDF / re-run the compliance matrix after the links and usability results are added.
-6. Create a local commit if the owner permits; do not push/merge without approval.
+6. Recheck the merged build and refresh the review-draft screenshots/PDF before final submission.
 
 ## Blockers
 

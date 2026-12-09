@@ -13,11 +13,18 @@ Build: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76` + Stage 2 US-34 fix
 - [x] No authentication, CSRF, role, quota or storage rule weakened.
 - [x] No test deleted, weakened or skipped to obtain a pass.
 - [x] Pre-existing `docs/STATE.md` edit preserved.
-- [ ] Final local commit created (pending owner permission/commit step).
-- [ ] No push/merge performed without owner approval.
-- [ ] `origin/main` divergence reviewed (contains a large CSS deletion; not merged).
+- [x] Stage 2 local commit created after owner authorization on 2026-12-09.
+- [x] Owner authorized the merge on 2026-12-09.
+- [x] `origin/main` and `origin/us30/activity-progress` reviewed and merged; active UX CSS retained.
 
-## B. Automated verification
+## Merge verification — 2026-12-09
+
+- [x] Backend `mvn test` — 130 discovered, 124 passed, 6 PostgreSQL-profile skips.
+- [x] Frontend `npm test` — 140/140 passed.
+- [x] Frontend lint — 0 errors, 5 existing warnings; production build passed.
+- [ ] Refresh review-draft screenshots/PDF and rerun relevant isolated browser E2E after merge.
+
+## B. Stage 2 automated verification snapshot
 
 - [x] Backend `mvn test` — 122 tests, 116 passed, 0 failed, 6 PostgreSQL-profile skips.
 - [x] Frontend `npm test` — 130/130 passed.

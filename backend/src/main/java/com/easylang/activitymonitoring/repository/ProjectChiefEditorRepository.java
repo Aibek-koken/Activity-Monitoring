@@ -1,6 +1,8 @@
 package com.easylang.activitymonitoring.repository;
 
 import com.easylang.activitymonitoring.model.ProjectChiefEditor;
+import com.easylang.activitymonitoring.model.Role;
+import com.easylang.activitymonitoring.model.User;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,6 +19,16 @@ public interface ProjectChiefEditorRepository extends JpaRepository<ProjectChief
     long countByChiefEditorIdAndResponsibleTrue(Long chiefEditorId);
 
     long countByChiefEditorId(Long chiefEditorId);
+
+    @Query("""
+            select editor from User editor
+            where editor.active = true and editor.role = :role
+              and exists (select a.id from ProjectChiefEditor a where a.chiefEditor = editor)
+              and not exists (select a.id from ProjectChiefEditor a
+                              where a.chiefEditor = editor and a.project.id = :projectId)
+            order by editor.fullName, editor.id
+            """)
+    List<User> findExternalEditors(@Param("projectId") Long projectId, @Param("role") Role role);
 
     @Query("""
             select assignment

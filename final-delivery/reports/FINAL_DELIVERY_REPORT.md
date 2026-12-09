@@ -3,7 +3,11 @@
 Date: 2026-12-08
 Repository: https://github.com/Aibek-koken/Activity-Monitoring
 Baseline commit: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76`
-Working tree: local `main` + Stage 2 fixes (not pushed)
+Stage 2 snapshot: local `main` + Stage 2 fixes; integration authorized 2026-12-09
+
+## Integration update — 2026-12-09
+
+After owner authorization, Stage 2 was committed and merged with the two commits on `origin/main` and the previously unmerged `origin/us30/activity-progress` branch. The PR’s large CSS deletion was resolved by retaining the working UX stylesheet, while keeping its editor-row sizing adjustments. The Activity monitoring list follows the US-30 risk-first and URL-filtered design; the activity detail remains available through its linked route. The merged tree passed backend Maven tests (130 discovered, 124 passed, 6 PostgreSQL-profile skips), frontend tests (140/140), lint (0 errors, 5 existing warnings), and a production build. Full isolated browser E2E was not rerun. This dated update supersedes the earlier “not merged” snapshot notes below. The documentation PDF and screenshots remain review artifacts from before this integration and need a fresh visual/content pass before submission.
 
 ## 1. What existed before Stage 2
 
@@ -147,7 +151,7 @@ uses Times New Roman. If the course checks the embedded font name, re-export fro
 4. Run real usability sessions, fill the results workbook, update Section 7.6 and the video.
 5. Record and upload the ≤15-minute English video with the three required parts and real team roles.
 6. Review Aidos's findings and re-export the final PDF.
-7. Decide whether to merge `origin/main`; do not accept its CSS deletion without review.
+7. Review the 2026-12-09 integration and refresh the draft documentation/screenshots against the merged build.
 
 ## 12. Can the project be submitted now?
 

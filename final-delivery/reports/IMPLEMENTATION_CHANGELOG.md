@@ -60,4 +60,4 @@ was preserved and only appended with a Stage 2 entry at the end of the session.
 - `SecurityConfig`, JWT filter, CSRF configuration, password hashing.
 - Assignment quotas, review state machine, reminder schedule, private storage rules.
 - Existing tests: no test was deleted, weakened or skipped to obtain a pass.
-- `origin/main` was not merged; its two extra commits contain a large CSS deletion and preview artifacts.
+- Stage 2 originally stopped before remote integration. On 2026-12-09, after owner authorization, PR #6 and the US-30 branch were merged into `main`; the active UX CSS was preserved and the PR editor-row adjustments retained.

@@ -1,179 +1,196 @@
-import { useEffect, useState } from 'react'
-import { AlertCircle, BarChart3, Clock, FileText, RefreshCw, RotateCcw, Search, CalendarDays } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { FilterBar, FilterField, FilterSearch } from '../components/FilterBar'
+import { managerNavigation } from '../components/ManagerNavigation'
+import { PageTemplate } from '../components/PageTemplate'
+import { ActivityLabel, NoDataPanel, StatusBadge, SummaryStrip } from '../components/Presentation'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
-import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
-import { ApiError, managerProgressApi } from '../lib/api'
-import { activityStatusLabels, formatDate, formatDateTimeInAlmaty, formatVolume, formatWeekRange, statusClassName, toNumberOrNull } from '../lib/activity-format'
-import type { ManagerActivityProgress, ManagerActivitySummary } from '../types/manager-progress'
+import { activityStatusLabels, formatDate, formatVolume } from '../lib/activity-format'
+import { ApiError, managerProgressApi, projectManagerApi, type ProblemActivity } from '../lib/api'
+import { useProgressRequest } from './useProgressRequest'
 import type { ActivityStatus } from '../types/activity'
 
-function progressError(error: unknown) {
+function loadError(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 401) return 'Your session expired. Sign in again.'
-    if (error.status === 403) return 'You do not have access to activity progress.'
-    if (error.status === 404) return 'This activity is no longer available in your projects.'
+    if (error.status === 403) return 'You do not have access to activity monitoring.'
   }
-  return 'Activity progress could not be loaded. Check your connection and retry.'
-}
-
-function amount(value: number | string | null | undefined, unavailable = 'Unavailable') {
-  const numeric = toNumberOrNull(value)
-  return numeric === null ? unavailable : formatVolume(numeric)
-}
-
-function Metric({ label, value, unit, note, icon, unavailable }: { label: string; value?: number | string | null; unit: string; note: string; icon: ReactNode; unavailable?: string }) {
-  const known = toNumberOrNull(value) !== null
-  return <article className="manager-progress-metric" aria-label={label}>
-    <div className="manager-progress-metric__label"><span>{label}</span>{icon}</div>
-    <div className="manager-progress-metric__value"><strong>{amount(value, unavailable)}</strong>{known && <span>{unit}</span>}</div>
-    <small>{note}</small>
-  </article>
-}
-
-function ProgressDetail({ activityId }: { activityId: number }) {
-  const [progress, setProgress] = useState<ManagerActivityProgress | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [revision, setRevision] = useState(0)
-
-  useEffect(() => {
-    let current = true
-    void managerProgressApi.progress(activityId).then((result) => {
-      if (current) { setProgress(result); setError('') }
-    }).catch((caught: unknown) => {
-      if (current) { setProgress(null); setError(progressError(caught)) }
-    }).finally(() => { if (current) setLoading(false) })
-    return () => { current = false }
-  }, [activityId, revision])
-
-  function reload() {
-    setLoading(true)
-    setError('')
-    setRevision((value) => value + 1)
-  }
-
-  if (loading) return <section className="profile-card" role="status">Loading activity progress…</section>
-  if (error) return <section className="inline-error" role="alert"><AlertCircle size={20} aria-hidden="true" /><p>{error}</p><button className="button button--secondary" onClick={reload} type="button">Retry progress</button></section>
-  if (!progress) return null
-
-  const activity = progress.activity
-  const estimate = progress.latestEstimate
-  const volumeUnit = activity.volumeUnitLabel ?? 'pages'
-  const actualVolumeNote = progress.workRecordCount === 0
-    ? 'No daily work has been recorded yet.'
-    : 'Reported volume across all translators; not a unique-text total.'
-  const hoursNote = progress.workRecordCount === 0
-    ? 'No daily records yet.'
-    : progress.knownHoursRecordCount === 0
-      ? 'No working hours were entered.'
-      : progress.missingHoursRecordCount > 0
-        ? 'Partial total — ' + progress.missingHoursRecordCount + ' of ' + progress.workRecordCount + ' records without hours.'
-        : 'All recorded hours included.'
-
-  return <section className="manager-progress-detail" aria-labelledby="progress-detail-heading">
-    <div className="profile-card manager-progress-heading">
-      <div><span className="manager-progress-eyebrow">{activity.activityNumber} · {activity.projectName}</span><h2 id="progress-detail-heading">{activity.activityName}</h2><span className={statusClassName(activity.status)}>{activityStatusLabels[activity.status]}</span></div>
-      <button className="button button--secondary button--compact" onClick={reload} type="button"><RefreshCw size={16} aria-hidden="true" /> Refresh progress</button>
-    </div>
-    <section className="profile-card manager-progress-comparison" aria-labelledby="volume-comparison-heading">
-      <div className="profile-card__heading"><div><h2 id="volume-comparison-heading">Activity volume comparison</h2><p>Recorded volume today compared with the latest full-work estimate.</p></div></div>
-      <div className="manager-progress-comparison__values">
-        <Metric label="Actually recorded to date" value={progress.translatedVolume} unit={`reported ${volumeUnit}`} note={actualVolumeNote} unavailable={progress.workRecordCount === 0 ? 'No records' : 'Unavailable'} icon={<FileText size={18} aria-hidden="true" />} />
-        <Metric label="Estimated total work" value={estimate?.estimatedTotalVolume} unit={volumeUnit} note={estimate
-          ? estimate.historicalEstimateAvailable
-            ? `Snapshot plus remaining volume · ${formatWeekRange(estimate.weekStartDate)} · updated ${formatDateTimeInAlmaty(estimate.updatedAt)}`
-            : `Unavailable: this older estimate has no completed-volume snapshot · ${formatWeekRange(estimate.weekStartDate)}`
-          : 'Unavailable: no weekly estimate has been submitted.'} unavailable="Unavailable" icon={<BarChart3 size={18} aria-hidden="true" />} />
-      </div>
-      <div className="manager-progress-note"><AlertCircle size={18} aria-hidden="true" /><p>Reported volume may include overlapping pages or text recorded by different translators; it is not guaranteed to be unique.</p></div>
-    </section>
-    <div className="manager-progress-metrics">
-      <Metric label="Worked hours" value={progress.workedHours} unit="hours" note={hoursNote} icon={<Clock size={18} aria-hidden="true" />} />
-      <Metric label="Remaining volume" value={estimate?.remainingVolume} unit={`estimated ${volumeUnit}`} note={estimate ? `Latest estimate for ${formatWeekRange(estimate.weekStartDate)}; not a live remaining balance.` : 'Unavailable: no weekly estimate has been submitted.'} icon={<CalendarDays size={18} aria-hidden="true" />} />
-      <Metric label="Rework volume" value={progress.reworkVolume} unit="pages" note="Reported correction work, separate from translated volume." icon={<RotateCcw size={18} aria-hidden="true" />} />
-    </div>
-    <section className="profile-card" aria-labelledby="reporting-heading">
-      <div className="profile-card__heading"><div><h2 id="reporting-heading">Reporting details</h2><p>Source records and estimate freshness for this activity.</p></div></div>
-      <dl className="manager-progress-facts">
-        <div><dt>Reporting translators</dt><dd>{progress.reportingTranslatorCount}</dd></div>
-        <div><dt>Daily records</dt><dd>{progress.workRecordCount}</dd></div>
-        <div><dt>Records with hours</dt><dd>{progress.knownHoursRecordCount}</dd></div>
-        <div><dt>Records without hours</dt><dd>{progress.missingHoursRecordCount}</dd></div>
-        <div><dt>Last daily record</dt><dd>{formatDate(progress.lastRecordDate)}</dd></div>
-        <div><dt>Activity created</dt><dd>{formatDate(activity.createdDate)}</dd></div>
-        <div><dt>Latest estimate week</dt><dd>{estimate ? formatWeekRange(estimate.weekStartDate) : 'No estimate'}</dd></div>
-        <div><dt>Estimate updated (Almaty)</dt><dd>{estimate ? formatDateTimeInAlmaty(estimate.updatedAt) : 'No estimate'}</dd></div>
-      </dl>
-      <div className="manager-progress-note"><AlertCircle size={18} aria-hidden="true" /><p>Rework is shown separately. No completion percentage or schedule forecast is inferred from these records.</p></div>
-    </section>
-  </section>
+  return 'Activities could not be loaded. Check your connection and retry.'
 }
 
 export function ProjectManagerProgressPage() {
-  const { projects: managerProjects } = useManagerProjects()
-  const [activities, setActivities] = useState<ManagerActivitySummary[]>([])
-  const [selected, setSelected] = useState<number | null>(null)
-  const [project, setProject] = useState('')
-  const [status, setStatus] = useState<ActivityStatus | ''>('')
-  const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [params, setParams] = useSearchParams()
   const [revision, setRevision] = useState(0)
+  const load = () => setRevision((value) => value + 1)
+  const list = useProgressRequest(managerProgressApi.activities, revision)
+  const flags = useProgressRequest(projectManagerApi.problemActivities, revision)
+  const activities = list.status === 'ready' ? list.data.activities : []
+  const problems = flags.status === 'ready' ? flags.data : null
+  const loading = list.status === 'loading'
+  const error = list.status === 'error' ? loadError(list.error) : ''
+  const query = params.get('q') ?? ''
+  const status = params.get('status') ?? ''
+  const projectFilter = params.get('project') ?? ''
 
-  useEffect(() => {
-    let current = true
-    void managerProgressApi.activities().then((result) => {
-      if (!current) return
-      setActivities(result.activities)
-      setProject((value) => result.activities.some((item) => String(item.projectId) === value) ? value : '')
-      setError('')
-    }).catch((caught: unknown) => { if (current) { setActivities([]); setError(progressError(caught)) } })
-      .finally(() => { if (current) setLoading(false) })
-    return () => { current = false }
-  }, [revision])
-
-  function refresh() {
-    setLoading(true)
-    setError('')
-    setRevision((value) => value + 1)
+  const setFilter = (key: string, value: string) => {
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      return next
+    })
   }
 
-  const projects = Array.from(new Map(activities.map((item) => [item.projectId, item.projectName])))
-  const query = search.trim().toLowerCase()
-  const visible = activities.filter((item) => (!project || String(item.projectId) === project)
-    && (!status || item.status === status)
-    && (!query || [item.activityNumber, item.activityName, item.projectName].some((value) => value.toLowerCase().includes(query))))
-  const selectedActivity = visible.find((item) => item.activityId === selected) ?? visible[0]
+  const riskByActivity = new Map<number, ProblemActivity>((problems?.activities ?? []).map((item) => [item.activityId, item]))
+  const projectOptions = Array.from(new Map(activities.map((item) => [item.projectId, item.projectName])))
+  const normalizedQuery = query.trim().toLowerCase()
+  const visible = activities
+    .filter((item) => (
+      (!projectFilter || String(item.projectId) === projectFilter)
+      && (!status || item.status === status)
+      && (!normalizedQuery || `${item.activityNumber} ${item.activityName} ${item.projectName}`.toLowerCase().includes(normalizedQuery))
+    ))
+    .sort((a, b) => {
+      const aRisk = riskByActivity.get(a.activityId)
+      const bRisk = riskByActivity.get(b.activityId)
+      const severity = Number(bRisk?.severity === 'HIGH') - Number(aRisk?.severity === 'HIGH')
+      if (severity !== 0) return severity
+      if (Boolean(bRisk) !== Boolean(aRisk)) return Number(Boolean(bRisk)) - Number(Boolean(aRisk))
+      return a.activityNumber.localeCompare(b.activityNumber)
+    })
+  const flagged = visible.filter((item) => riskByActivity.has(item.activityId))
+  const high = flagged.filter((item) => riskByActivity.get(item.activityId)?.severity === 'HIGH')
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Activity Progress" navItems={managerNavigation(managerProjects)}>
-    <div className="workspace-content manager-progress-workspace">
-      <section className="workspace-hero manager-progress-hero">
-        <div><h1>Activity Progress</h1><p>Monitor recorded translation work and the latest remaining estimate across your projects.</p></div>
-        <button className="button button--secondary" disabled={loading} onClick={refresh} type="button"><RefreshCw size={16} aria-hidden="true" /> Refresh activities</button>
-      </section>
-      {loading && <section className="feature-card" role="status">Loading activities…</section>}
-      {error && <section className="inline-error" role="alert"><AlertCircle size={20} aria-hidden="true" /><p>{error}</p><button className="button button--secondary" onClick={refresh} type="button">Retry activities</button></section>}
-      {!loading && !error && (activities.length === 0 ? <div className="empty-state"><h2>No activities yet</h2><p>Activities in your projects will appear here.</p></div> : <>
-        <section className="profile-card manager-progress-picker" aria-labelledby="activity-picker-heading">
-          <div className="profile-card__heading"><div><h2 id="activity-picker-heading">Select an activity</h2><p>Filter the list to find the activity you want to inspect.</p></div></div>
-          <div className="manager-progress-filters">
-            <label>Project<select value={project} onChange={(event) => { setProject(event.target.value); setSelected(null) }}>
-              <option value="">All projects</option>{projects.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select></label>
-            <label>Status<select value={status} onChange={(event) => { setStatus(event.target.value as ActivityStatus | ''); setSelected(null) }}>
-              <option value="">All statuses</option>{Object.entries(activityStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select></label>
-            <label>Search activities<span className="manager-progress-search"><Search size={17} aria-hidden="true" /><input type="search" placeholder="Number or name" value={search} onChange={(event) => { setSearch(event.target.value); setSelected(null) }} /></span></label>
-          </div>
-          <div className="manager-progress-results"><span role="status">{visible.length} of {activities.length} activities</span><button className="button button--ghost button--compact" onClick={() => { setProject(''); setStatus(''); setSearch(''); setSelected(null) }} type="button" disabled={!project && !status && !search}>Clear filters</button></div>
-          {visible.length === 0 ? <p className="manager-empty">No activities match your filters.</p> :
-            <label className="manager-progress-choice">Activity<select value={selectedActivity?.activityId ?? ''} onChange={(event) => setSelected(Number(event.target.value))}>
-              {visible.map((item) => <option key={item.activityId} value={item.activityId}>{item.activityNumber} · {item.activityName} — {item.projectName}</option>)}
-            </select></label>}
-        </section>
-        {selectedActivity && <ProgressDetail key={selectedActivity.activityId} activityId={selectedActivity.activityId} />}
-      </>)}
-    </div>
-  </WorkspaceLayout>
+  return (
+    <WorkspaceLayout navItems={managerNavigation()} role="PROJECT_MANAGER" title="Activity monitoring">
+      <PageTemplate
+        actions={(
+          <button className="button button--secondary" disabled={loading} onClick={() => void load()} type="button">
+            <RefreshCw size={16} aria-hidden="true" /> Refresh
+          </button>
+        )}
+        breadcrumb={[
+          { label: 'Command center', to: '/project-manager' },
+          { label: 'Activity monitoring' },
+        ]}
+        description="One activity list sorted by risk, then by activity number. Open an activity for progress, estimate history and assignment."
+        title="Activity monitoring"
+      >
+        {!loading && !error && activities.length > 0 && problems && (
+          <SummaryStrip
+            headline={high.length > 0
+              ? `${high.length} ${high.length === 1 ? 'activity is' : 'activities are'} high priority`
+              : flagged.length > 0
+                ? `${flagged.length} ${flagged.length === 1 ? 'activity needs' : 'activities need'} attention`
+                : 'No flagged activities'}
+            metrics={[
+              { label: 'Monitored', value: activities.length },
+              { label: 'Flagged', value: flagged.length },
+              { label: 'High priority', value: high.length },
+            ]}
+            note={problems ? `Checked ${formatDate(problems.asOf)} · ${problems.monitoredActivities} open activities monitored.` : undefined}
+            tone={high.length > 0 ? 'warning' : 'neutral'}
+          />
+        )}
+
+        {activities.length > 0 && !problems && <p role="status" className="field-hint">
+          {flags.status === 'loading' ? 'Loading risk flags…' : 'Risk flags could not be loaded. Refresh to retry.'}
+        </p>}
+
+        <FilterBar label="Filter activities">
+          <FilterField className="filter-field--search" htmlFor="monitor-search" label="Search">
+            <FilterSearch
+              id="monitor-search"
+              onChange={(value) => setFilter('q', value)}
+              placeholder="Number, name or project"
+              value={query}
+            />
+          </FilterField>
+          <FilterField htmlFor="monitor-project" label="Project">
+            <select id="monitor-project" onChange={(event) => setFilter('project', event.target.value)} value={projectFilter}>
+              <option value="">All projects</option>
+              {projectOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </FilterField>
+          <FilterField htmlFor="monitor-status" label="Status">
+            <select id="monitor-status" onChange={(event) => setFilter('status', event.target.value)} value={status}>
+              <option value="">All statuses</option>
+              {(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </FilterField>
+        </FilterBar>
+
+        {loading && <section aria-busy="true" className="feature-card" role="status">{revision ? 'Refreshing activities…' : 'Loading activities…'}</section>}
+        {!loading && error && (
+          <section className="inline-error" role="alert">
+            <AlertCircle size={22} aria-hidden="true" />
+            <p>{error}</p>
+            <button className="button button--secondary" onClick={() => void load()} type="button"><RefreshCw size={16} /> Retry</button>
+          </section>
+        )}
+        {!loading && !error && activities.length === 0 && (
+          <NoDataPanel title="No activities yet" action={<Link className="button button--primary" to="/project-manager/projects">Open projects</Link>}>
+            <p>Activities in your projects will appear here.</p>
+          </NoDataPanel>
+        )}
+        {!loading && !error && activities.length > 0 && visible.length === 0 && (
+          <NoDataPanel title="No activities match these filters">
+            <p>Try another project, status or search term.</p>
+          </NoDataPanel>
+        )}
+
+        {!loading && !error && visible.length > 0 && (
+          <section aria-labelledby="monitored-activities-title" className="activity-section-card">
+            <div className="section-heading-v2">
+              <div>
+                <h2 id="monitored-activities-title">Activities</h2>
+                <p>{visible.length} shown{problems && ' · risk first'}</p>
+              </div>
+            </div>
+            <div className="monitoring-activity-list">
+              {visible.map((activity) => {
+                const risk = riskByActivity.get(activity.activityId)
+                return (
+                  <Link className="monitoring-activity-row" key={activity.activityId} to={`/project-manager/projects/${activity.projectId}/activities/${activity.activityId}`}>
+                    <span>
+                      <ActivityLabel name={activity.activityName} number={activity.activityNumber} project={activity.projectName} />
+                      {risk ? (
+                        <small>
+                          <span className={`monitoring-badge monitoring-badge--${risk.severity.toLowerCase()}`}>{risk.severity === 'HIGH' ? 'High priority' : 'Watch'}</span>
+                          {' '}{risk.signals[0]?.message}
+                          {risk.signals.length > 1 ? ` · ${risk.signals.length - 1} more signal${risk.signals.length === 2 ? '' : 's'}` : ''}
+                        </small>
+                      ) : (
+                        problems && <small>No risk flag</small>
+                      )}
+                    </span>
+                    <span className="monitoring-activity-row__facts">
+                      <span><small>Created</small><strong>{formatDate(activity.createdDate)}</strong></span>
+                      <span><small>Unit</small><strong>{activity.volumeUnitLabel ?? 'pages'}</strong></span>
+                      <span><small>Estimated total</small><strong>{risk?.estimatedTotalVolume != null ? `${formatVolume(risk.estimatedTotalVolume)} ${risk.volumeUnitLabel}` : problems ? 'Not reported' : 'Unavailable'}</strong></span>
+                    </span>
+                    <span className="monitoring-activity-row__meta">
+                      <StatusBadge status={activity.status} />
+                      <small>{risk ? `${risk.signals.length} risk ${risk.signals.length === 1 ? 'signal' : 'signals'}` : problems ? 'No current risk signal' : ''}</small>
+                    </span>
+                    <ArrowRight aria-hidden="true" size={18} />
+                  </Link>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        {problems && (
+          <details className="monitoring-rules">
+            <summary>How flags are determined</summary>
+            <p>Flags use the weekly estimate points and reported progress returned by the monitoring service. Missing estimates are gaps, not zero.</p>
+          </details>
+        )}
+      </PageTemplate>
+    </WorkspaceLayout>
+  )
 }

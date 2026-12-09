@@ -144,7 +144,10 @@ class ManagerProgressIntegrationTest {
         newest.updateRemainingTextVolume(decimal("24.50"), NOW);
         newest.setCompletedVolumeSnapshot(decimal("20"));
         estimates.saveAndFlush(newest);
-        var latest = service.activityProgress(manager.getId(), activity.getId()).latestEstimate();
+        records.saveAndFlush(new WorkRecord(activity, translator, DAY.plusDays(1), decimal("6.25"), decimal("1.50")));
+        var report = service.activityProgress(manager.getId(), activity.getId());
+        assertDecimal("6.25", report.translatedVolume());
+        var latest = report.latestEstimate();
         assertDecimal("24.50", latest.remainingVolume());
         assertDecimal("44.50", latest.estimatedTotalVolume());
         assertTrue(latest.historicalEstimateAvailable());
@@ -200,6 +203,26 @@ class ManagerProgressIntegrationTest {
                 .andExpect(status().isForbidden());
         assertEquals(403, assertThrows(ResponseStatusException.class,
                 () -> service.activityProgress(translator.getId(), activity.getId())).getStatusCode().value());
+    }
+
+    @Test
+    void rejectsChiefEditorAtBothProgressEndpoints() throws Exception {
+        User chiefEditor = findUser("editor@easylang.local");
+        Activity owned = activity("role", findUser("manager@easylang.local"));
+        mvc.perform(get(API).with(user(new AuthenticatedUser(chiefEditor))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(API + "/{id}/progress", owned.getId()).with(user(new AuthenticatedUser(chiefEditor))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejectsActivityUnderAnotherOwnedProject() throws Exception {
+        User manager = findUser("manager@easylang.local");
+        Activity requested = activity("route", manager);
+        Activity other = activity("route-other", manager);
+        mvc.perform(get("/api/v1/project-manager/projects/{projectId}/activities/{activityId}",
+                        other.getProject().getId(), requested.getId()).with(user(new AuthenticatedUser(manager))))
+                .andExpect(status().isNotFound());
     }
 
     private User findUser(String email) {
