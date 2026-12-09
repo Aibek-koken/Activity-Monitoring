@@ -5681,12 +5681,56 @@ body { background-image: none; }
   max-height: min(760px, calc(100dvh - 40px));
   overflow-y: auto;
 }
+/* The shared .manager-create card frame does not belong inside the modal:
+   it produced a border flush against the text. Reset it and rebuild the
+   spacing here instead of inheriting the page-card treatment. */
+.notification-dialog--wide .manager-create {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 16px;
+}
+.notification-dialog--wide .manager-create__heading {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+.notification-dialog--wide .manager-create__heading p {
+  margin: 0;
+  line-height: 1.45;
+}
 .notification-dialog--wide .manager-create__grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px;
 }
-.notification-dialog--wide .manager-create label { min-width: 0; }
+.notification-dialog--wide .manager-create label {
+  min-width: 0;
+  gap: 8px;
+}
 .notification-dialog--wide .manager-create input,
-.notification-dialog--wide .manager-create select { min-width: 0; }
+.notification-dialog--wide .manager-create select {
+  min-width: 0;
+  font-weight: 400;
+}
+.notification-dialog--wide .manager-create input:focus-visible,
+.notification-dialog--wide .manager-create select:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px #eef0ff;
+}
+.notification-dialog--wide .manager-field-hint {
+  margin: 0;
+  line-height: 1.5;
+}
+.notification-dialog--wide .manager-create > .button {
+  margin-top: 2px;
+}
 @media (max-width: 620px) {
   .notification-dialog--wide .manager-create__grid { grid-template-columns: 1fr; }
 }

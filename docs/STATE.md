@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-09
 
+## New-project dialog layout — 2026-12-09
+
+The New project dialog inherited the shared `.manager-create` card frame inside the modal, which drew a border with no padding around the heading and made the form look cramped. Reset the card treatment inside `.notification-dialog--wide`, turned the intro into a padded inset strip, normalized input/select weight and focus ring, and adjusted grid/hint/button spacing. Checked at 640 px and 390 px; text sits inside its frames and stacks cleanly.
+
 ## Manager page loading — 2026-12-09
 
 Manager pages were fetching the entire project portfolio (every project plus every activity and assignment) only to pass it to `managerNavigation`, which ignored the argument. Removed that unused dependency from Performance, Edit requests, Command center, project detail, new activity, project activities and activity detail; activity detail now loads only its parent project for the breadcrumb. Concurrent identical GETs (React StrictMode double effects, two components asking for the same data) now share one in-flight request in `lib/api.ts`, with no result caching. Browser probes show one `/projects` request instead of duplicate pairs and 3 API calls per manager page instead of 6; warm API responses are 15–120 ms. Frontend 141/141 tests, lint 0 errors (5 existing warnings), production build passed.
