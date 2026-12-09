@@ -8,7 +8,7 @@ import { PageTemplate } from '../components/PageTemplate'
 import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { formatDate } from '../lib/activity-format'
-import { ApiError, projectManagerApi, type ManagerActivity, type ManagerTranslatorOption } from '../lib/api'
+import { ApiError, projectManagerApi, type ManagerActivity, type ManagerTranslatorOption, type VolumeUnit } from '../lib/api'
 
 export function ManagerActivityDetailPage() {
   const { projectId, activityId } = useParams()
@@ -28,6 +28,7 @@ export function ManagerActivityDetailPage() {
   const [editName, setEditName] = useState('')
   const [editStart, setEditStart] = useState('')
   const [editDue, setEditDue] = useState('')
+  const [editVolumeUnit, setEditVolumeUnit] = useState<VolumeUnit>('PAGES')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -37,6 +38,7 @@ export function ManagerActivityDetailPage() {
     || editName !== activity.name
     || editStart !== (activity.startDate || '')
     || editDue !== (activity.dueDate || '')
+    || editVolumeUnit !== activity.volumeUnit
   ))
   const hasTeamDraft = Boolean(activity?.status === 'DRAFT' && (responsibleId || assistantIds.length > 0))
   useUnsavedChanges(hasDetailDraft || hasTeamDraft)
@@ -53,6 +55,7 @@ export function ManagerActivityDetailPage() {
         setEditName(item.name)
         setEditStart(item.startDate || '')
         setEditDue(item.dueDate || '')
+        setEditVolumeUnit(item.volumeUnit)
       })
       .catch((caught) => setError(caught instanceof ApiError && caught.status === 404 ? 'Activity not found in your projects.' : 'Activity could not be loaded.'))
       .finally(() => setLoading(false))
@@ -93,12 +96,14 @@ export function ManagerActivityDetailPage() {
     try {
       const updated = await projectManagerApi.updateActivity(project, activityKey, {
         number: editNumber.trim(), name: editName.trim(), startDate: editStart || null, dueDate: editDue || null,
+        volumeUnit: editVolumeUnit,
       })
       const previous = {
         number: activity.number,
         name: activity.name,
         startDate: activity.startDate,
         dueDate: activity.dueDate,
+        volumeUnit: activity.volumeUnit,
       }
       setActivity(updated)
       setEditing(false)
@@ -194,9 +199,9 @@ export function ManagerActivityDetailPage() {
       title={activity ? `${activity.name} — Edit activity` : 'Edit activity'}
     >
       {loading ? <p>Loading activity…</p> : !activity ? <p role="alert">{error || 'Activity not found.'}</p> : <>
-        <section className="workspace-hero manager-project-heading"><div><p className="manager-context">{parent?.name || 'Project'} / {activity.number}</p><h2>{activity.name}</h2><p>{activity.status.replaceAll('_', ' ').toLowerCase()}</p></div>{canEdit && <button className="button button--secondary" onClick={() => { setEditing((value) => !value); setError(''); setEditNumber(activity.number); setEditName(activity.name); setEditStart(activity.startDate || ''); setEditDue(activity.dueDate || '') }} type="button"><Pencil size={16} aria-hidden="true" />{editing ? 'Cancel editing' : 'Edit activity'}</button>}</section>
-        {editing && <form className="profile-card manager-create manager-edit-panel" onSubmit={(event) => void saveDetails(event)}><h2>Edit activity details</h2><div className="manager-create__grid"><label>Activity number<input maxLength={40} onChange={(event) => setEditNumber(event.target.value)} value={editNumber} /></label><label>Activity name<input maxLength={220} onChange={(event) => setEditName(event.target.value)} value={editName} /></label><label>Start date<input onChange={(event) => setEditStart(event.target.value)} type="date" value={editStart} /></label><label>Due date<input min={editStart || undefined} onChange={(event) => setEditDue(event.target.value)} type="date" value={editDue} /></label></div><p className="manager-field-hint">Planned dates can include past days. They do not change daily work records. Example date: 2026-12-31 (year-month-day).</p><button className="button button--primary" disabled={saving} type="submit">{saving ? 'Saving…' : 'Save activity'}</button></form>}
-        <section className="profile-card manager-activity-summary" id="activity-identity"><h2>Activity details</h2><div className="manager-summary-grid"><div><span>Number</span><strong>{activity.number}</strong></div><div><span>Planned dates</span><strong><CalendarDays size={16} aria-hidden="true" />{activity.startDate && activity.dueDate ? `${formatDate(activity.startDate)} – ${formatDate(activity.dueDate)}` : 'Not set'}</strong></div><div><span>Responsible translator</span><strong>{activity.responsibleTranslatorName || 'Not assigned'}</strong></div><div><span>Chief Editor</span><strong>{parent?.responsibleChiefEditorName || 'Not assigned'}</strong></div></div></section>
+        <section className="workspace-hero manager-project-heading"><div><p className="manager-context">{parent?.name || 'Project'} / {activity.number}</p><h2>{activity.name}</h2><p>{activity.status.replaceAll('_', ' ').toLowerCase()}</p></div>{canEdit && <button className="button button--secondary" onClick={() => { setEditing((value) => !value); setError(''); setEditNumber(activity.number); setEditName(activity.name); setEditStart(activity.startDate || ''); setEditDue(activity.dueDate || ''); setEditVolumeUnit(activity.volumeUnit) }} type="button"><Pencil size={16} aria-hidden="true" />{editing ? 'Cancel editing' : 'Edit activity'}</button>}</section>
+        {editing && <form className="profile-card manager-create manager-edit-panel" onSubmit={(event) => void saveDetails(event)}><h2>Edit activity details</h2><div className="manager-create__grid"><label>Activity number<input maxLength={40} onChange={(event) => setEditNumber(event.target.value)} value={editNumber} /></label><label>Activity name<input maxLength={220} onChange={(event) => setEditName(event.target.value)} value={editName} /></label><label>Start date<input onChange={(event) => setEditStart(event.target.value)} type="date" value={editStart} /></label><label>Due date<input min={editStart || undefined} onChange={(event) => setEditDue(event.target.value)} type="date" value={editDue} /></label><label>Volume unit<select onChange={(event) => setEditVolumeUnit(event.target.value as VolumeUnit)} value={editVolumeUnit}><option value="PAGES">Pages</option><option value="WORDS">Words</option><option value="CHARACTERS">Characters</option><option value="LINES">Lines</option></select></label></div><p className="manager-field-hint">Planned dates can include past days. They do not change daily work records. Example date: 2026-12-31 (year-month-day).</p><button className="button button--primary" disabled={saving} type="submit">{saving ? 'Saving…' : 'Save activity'}</button></form>}
+        <section className="profile-card manager-activity-summary" id="activity-identity"><h2>Activity details</h2><div className="manager-summary-grid"><div><span>Number</span><strong>{activity.number}</strong></div><div><span>Planned dates</span><strong><CalendarDays size={16} aria-hidden="true" />{activity.startDate && activity.dueDate ? `${formatDate(activity.startDate)} – ${formatDate(activity.dueDate)}` : 'Not set'}</strong></div><div><span>Responsible translator</span><strong>{activity.responsibleTranslatorName || 'Not assigned'}</strong></div><div><span>Volume unit</span><strong>{activity.volumeUnitLabel || activity.volumeUnit.toLowerCase()}</strong></div><div><span>Chief Editor</span><strong>{parent?.responsibleChiefEditorName || 'Not assigned'}</strong></div></div></section>
         <section className="profile-card manager-create manager-team-card" id="activity-team"><div className="manager-create__heading"><UserRoundCheck size={22} aria-hidden="true" /><div><h2>Translation team</h2><p>{activity.status === 'DRAFT' ? 'Assign one responsible translator and optional support to start work.' : 'The responsible translator owns this activity; supporting translators can also record work.'}</p></div></div>
           {activity.status === 'DRAFT' ? <><ManagerTeamPicker assistantIds={assistantIds} onAssistantChange={setAssistantIds} onResponsibleChange={setResponsibleId} responsibleId={responsibleId} translators={translators} /><button className="button button--primary" disabled={!responsibleId || saving} onClick={() => void assignTeam()} type="button">{saving ? 'Assigning…' : 'Assign team'}</button></> : <>
             <div className="manager-team-roster"><div><strong>Responsible</strong><span>{activity.responsibleTranslatorName || 'Not assigned'}</span></div><div><strong>Supporting translators</strong>{activity.assistantTranslators?.length ? <ul>{activity.assistantTranslators.map((assistant) => <li key={assistant.id}><span>{assistant.name}</span>{canChangeTeam && (removeCandidate === assistant.id ? <span className="manager-team-actions"><button className="button button--secondary button--compact" disabled={saving} onClick={() => void removeAssistant(assistant.id)} type="button">Confirm remove</button><button className="button button--secondary button--compact" onClick={() => setRemoveCandidate(null)} type="button">Keep</button></span> : <button className="manager-text-button" onClick={() => setRemoveCandidate(assistant.id)} type="button">Remove</button>)}</li>)}</ul> : <span>None yet</span>}</div></div>

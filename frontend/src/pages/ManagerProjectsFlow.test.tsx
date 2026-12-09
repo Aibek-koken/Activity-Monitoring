@@ -21,6 +21,7 @@ const chiefEditor = { id: 9, name: 'Sofia Bianchi', initials: 'SB', responsibleP
 const draft: ManagerActivity = {
   id: 11, number: 'EL-NEW-1', name: 'Supplier agreement', status: 'DRAFT',
   createdDate: '2026-11-26', startDate: '2026-11-27', dueDate: '2026-12-04',
+  volumeUnit: 'PAGES', volumeUnitLabel: 'pages',
   responsibleTranslatorId: null, responsibleTranslatorName: null, assistantTranslators: [],
 }
 const project: ManagerProject = {
@@ -68,9 +69,24 @@ describe('Project Manager project flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save draft activity' }))
     await waitFor(() => expect(projectManagerApi.createActivity).toHaveBeenCalledWith(7, {
       number: draft.number, name: draft.name, startDate: draft.startDate, dueDate: draft.dueDate,
-      responsibleTranslatorId: null, assistantTranslatorIds: [],
+      responsibleTranslatorId: null, assistantTranslatorIds: [], volumeUnit: 'PAGES',
     }))
     expect(await screen.findByRole('button', { name: 'Assign team' })).toBeInTheDocument()
+  })
+
+  it('creates an activity with a chosen volume unit', async () => {
+    vi.mocked(projectManagerApi.createActivity).mockResolvedValue({ ...draft, volumeUnit: 'WORDS', volumeUnitLabel: 'words' })
+    renderAt('/project-manager/projects/7')
+    fireEvent.change(await screen.findByLabelText('Activity number'), { target: { value: 'EL-WORDS-1' } })
+    fireEvent.change(screen.getByLabelText('Activity name'), { target: { value: 'Word-counted text' } })
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: draft.startDate } })
+    fireEvent.change(screen.getByLabelText('Due date'), { target: { value: draft.dueDate } })
+    fireEvent.change(screen.getByLabelText('Volume unit'), { target: { value: 'WORDS' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft activity' }))
+    await waitFor(() => expect(projectManagerApi.createActivity).toHaveBeenCalledWith(7, {
+      number: 'EL-WORDS-1', name: 'Word-counted text', startDate: draft.startDate, dueDate: draft.dueDate,
+      responsibleTranslatorId: null, assistantTranslatorIds: [], volumeUnit: 'WORDS',
+    }))
   })
 
   it('creates an activity together with its responsible and assisting translators', async () => {
@@ -86,7 +102,7 @@ describe('Project Manager project flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create and assign' }))
     await waitFor(() => expect(projectManagerApi.createActivity).toHaveBeenCalledWith(7, {
       number: draft.number, name: draft.name, startDate: draft.startDate, dueDate: draft.dueDate,
-      responsibleTranslatorId: 4, assistantTranslatorIds: [5],
+      responsibleTranslatorId: 4, assistantTranslatorIds: [5], volumeUnit: 'PAGES',
     }))
   })
 

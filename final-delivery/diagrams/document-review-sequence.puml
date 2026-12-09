@@ -1,0 +1,49 @@
+@startuml
+title EasyLang document review and correction sequence
+actor Translator
+participant "React SPA" as spa
+participant "Spring Security" as sec
+participant "TranslatorProgressService" as tps
+participant "ChiefEditorReviewService" as ces
+participant "Private Storage" as fs
+database "PostgreSQL" as db
+actor "Chief Editor" as editor
+
+Translator -> spa : Finish (zero estimate) + upload final PDF
+spa -> sec : POST /translator/activities/{id}/reviews (CSRF)
+sec -> tps : authorized TRANSLATOR
+tps -> db : lock activity; create Review cycle 1 (open_slot=1)
+tps -> fs : store immutable PDF bytes + SHA-256
+tps -> db : insert review metadata; activity UNDER_CHECKING
+tps --> spa : 201 review
+spa --> Translator : final receipt
+
+editor -> spa : open assigned queue / review
+spa -> sec : GET /chief-editor/reviews/{id}
+sec -> ces : authorized recorded editor
+ces -> db : read review + annotations
+ces --> spa : review detail
+editor -> spa : add highlight / strike / box + comment
+spa -> ces : POST /reviews/{id}/annotations
+ces -> db : insert annotation
+editor -> spa : save checking time + return with pages
+spa -> ces : PUT expected-time; POST decision CORRECTION_REQUESTED
+ces -> db : lock review; close cycle; activity CORRECTION_REQUIRED
+ces -> db : notify responsible translator
+ces --> spa : 200 decision
+spa --> editor : queue confirmation
+
+Translator -> spa : open correction; record rework pages/hours
+spa -> tps : POST work-record (reworkPages)
+tps -> db : insert rework record linked to review
+Translator -> spa : upload corrected PDF
+spa -> tps : POST correction upload
+tps -> db : lock activity; create cycle 2; immutable cycle 1 remains
+tps -> fs : store corrected bytes
+tps --> spa : 201 cycle 2
+editor -> spa : approve corrected final version
+spa -> ces : POST decision APPROVED
+ces -> db : close cycle 2; activity COMPLETED
+ces --> spa : 200 approved
+spa --> editor : review closed
+@enduml

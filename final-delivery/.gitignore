@@ -1,0 +1,13 @@
+# Owner-supplied/private source material stays on this machine.
+inputs/
+evidence/
+
+# Local secrets, database snapshots, and temporary artifacts.
+.env
+.env.*
+*.secret
+*.pem
+*.key
+*.dump
+*.sql.gz
+*.tmp

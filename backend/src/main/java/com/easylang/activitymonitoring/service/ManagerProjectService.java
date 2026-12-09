@@ -109,6 +109,7 @@ public class ManagerProjectService {
         }
         Activity activity = new Activity(number, name, project, ActivityStatus.DRAFT, LocalDate.now(clock));
         activity.setPlannedDates(request.startDate(), request.dueDate());
+        if (request.volumeUnit() != null) activity.useVolumeUnit(request.volumeUnit());
         try {
             activities.saveAndFlush(activity);
         } catch (DataIntegrityViolationException exception) {
@@ -136,6 +137,7 @@ public class ManagerProjectService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An activity with this number already exists");
         }
         activity.updateDetails(number, name, request.startDate(), request.dueDate());
+        activity.useVolumeUnit(request.volumeUnit() == null ? activity.getVolumeUnit() : request.volumeUnit());
         try {
             activities.flush();
         } catch (DataIntegrityViolationException exception) {
@@ -409,6 +411,7 @@ public class ManagerProjectService {
         ActivityTranslator responsible = team.stream().filter(ActivityTranslator::isResponsible).findFirst().orElse(null);
         return new ActivityItem(activity.getId(), activity.getActivityNumber(), activity.getActivityName(),
                 activity.getStatus(), activity.getCreatedDate(), activity.getStartDate(), activity.getDueDate(),
+                activity.getVolumeUnit(), activity.getVolumeUnit().plural(),
                 responsible == null ? null : responsible.getTranslator().getId(),
                 responsible == null ? null : responsible.getTranslator().getFullName(),
                 team.stream().filter(assignment -> !assignment.isResponsible())

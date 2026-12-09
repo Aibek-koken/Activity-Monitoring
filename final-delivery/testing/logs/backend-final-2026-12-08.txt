@@ -1,0 +1,240 @@
+22:22:58.830 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.easylang.activitymonitoring.controller.TranslatorActivityControllerIntegrationTest]: TranslatorActivityControllerIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+22:22:59.399 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.controller.TranslatorActivityControllerIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.6)
+
+2026-12-08T22:23:00.348+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] nslatorActivityControllerIntegrationTest : Starting TranslatorActivityControllerIntegrationTest using Java 17.0.17 with PID 47466 (started by kuanyszarylkasyn in /Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/backend)
+2026-12-08T22:23:00.350+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] nslatorActivityControllerIntegrationTest : The following 1 profile is active: "test"
+2026-12-08T22:23:01.965+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-08T22:23:02.075+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 96 ms. Found 14 JPA repository interfaces.
+2026-12-08T22:23:03.816+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-08T22:23:04.180+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:easylang user=SA
+2026-12-08T22:23:04.183+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-08T22:23:04.287+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:h2:mem:easylang (H2 2.3)
+2026-12-08T22:23:04.368+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-08T22:23:04.373+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.035s)
+2026-12-08T22:23:04.387+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-08T22:23:04.440+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-08T22:23:04.456+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create app users"
+2026-12-08T22:23:04.516+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - create activity tracking"
+2026-12-08T22:23:04.553+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - rename translated volume column"
+2026-12-08T22:23:04.600+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - create sprint3 foundation"
+2026-12-08T22:23:04.634+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add review documents and decisions"
+2026-12-08T22:23:04.751+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5.1 - sprint4 rework"
+2026-12-08T22:23:04.824+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5.2 - allow rework only records"
+2026-12-08T22:23:04.833+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - notification history and record edit requests"
+2026-12-08T22:23:04.849+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - correction page numbers"
+2026-12-08T22:23:04.866+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - one responsible project per chief editor"
+2026-12-08T22:23:04.874+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - enforce single responsible translator"
+2026-12-08T22:23:04.889+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - manager projects and draft activities"
+2026-12-08T22:23:04.906+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - create review transfers"
+2026-12-08T22:23:04.915+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - manager estimated total volume"
+2026-12-08T22:23:04.924+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - activity volume unit"
+2026-12-08T22:23:04.937+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 15 migrations to schema "public", now at version v15 (execution time 00:00.302s)
+2026-12-08T22:23:05.205+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-08T22:23:05.296+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.29.Final
+2026-12-08T22:23:05.354+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-08T22:23:05.651+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-08T22:23:05.727+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 2.3.232
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-08T22:23:06.897+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-08T22:23:06.933+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-08T22:23:07.337+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-08T22:23:14.843+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] eAuthenticationProviderManagerConfigurer : Global AuthenticationManager configured with AuthenticationProvider bean with name authenticationProvider
+2026-12-08T22:23:14.844+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+2026-12-08T22:23:15.860+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-12-08T22:23:16.480+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T22:23:16.480+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T22:23:16.481+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-08T22:23:16.599+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] nslatorActivityControllerIntegrationTest : Started TranslatorActivityControllerIntegrationTest in 16.969 seconds (process running for 19.174)
+2026-12-08T22:23:32.270+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/activities/1/work-records/2: MissingCsrfTokenException
+2026-12-08T22:23:36.252+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/reviews/4/document: AuthorizationDeniedException
+2026-12-08T22:23:36.809+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/activities/1/work-records: AuthorizationDeniedException
+2026-12-08T22:23:37.349+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/activities/3/reviews/999999/legacy-attachment: MissingCsrfTokenException
+2026-12-08T22:23:37.916+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/activities/2/work-records: MissingCsrfTokenException
+2026-12-08T22:23:38.520+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/activities/1/weekly-estimates/current: MissingCsrfTokenException
+2026-12-08T22:23:40.998+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/activities/2/resubmit-for-checking: MissingCsrfTokenException
+2026-12-08T22:23:41.593+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/activities/1/finish: MissingCsrfTokenException
+2026-12-08T22:23:42.152+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/activities: AuthorizationDeniedException
+2026-12-08T22:23:48.466+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/activities/1: AuthorizationDeniedException
+2026-12-08T22:23:49.014+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.multipart.support.MissingServletRequestPartException: Required part 'file' is not present.]
+2026-12-08T22:23:49.712+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.easylang.activitymonitoring.controller.ManagerEditorIntegrationTest]: ManagerEditorIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T22:23:49.721+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.controller.ManagerEditorIntegrationTest
+2026-12-08T22:23:49.914+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/project-manager/chief-editors/projects: AuthorizationDeniedException
+2026-12-08T22:23:49.989+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/project-manager/projects/8/reviews/8/reassign-editor: MissingCsrfTokenException
+2026-12-08T22:23:50.186+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/project-manager/projects/9/additional-editors: MissingCsrfTokenException
+2026-12-08T22:23:50.431+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/project-manager/chief-editors/workload: AuthorizationDeniedException
+2026-12-08T22:23:50.550+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.easylang.activitymonitoring.controller.ChiefEditorReviewControllerIntegrationTest]: ChiefEditorReviewControllerIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T22:23:50.554+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.controller.ChiefEditorReviewControllerIntegrationTest
+2026-12-08T22:23:51.905+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/chief-editor/reviews/15: AuthorizationDeniedException
+2026-12-08T22:23:54.070+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/chief-editor/reviews/15/decision: MissingCsrfTokenException
+2026-12-08T22:23:54.827+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/chief-editor/projects: AuthorizationDeniedException
+2026-12-08T22:23:54.831+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/chief-editor/workload: AuthorizationDeniedException
+2026-12-08T22:24:00.977+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.easylang.activitymonitoring.controller.ManagerProgressIntegrationTest]: ManagerProgressIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T22:24:00.980+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.controller.ManagerProgressIntegrationTest
+2026-12-08T22:24:01.358+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/project-manager/activities: AuthorizationDeniedException
+2026-12-08T22:24:01.368+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/project-manager/activities/19/progress: AuthorizationDeniedException
+2026-12-08T22:24:01.453+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.easylang.activitymonitoring.controller.AuthControllerIntegrationTest]: AuthControllerIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T22:24:01.459+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.controller.AuthControllerIntegrationTest
+2026-12-08T22:24:02.962+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/workspaces/project-manager: AuthorizationDeniedException
+2026-12-08T22:24:05.398+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.easylang.activitymonitoring.service.ProjectManagerServiceIntegrationTest]: ProjectManagerServiceIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T22:24:05.432+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.service.ProjectManagerServiceIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.6)
+
+2026-12-08T22:24:05.474+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] a.s.ProjectManagerServiceIntegrationTest : Starting ProjectManagerServiceIntegrationTest using Java 17.0.17 with PID 47466 (started by kuanyszarylkasyn in /Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/backend)
+2026-12-08T22:24:05.474+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] a.s.ProjectManagerServiceIntegrationTest : The following 1 profile is active: "test"
+2026-12-08T22:24:06.145+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-08T22:24:06.191+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 40 ms. Found 14 JPA repository interfaces.
+2026-12-08T22:24:06.382+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Starting...
+2026-12-08T22:24:06.384+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-2 - Added connection conn10: url=jdbc:h2:mem:easylang user=SA
+2026-12-08T22:24:06.384+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Start completed.
+2026-12-08T22:24:06.387+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:h2:mem:easylang (H2 2.3)
+2026-12-08T22:24:06.408+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.017s)
+2026-12-08T22:24:06.413+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 15
+2026-12-08T22:24:06.414+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-12-08T22:24:06.442+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-08T22:24:06.444+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-08T22:24:06.458+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-08T22:24:06.460+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-2)']
+	Database driver: undefined/unknown
+	Database version: 2.3.232
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-08T22:24:06.612+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-08T22:24:06.622+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-08T22:24:07.808+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] eAuthenticationProviderManagerConfigurer : Global AuthenticationManager configured with AuthenticationProvider bean with name authenticationProvider
+2026-12-08T22:24:07.810+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+2026-12-08T22:24:08.083+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-12-08T22:24:08.276+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] a.s.ProjectManagerServiceIntegrationTest : Started ProjectManagerServiceIntegrationTest in 2.831 seconds (process running for 70.852)
+2026-12-08T22:24:12.504+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.easylang.activitymonitoring.service.ManagerProjectServiceIntegrationTest]: ManagerProjectServiceIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T22:24:12.506+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.service.ManagerProjectServiceIntegrationTest
+2026-12-08T22:24:12.804+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.easylang.activitymonitoring.service.ReviewCycleConcurrencyTest]: ReviewCycleConcurrencyTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T22:24:12.806+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.service.ReviewCycleConcurrencyTest
+2026-12-08T22:24:12.918+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.easylang.activitymonitoring.service.ChiefEditorReviewServiceTest]: ChiefEditorReviewServiceTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T22:24:12.919+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.service.ChiefEditorReviewServiceTest
+2026-12-08T22:24:13.768+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.service.TranslatorProgressServiceTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.6)
+
+2026-12-08T22:24:13.808+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] c.e.a.s.TranslatorProgressServiceTest    : Starting TranslatorProgressServiceTest using Java 17.0.17 with PID 47466 (started by kuanyszarylkasyn in /Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/backend)
+2026-12-08T22:24:13.808+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] c.e.a.s.TranslatorProgressServiceTest    : The following 1 profile is active: "test"
+2026-12-08T22:24:14.711+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-08T22:24:14.779+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 61 ms. Found 14 JPA repository interfaces.
+2026-12-08T22:24:15.054+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-3 - Starting...
+2026-12-08T22:24:15.071+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-3 - Added connection conn20: url=jdbc:h2:mem:easylang user=SA
+2026-12-08T22:24:15.072+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-3 - Start completed.
+2026-12-08T22:24:15.079+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:h2:mem:easylang (H2 2.3)
+2026-12-08T22:24:15.153+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.066s)
+2026-12-08T22:24:15.176+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 15
+2026-12-08T22:24:15.184+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-12-08T22:24:15.311+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-08T22:24:15.331+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-08T22:24:15.370+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-08T22:24:15.383+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-3)']
+	Database driver: undefined/unknown
+	Database version: 2.3.232
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-08T22:24:15.576+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-08T22:24:15.585+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-08T22:24:15.931+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] eAuthenticationProviderManagerConfigurer : Global AuthenticationManager configured with AuthenticationProvider bean with name authenticationProvider
+2026-12-08T22:24:15.932+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+2026-12-08T22:24:16.174+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-12-08T22:24:16.426+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] c.e.a.s.TranslatorProgressServiceTest    : Started TranslatorProgressServiceTest in 2.654 seconds (process running for 79.003)
+2026-12-08T22:24:16.544+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.service.ReminderServiceIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.6)
+
+2026-12-08T22:24:16.575+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] c.e.a.s.ReminderServiceIntegrationTest   : Starting ReminderServiceIntegrationTest using Java 17.0.17 with PID 47466 (started by kuanyszarylkasyn in /Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/backend)
+2026-12-08T22:24:16.575+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] c.e.a.s.ReminderServiceIntegrationTest   : The following 1 profile is active: "test"
+2026-12-08T22:24:17.009+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-08T22:24:17.088+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 77 ms. Found 14 JPA repository interfaces.
+2026-12-08T22:24:17.259+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-4 - Starting...
+2026-12-08T22:24:17.261+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-4 - Added connection conn30: url=jdbc:h2:mem:easylang user=SA
+2026-12-08T22:24:17.261+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-4 - Start completed.
+2026-12-08T22:24:17.263+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:h2:mem:easylang (H2 2.3)
+2026-12-08T22:24:17.278+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.011s)
+2026-12-08T22:24:17.281+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 15
+2026-12-08T22:24:17.281+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-12-08T22:24:17.332+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-08T22:24:17.337+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-08T22:24:17.356+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-08T22:24:17.359+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-4)']
+	Database driver: undefined/unknown
+	Database version: 2.3.232
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-08T22:24:17.525+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-08T22:24:17.528+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-08T22:24:18.058+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] eAuthenticationProviderManagerConfigurer : Global AuthenticationManager configured with AuthenticationProvider bean with name authenticationProvider
+2026-12-08T22:24:18.059+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+2026-12-08T22:24:18.461+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-12-08T22:24:18.906+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T22:24:18.907+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T22:24:18.908+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-08T22:24:18.934+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] c.e.a.s.ReminderServiceIntegrationTest   : Started ReminderServiceIntegrationTest in 2.383 seconds (process running for 81.512)
+2026-12-08T22:24:20.779+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/reminders/19/read: MissingCsrfTokenException
+2026-12-08T22:24:21.771+05:00  WARN 47466 --- [easylang-activity-monitoring] [           main] c.e.a.common.SecurityErrorWriter         : Access denied on /api/v1/translator/reminders: AuthorizationDeniedException
+2026-12-08T22:24:22.767+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.easylang.activitymonitoring.service.ProjectMonitoringServiceIntegrationTest]: ProjectMonitoringServiceIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T22:24:22.769+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.service.ProjectMonitoringServiceIntegrationTest
+2026-12-08T22:24:23.311+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:h2:mem:v5_577f1b0d-d522-45ca-ae05-fd35adda9a84 (H2 2.3)
+2026-12-08T22:24:23.327+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-08T22:24:23.328+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.010s)
+2026-12-08T22:24:23.330+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-08T22:24:23.340+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-08T22:24:23.344+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create app users"
+2026-12-08T22:24:23.356+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - create activity tracking"
+2026-12-08T22:24:23.380+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - rename translated volume column"
+2026-12-08T22:24:23.386+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - create sprint3 foundation"
+2026-12-08T22:24:23.402+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 4 migrations to schema "public", now at version v4 (execution time 00:00.033s)
+2026-12-08T22:24:23.429+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:h2:mem:v5_577f1b0d-d522-45ca-ae05-fd35adda9a84 (H2 2.3)
+2026-12-08T22:24:23.447+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.012s)
+2026-12-08T22:24:23.450+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 4
+2026-12-08T22:24:23.454+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add review documents and decisions"
+2026-12-08T22:24:23.505+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5.1 - sprint4 rework"
+2026-12-08T22:24:23.554+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5.2 - allow rework only records"
+2026-12-08T22:24:23.558+05:00  INFO 47466 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 3 migrations to schema "public", now at version v5.2 (execution time 00:00.087s)

@@ -7,7 +7,7 @@ import { ManagerTeamPicker } from '../components/ManagerTeamPicker'
 import { PageTemplate } from '../components/PageTemplate'
 import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
-import { ApiError, projectManagerApi, type ManagerTranslatorOption } from '../lib/api'
+import { ApiError, projectManagerApi, type ManagerTranslatorOption, type VolumeUnit } from '../lib/api'
 import { projectSections } from './ManagerProjectActivitiesPage'
 
 export function ManagerNewActivityPage() {
@@ -22,6 +22,7 @@ export function ManagerNewActivityPage() {
   const [name, setName] = useState('')
   const [startDate, setStartDate] = useState('')
   const [dueDate, setDueDate] = useState('')
+  const [volumeUnit, setVolumeUnit] = useState<VolumeUnit>('PAGES')
   const [responsibleId, setResponsibleId] = useState('')
   const [assistantIds, setAssistantIds] = useState<number[]>([])
   const [formError, setFormError] = useState('')
@@ -48,6 +49,7 @@ export function ManagerNewActivityPage() {
         dueDate,
         responsibleTranslatorId: responsibleId ? Number(responsibleId) : null,
         assistantTranslatorIds: assistantIds,
+        volumeUnit,
       })
       await Promise.all([reload(), reloadProjects()])
       navigate(`/project-manager/projects/${id}`, { state: { createdActivityNumber: activity.number } })
@@ -102,8 +104,16 @@ export function ManagerNewActivityPage() {
               <FilterField htmlFor="activity-due-date" label="Due date">
                 <input id="activity-due-date" min={startDate || undefined} onChange={(event) => setDueDate(event.target.value)} type="date" value={dueDate} />
               </FilterField>
+              <FilterField htmlFor="activity-volume-unit" label="Volume unit">
+                <select id="activity-volume-unit" onChange={(event) => setVolumeUnit(event.target.value as VolumeUnit)} value={volumeUnit}>
+                  <option value="PAGES">Pages</option>
+                  <option value="WORDS">Words</option>
+                  <option value="CHARACTERS">Characters</option>
+                  <option value="LINES">Lines</option>
+                </select>
+              </FilterField>
             </div>
-            <p className="field-hint">Dates use your browser’s format. Example: 2026-12-31 (year-month-day).</p>
+            <p className="field-hint">Dates use your browser’s format. Example: 2026-12-31 (year-month-day). The volume unit is fixed for all estimates and records in this activity.</p>
 
             <ManagerTeamPicker
               assistantIds={assistantIds}

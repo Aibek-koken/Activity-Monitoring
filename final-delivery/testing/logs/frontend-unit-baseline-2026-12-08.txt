@@ -1,0 +1,193 @@
+
+> easylang-activity-monitoring-web@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend
+
+ ✓ src/pages/ProjectManagerDashboardPage.test.tsx (5 tests) 6103ms
+   ✓ manager staffing decision desk > shows one contextual replacement surface and honest progress  2498ms
+   ✓ manager staffing decision desk > keeps the replacement dialog open with the server reason when the assignment is rejected  1362ms
+   ✓ manager staffing decision desk > separates assignments, availability, and people into distinct views  726ms
+   ✓ manager staffing decision desk > creates a user account and closes the dialog  879ms
+   ✓ manager staffing decision desk > marks priority in the activity list and filters the list by it  634ms
+stdout | src/pages/ChiefEditorReviewFlow.test.tsx > Chief Editor review flow > shows document download, expected time, feedback, and both decisions for an open review
+Warning: Please use the `legacy` build in Node.js environments.
+
+ ✓ src/pages/TranslatorActivitiesPage.test.tsx (13 tests) 11471ms
+   ✓ TranslatorActivitiesPage > shows populated activities  441ms
+   ✓ TranslatorActivitiesPage > shows daily, weekly, and correction notifications in the top-right notification panel  2812ms
+   ✓ TranslatorActivitiesPage > shows an error state when activities cannot load  542ms
+   ✓ TranslatorActivitiesPage > shows a search no-results state  469ms
+   ✓ TranslatorActivitiesPage > filters responsible and assisting activities while preserving list context in links  479ms
+   ✓ TranslatorActivitiesPage > shows finished activities in quick views and hides under-checking activities unless filtered  858ms
+   ✓ TranslatorActivitiesPage > keeps the role filter selected when search changes  2091ms
+   ✓ TranslatorActivitiesPage > applies status and inclusive assigned-date filters without changing the API query  1403ms
+   ✓ TranslatorActivitiesPage > rejects an inverted date range and clears advanced filters  1390ms
+ ✓ src/pages/ChiefEditorReviewFlow.test.tsx (8 tests) 15738ms
+   ✓ Chief Editor review flow > uses the blue top context bar with live navigation instead of a sidebar  1849ms
+   ✓ Chief Editor review flow > shows the cross-project queue, one summary strip, and the next open review  3369ms
+   ✓ Chief Editor review flow > shows document download, expected time, feedback, and both decisions for an open review  2168ms
+   ✓ Chief Editor review flow > compares known whole-queue hours with saved availability while keeping unscored reviews separate  1403ms
+   ✓ Chief Editor review flow > saves hours and minutes with CSRF and refreshes the visible value  1306ms
+   ✓ Chief Editor review flow > requires feedback for correction and returns to the queue after closing the version  3157ms
+   ✓ Chief Editor review flow > shows a previously closed review and its cycle history read-only  691ms
+   ✓ Chief Editor review flow > keeps a failed review decision editable and shows the backend error  1783ms
+ ✓ src/pages/ProjectManagerProgressPage.test.tsx (5 tests) 4866ms
+   ✓ ProjectManagerProgressPage > lists activities with risk first and links each row to its activity page  2650ms
+   ✓ ProjectManagerProgressPage > filters by project, status and search without hiding the current filter context  1004ms
+   ✓ ProjectManagerProgressPage > shows an explicit unknown value instead of zero when the estimate total is absent  477ms
+   ✓ ProjectManagerProgressPage > handles list errors and retries  473ms
+ ✓ src/pages/ProjectManagerEditorsPage.test.tsx (6 tests) 2747ms
+   ✓ ProjectManagerEditorsPage > shows the project assignment list before opening a project  1295ms
+   ✓ ProjectManagerEditorsPage > confirms assignment and reloads the project  478ms
+   ✓ ProjectManagerEditorsPage > transfers only after confirmation with the expected current editor  612ms
+ ✓ src/pages/ManagerActivityProgressPage.test.tsx (6 tests) 2080ms
+   ✓ ManagerActivityProgressPage > shows one empty block and no metric cards when nothing is reported  1088ms
+   ✓ ManagerActivityProgressPage > shows the assignment and links to the staffing desk  400ms
+ ✓ src/components/StaffingUsersPanel.test.tsx (2 tests) 2080ms
+   ✓ StaffingUsersPanel > filters the people directory by role, status, and search  510ms
+   ✓ StaffingUsersPanel > edits a user and deactivates an account with confirmation  1567ms
+ ✓ src/pages/ManagerProjectsFlow.test.tsx (4 tests) 3446ms
+   ✓ Project Manager project flow > creates a project with a responsible Chief Editor and keeps the project list visible  1737ms
+   ✓ Project Manager project flow > creates a draft activity without a team and opens its assignment page  855ms
+   ✓ Project Manager project flow > creates an activity together with its responsible and assisting translators  436ms
+   ✓ Project Manager project flow > edits activity details and manages assisting translators  417ms
+ ✓ src/pages/TranslatorActivityDetailPage.test.tsx (28 tests) 30824ms
+   ✓ TranslatorActivityDetailPage > shows an empty daily history state  1695ms
+   ✓ TranslatorActivityDetailPage > keeps one function per route with route-backed section navigation  596ms
+   ✓ TranslatorActivityDetailPage > opens the weekly estimate directly from a reminder link  661ms
+   ✓ TranslatorActivityDetailPage > validates and saves the current weekly estimate  2034ms
+   ✓ TranslatorActivityDetailPage > shows estimates read-only to an assisting translator  472ms
+   ✓ TranslatorActivityDetailPage > shows estimate history directly after the activity is finished  327ms
+   ✓ TranslatorActivityDetailPage > confirms finish, locks records, then submits a selected document for checking  3773ms
+   ✓ TranslatorActivityDetailPage > shows correction feedback and immutable review downloads, then uploads a corrected file  2967ms
+   ✓ TranslatorActivityDetailPage > lets the responsible translator attach a file to an open legacy review once  1547ms
+   ✓ TranslatorActivityDetailPage > disables submission when the project has no responsible editor  622ms
+   ✓ TranslatorActivityDetailPage > shows an error state when the activity cannot load  416ms
+   ✓ TranslatorActivityDetailPage > shows populated activity details and daily records  527ms
+   ✓ TranslatorActivityDetailPage > renders records whose work hours are absent, null or set  1307ms
+   ✓ TranslatorActivityDetailPage > prefills the form with a numeric work hours value from an existing record  1237ms
+   ✓ TranslatorActivityDetailPage > sends null work hours when the existing record omits them  1098ms
+   ✓ TranslatorActivityDetailPage > does not send an existing-record update without manager approval  628ms
+   ✓ TranslatorActivityDetailPage > shows an activity with no records when last record date is absent  395ms
+   ✓ TranslatorActivityDetailPage > shows inline validation before saving a daily record  422ms
+   ✓ TranslatorActivityDetailPage > rejects minutes greater than 59 before saving work time  1468ms
+   ✓ TranslatorActivityDetailPage > confirms and saves a daily record, then returns to the activity list  1255ms
+   ✓ TranslatorActivityDetailPage > sends the current weekly version while the activity stays active  597ms
+   ✓ TranslatorActivityDetailPage > records rework pages without counting them as first-time translated pages  1410ms
+   ✓ TranslatorActivityDetailPage > can select an older record from history for editing without changing its date  1791ms
+   ✓ TranslatorActivityDetailPage > keeps an older record selected when the local date crosses midnight  572ms
+   ✓ TranslatorActivityDetailPage > filters the expanded history by inclusive dates and restores all records  2024ms
+   ✓ TranslatorActivityDetailPage > shows an empty date range without changing lifetime progress  449ms
+ ✓ src/components/ProjectTeamDialog.test.tsx (1 test) 1668ms
+   ✓ ProjectTeamDialog > manages the editorial team and translation team over the current page  1662ms
+ ✓ src/pages/ProjectManagerPerformancePage.test.tsx (3 tests) 1360ms
+   ✓ ProjectManagerPerformancePage > shows flagged translators and explains missing data instead of guessing  1073ms
+ ✓ src/components/UnsavedChanges.test.tsx (2 tests) 862ms
+   ✓ unsaved changes guard > asks before leaving a dirty page and can stay  725ms
+ ✓ src/components/Feedback.test.tsx (4 tests) 1257ms
+   ✓ FeedbackProvider deferred undo > does not send the deferred request when Undo is clicked  873ms
+ ✓ src/components/ManagerEditorStaffing.test.tsx (2 tests) 1278ms
+   ✓ ManagerEditorStaffing > assigns a responsible Chief Editor and supporting editors in one save  916ms
+   ✓ ManagerEditorStaffing > removes a supporting editor and saves the remaining team  359ms
+ ✓ src/pages/ProjectManagerMonitoringPage.test.tsx (3 tests) 2134ms
+   ✓ ProjectManagerMonitoringPage > lists flagged activities with their reasons and unit-aware amounts  1446ms
+   ✓ ProjectManagerMonitoringPage > keeps the risk queue as the only page body and hides project/performance sections  516ms
+stderr | src/components/RouteErrorBoundary.test.tsx > ResettingRouteErrorBoundary > shows a readable message instead of a blank page when a route crashes
+TypeError: Cannot read properties of undefined (reading 'toFixed')
+    at Boom [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39msrc/components/RouteErrorBoundary.test.tsx:8:9[90m)[39m
+    at Object.react_stack_bottom_frame [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:28571:20[90m)[39m
+    at renderWithHooks [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:8030:22[90m)[39m
+    at updateFunctionComponent [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:10569:19[90m)[39m
+    at beginWork [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:12205:18[90m)[39m
+    at runWithFiberInDEV [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:1048:13[90m)[39m
+    at performUnitOfWork [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19176:22[90m)[39m
+    at workLoopSync [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19004:41[90m)[39m
+    at renderRootSync [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18985:11[90m)[39m
+    at performWorkOnRoot [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18094:35[90m)[39m {
+  [stack]: [36m[Getter/Setter][39m,
+  [message]: [32m"Cannot read properties of undefined (reading 'toFixed')"[39m
+}
+
+The above error occurred in the <Boom> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, RouteErrorBoundary.
+
+Route crashed during render: TypeError: Cannot read properties of undefined (reading 'toFixed')
+    at Boom [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39msrc/components/RouteErrorBoundary.test.tsx:8:9[90m)[39m
+    at Object.react_stack_bottom_frame [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:28571:20[90m)[39m
+    at renderWithHooks [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:8030:22[90m)[39m
+    at updateFunctionComponent [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:10569:19[90m)[39m
+    at beginWork [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:12205:18[90m)[39m
+    at runWithFiberInDEV [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:1048:13[90m)[39m
+    at performUnitOfWork [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19176:22[90m)[39m
+    at workLoopSync [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19004:41[90m)[39m
+    at renderRootSync [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18985:11[90m)[39m
+    at performWorkOnRoot [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18094:35[90m)[39m 
+    at Boom (/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/src/components/RouteErrorBoundary.test.tsx:14:9)
+    at RouteErrorBoundary (/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/src/components/RouteErrorBoundary.tsx:12:1)
+    at ResettingRouteErrorBoundary (/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/src/components/RouteErrorBoundary.tsx:94:40)
+    at RenderedRoute (file:///Users/kuanyszarylkasyn/Desktop/Edu/SOE%20202/soe_202_proj/frontend/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:6309:26)
+    at Routes (file:///Users/kuanyszarylkasyn/Desktop/Edu/SOE%20202/soe_202_proj/frontend/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:7195:3)
+    at Router (file:///Users/kuanyszarylkasyn/Desktop/Edu/SOE%20202/soe_202_proj/frontend/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:7134:13)
+    at MemoryRouter (file:///Users/kuanyszarylkasyn/Desktop/Edu/SOE%20202/soe_202_proj/frontend/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:7044:3)
+
+stderr | src/components/RouteErrorBoundary.test.tsx > ResettingRouteErrorBoundary > shows a readable message instead of a blank page when a route crashes
+TypeError: Cannot read properties of undefined (reading 'toFixed')
+    at Boom [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39msrc/components/RouteErrorBoundary.test.tsx:8:9[90m)[39m
+    at Object.react_stack_bottom_frame [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:28571:20[90m)[39m
+    at renderWithHooks [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:8030:22[90m)[39m
+    at updateFunctionComponent [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:10569:19[90m)[39m
+    at beginWork [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:12205:18[90m)[39m
+    at runWithFiberInDEV [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:1048:13[90m)[39m
+    at performUnitOfWork [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19176:22[90m)[39m
+    at workLoopSync [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19004:41[90m)[39m
+    at renderRootSync [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18985:11[90m)[39m
+    at performWorkOnRoot [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18094:35[90m)[39m {
+  [stack]: [36m[Getter/Setter][39m,
+  [message]: [32m"Cannot read properties of undefined (reading 'toFixed')"[39m
+}
+
+The above error occurred in the <Boom> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, RouteErrorBoundary.
+
+Route crashed during render: TypeError: Cannot read properties of undefined (reading 'toFixed')
+    at Boom [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39msrc/components/RouteErrorBoundary.test.tsx:8:9[90m)[39m
+    at Object.react_stack_bottom_frame [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:28571:20[90m)[39m
+    at renderWithHooks [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:8030:22[90m)[39m
+    at updateFunctionComponent [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:10569:19[90m)[39m
+    at beginWork [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:12205:18[90m)[39m
+    at runWithFiberInDEV [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:1048:13[90m)[39m
+    at performUnitOfWork [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19176:22[90m)[39m
+    at workLoopSync [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19004:41[90m)[39m
+    at renderRootSync [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18985:11[90m)[39m
+    at performWorkOnRoot [90m(/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18094:35[90m)[39m 
+    at Boom (/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/src/components/RouteErrorBoundary.test.tsx:14:9)
+    at RouteErrorBoundary (/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/src/components/RouteErrorBoundary.tsx:12:1)
+    at ResettingRouteErrorBoundary (/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/src/components/RouteErrorBoundary.tsx:94:40)
+    at RenderedRoute (file:///Users/kuanyszarylkasyn/Desktop/Edu/SOE%20202/soe_202_proj/frontend/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:6309:26)
+    at Routes (file:///Users/kuanyszarylkasyn/Desktop/Edu/SOE%20202/soe_202_proj/frontend/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:7195:3)
+    at Router (file:///Users/kuanyszarylkasyn/Desktop/Edu/SOE%20202/soe_202_proj/frontend/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:7134:13)
+    at MemoryRouter (file:///Users/kuanyszarylkasyn/Desktop/Edu/SOE%20202/soe_202_proj/frontend/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs:7044:3)
+
+ ✓ src/components/RouteErrorBoundary.test.tsx (1 test) 1369ms
+   ✓ ResettingRouteErrorBoundary > shows a readable message instead of a blank page when a route crashes  1366ms
+ ✓ src/lib/work-presentation.test.ts (4 tests) 58ms
+ ✓ src/pages/ProjectManagerRequestsPage.test.tsx (1 test) 840ms
+   ✓ ProjectManagerRequestsPage > shows the reason and saves a one-time approval  838ms
+ ✓ src/pages/ChiefEditorProjectsPage.test.tsx (1 test) 471ms
+   ✓ ChiefEditorProjectsPage > shows responsible editor names prominently and filters by editor and coverage  468ms
+ ✓ src/lib/activity-format.test.ts (15 tests) 91ms
+ ✓ src/lib/api.test.ts (7 tests) 72ms
+ ✓ src/lib/correction-pages.test.ts (2 tests) 7ms
+ ✓ src/lib/date.test.ts (2 tests) 7ms
+ ✓ src/components/navigation.test.tsx (3 tests) 12ms
+ ✓ src/lib/roles.test.ts (1 test) 4ms
+
+ Test Files  25 passed (25)
+      Tests  129 passed (129)
+   Start at  22:06:50
+   Duration  49.35s (transform 6.11s, setup 5.61s, collect 26.44s, tests 90.85s, environment 49.90s, prepare 7.20s)
+

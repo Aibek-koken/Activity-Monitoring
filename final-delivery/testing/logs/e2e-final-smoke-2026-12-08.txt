@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [desktop] › e2e/final-smoke.spec.ts:11:1 › read-only role workspaces and cross-role denial (16.1s)
+
+  1 passed (18.7s)

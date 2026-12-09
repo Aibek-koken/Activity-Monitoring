@@ -1,0 +1,27 @@
+digraph Lifecycle {
+  graph [rankdir=LR, bgcolor="white", fontname="Helvetica", nodesep=0.35, ranksep=0.45, pad=0.2];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#F3EDFF", color="#6B46C1", penwidth=1.3];
+  edge [fontname="Helvetica", fontsize=8, color="#334155", penwidth=1.4];
+  DRAFT [fillcolor="#E8F0FE", color="#1A73E8", label="DRAFT\ncreated with planned dates"];
+  ASSIGNED [label="ASSIGNED\nresponsible translator set"];
+  IN_PROGRESS [label="IN_PROGRESS\ndaily work recorded"];
+  FINISHED [fillcolor="#FFF4E5", color="#B26A00", label="FINISHED\ncurrent week remaining = 0"];
+  UNDER_CHECKING [fillcolor="#FFF0F3", color="#B4234A", label="UNDER_CHECKING\nopen review cycle"];
+  CORRECTION_REQUIRED [fillcolor="#FFF4E5", color="#B26A00", label="CORRECTION_REQUIRED\nfeedback + pages to redo"];
+  COMPLETED [fillcolor="#E8F7F1", color="#1F7A5C", label="COMPLETED\nfinal version approved"];
+  WEEKLY [shape=note, fillcolor="#FFF4E5", color="#B26A00", label="Weekly version\nactivity stays active"];
+  CANCELLED [shape=box, style="rounded,dashed,filled", fillcolor="#F8FAFC", color="#94A3B8", label="Cancelled / not used\n(no transition in current code)"];
+
+  DRAFT -> ASSIGNED [label="assign team"];
+  ASSIGNED -> IN_PROGRESS [label="first daily record"];
+  IN_PROGRESS -> FINISHED [label="Finish (zero estimate)"];
+  FINISHED -> UNDER_CHECKING [label="final submission"];
+  UNDER_CHECKING -> CORRECTION_REQUIRED [label="Return"];
+  CORRECTION_REQUIRED -> UNDER_CHECKING [label="corrected upload"];
+  UNDER_CHECKING -> COMPLETED [label="Approve final"];
+  IN_PROGRESS -> WEEKLY [style=dashed, label="weekly upload"];
+  WEEKLY -> UNDER_CHECKING [style=dashed, label="weekly review"];
+  UNDER_CHECKING -> IN_PROGRESS [style=dashed, label="weekly approval\n(no completion)"];
+  {rank=same; DRAFT; ASSIGNED; IN_PROGRESS;}
+  {rank=same; FINISHED; UNDER_CHECKING; CORRECTION_REQUIRED; COMPLETED;}
+}
