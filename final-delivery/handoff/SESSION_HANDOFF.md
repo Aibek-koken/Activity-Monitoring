@@ -2,7 +2,7 @@
 
 Date: 2026-12-08
 Working tree: `/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj`
-Baseline: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76`; integration on `main` authorized 2026-12-09
+Baseline: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76`; integration on `main` authorized and pushed as `d43af22` on 2026-12-09
 Status: review draft; three P0 submission blockers remain (public URL, public mock-up URL, human usability results).
 
 ## What was completed

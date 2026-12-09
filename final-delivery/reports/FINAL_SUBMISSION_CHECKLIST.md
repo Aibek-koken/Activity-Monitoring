@@ -14,7 +14,7 @@ Build: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76` + Stage 2 US-34 fix
 - [x] No test deleted, weakened or skipped to obtain a pass.
 - [x] Pre-existing `docs/STATE.md` edit preserved.
 - [x] Stage 2 local commit created after owner authorization on 2026-12-09.
-- [x] Owner authorized the merge on 2026-12-09.
+- [x] Owner authorized the merge and push on 2026-12-09; merge commit `d43af22` reached `origin/main`.
 - [x] `origin/main` and `origin/us30/activity-progress` reviewed and merged; active UX CSS retained.
 
 ## Merge verification — 2026-12-09

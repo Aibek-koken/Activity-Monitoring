@@ -2,7 +2,7 @@
 
 Project root: `/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj`
 Final delivery date: 2026-12-08
-Stage 2 baseline: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76`; integrated branch: `main` (2026-12-09)
+Stage 2 baseline: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76`; integrated branch: `main` / `origin/main` (merge commit `d43af22`, pushed 2026-12-09)
 
 ## If you are continuing the work
 

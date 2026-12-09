@@ -15,7 +15,7 @@ Last updated: 2026-12-09 (Asia/Almaty)
 | G — Documentation | DONE (review draft) | 8 sections, 53 pages, 4.56 MB, DOCX + PDF; human results and public URLs pending |
 | H — Documentation QA | DONE | Compliance matrix generated from final PDF; Aidos handoff; spot-checked pages |
 | I — Video materials | DONE | Overview, demo scenario, matrix, facts, evidence, backstage, handoff |
-| J — Final regression and integration | MERGED LOCALLY | Owner authorized commit and merge on 2026-12-09; Stage 2, remote PR #6 and US-30 combined on main. Frontend 140 tests, lint and build pass; backend 130 tests (124 passed, 6 PostgreSQL-profile skips). |
+| J — Final regression and integration | PUSHED | Owner authorized commit and merge on 2026-12-09; Stage 2, remote PR #6 and US-30 combined and pushed to `origin/main` at `d43af22`. Frontend 140 tests, lint and build pass; backend 130 tests (124 passed, 6 PostgreSQL-profile skips). |
 
 ## Evidence locations
 
