@@ -222,7 +222,7 @@ export function ProjectManagerDashboardPage() {
     } finally { setSaving(false) }
   }
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Staffing" navItems={managerNavigation(projects)}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Staffing" navItems={managerNavigation()}>
     <PageTemplate
       breadcrumb={[
         { label: 'Command center', to: '/project-manager' },

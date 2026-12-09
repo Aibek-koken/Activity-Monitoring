@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutationFeedback } from '../components/Feedback'
 import { PageTemplate } from '../components/PageTemplate'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
-import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
+import { managerNavigation } from '../components/ManagerNavigation'
 import { editRequestApi, ApiError } from '../lib/api'
 import { formatDate } from '../lib/activity-format'
 import type { WorkRecordEditRequest } from '../types/edit-request'
@@ -15,7 +15,6 @@ const requestStatusLabels = {
 } as const
 
 export function ProjectManagerRequestsPage() {
-  const { projects } = useManagerProjects()
   const { notify, flash } = useMutationFeedback()
   const [requests, setRequests] = useState<WorkRecordEditRequest[]>([])
   const [comments, setComments] = useState<Record<number, string>>({})
@@ -46,7 +45,7 @@ export function ProjectManagerRequestsPage() {
     } finally { setSaving(null) }
   }
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Edit requests" navItems={managerNavigation(projects)}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Edit requests" navItems={managerNavigation()}>
     <PageTemplate
       breadcrumb={[
         { label: 'Command center', to: '/project-manager' },

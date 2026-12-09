@@ -10,7 +10,7 @@ Status: review draft; three P0 submission blockers remain (public URL, public mo
 - Baseline audit and initial problem list: `final-delivery/audit/BASELINE_REPORT.md`.
 - Full workbook audit: 40 rows / 36 unique stories; `USER_STORY_TRACEABILITY.xlsx`, `USER_STORY_AUDIT.md`,
   `GAP_ANALYSIS.md`.
-- US-34 structured volume unit fixed end to end; backend/frontend regression tests added.
+- US-34 volume reporting fixed end to end: pages-only across roles, legacy rows normalized by V16, rework kept separate; backend/frontend regression tests added.
 - Sprint 4 E2E spec updated to the current UI; PostgreSQL acceptance 3/3; flow 1 passes, flow 2 remains red/flaky.
 - Current-state screenshots for all three roles and mobile; UI catalog and local publish-ready gallery.
 - Lucid architecture, ERD and sequence documents; Graphviz/Pillow fallbacks; diagram index.

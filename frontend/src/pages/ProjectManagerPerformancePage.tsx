@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertCircle, RefreshCw } from 'lucide-react'
-import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
+import { managerNavigation } from '../components/ManagerNavigation'
 import { PageTemplate } from '../components/PageTemplate'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { formatVolume } from '../lib/activity-format'
@@ -79,8 +79,7 @@ function TranslatorPerformanceSection() {
 }
 
 export function ProjectManagerPerformancePage() {
-  const { projects } = useManagerProjects()
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Translator performance" navItems={managerNavigation(projects)}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Translator performance" navItems={managerNavigation()}>
     <PageTemplate
       breadcrumb={[
         { label: 'Command center', to: '/project-manager' },

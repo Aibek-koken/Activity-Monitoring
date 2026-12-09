@@ -29,7 +29,7 @@ roles supplied by the team; the table below is a placeholder because the agent m
   storage, BCrypt 12.
 - Persistence decisions: Flyway V1–V15, one responsible translator per activity, one open review per activity,
   immutable cycles, row locks and dedupe keys.
-- The Stage 2 fix made the structured volume unit selectable end to end (US-34), with backend and frontend tests.
+- The Stage 2 fix standardized volume reporting on pages across Manager and Translator (US-34), with backend and frontend tests.
 - The Stage 2 E2E maintenance updated stale locators after the UX refactor; the failure logs were retained.
 
 ## Testing story
@@ -59,7 +59,7 @@ Use the repository's `docs/STATE.md` and sprint reports. The high-level arc is:
 - Sprint 3: weekly estimates, reminders, Finish, submission and review cycle 1.
 - Sprint 4: weekly/final versions, PDF review and marks, correction pages/rework, editor workload.
 - Sprint 5–6 increments: manager projects/activities, staffing/replacement, additional editors/review transfer,
-  progress, estimated total work, risk/performance monitoring, structured volume units.
+  progress, estimated total work, risk/performance monitoring, pages-only volume reporting.
 - Final delivery: audit, US-34 fix, tests, diagrams, documentation, usability/video handoff.
 
 Do not claim a sprint delivered something that is not in the repository or was later reverted. Mention the

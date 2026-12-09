@@ -3,7 +3,7 @@ import { AlertCircle, ArrowRight, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutationFeedback } from '../components/Feedback'
 import { FilterBar, FilterField, FilterSearch } from '../components/FilterBar'
-import { managerNavigation, useManagerProject, useManagerProjects } from '../components/ManagerNavigation'
+import { managerNavigation, useManagerProject } from '../components/ManagerNavigation'
 import { PageTemplate } from '../components/PageTemplate'
 import { ActivityLabel, NoDataPanel, StatusBadge } from '../components/Presentation'
 import { useUnsavedChanges } from '../components/UnsavedChanges'
@@ -24,7 +24,6 @@ export function ManagerProjectActivitiesPage() {
   const id = Number(projectId)
   const location = useLocation()
   const navigate = useNavigate()
-  const { projects, reload: reloadProjects } = useManagerProjects()
   const { project, loading, error, reload } = useManagerProject(id)
   const { notify, flash } = useMutationFeedback()
   const [params, setParams] = useSearchParams()
@@ -79,13 +78,13 @@ export function ManagerProjectActivitiesPage() {
           mode: 'inverse',
           run: async () => {
             await projectManagerApi.updateProject(id, previous)
-            await Promise.all([reload(), reloadProjects()])
+            await reload()
           },
           revertedMessage: `Project name restored to ${previous}`,
         },
       })
       flash('project-heading', 'Updated')
-      await Promise.all([reload(), reloadProjects()])
+      await reload()
     } catch (caught) {
       setFieldError(caught instanceof ApiError ? caught.message : 'Project could not be updated. Try again.')
     } finally {
@@ -110,7 +109,7 @@ export function ManagerProjectActivitiesPage() {
   }
 
   return (
-    <WorkspaceLayout navItems={managerNavigation(projects)} role="PROJECT_MANAGER" title="Project details">
+    <WorkspaceLayout navItems={managerNavigation()} role="PROJECT_MANAGER" title="Project details">
       <PageTemplate
         actions={project ? (
           <>

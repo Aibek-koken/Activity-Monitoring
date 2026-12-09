@@ -1,7 +1,12 @@
 # EasyLang Final Testing Summary
 
-Date: 2026-12-08
-Build: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76` + Stage 2 US-34 fix
+Date: 2026-12-08 (headline runs); pages-only follow-up 2026-12-09
+Build: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76` + Stage 2 US-34 fix, then pages-only volume change
+
+> **Post-report update — 2026-12-09.** Volume reporting is now pages-only (CHG-03). V16 normalizes legacy
+> activities to `PAGES` and the unit selector was removed. The current working tree reports backend 129 tests
+> (123 passed, 6 PostgreSQL-profile skips) and frontend 141/141, with lint and production build passing. The
+> headline runs below remain the evidence for the earlier build.
 Environment: Java 17.0.17, Maven 3.9.11, Spring Boot 3.5.6, H2 2.3 + PostgreSQL 17.11, Node 22.22.0,
 Vitest 3.2.4, Playwright 1.63.0 (Chrome 158), macOS ARM64.
 
@@ -25,8 +30,8 @@ Vitest 3.2.4, Playwright 1.63.0 (Chrome 158), macOS ARM64.
   They are intentional and documented; the isolated runner executes the Sprint 4 PostgreSQL cases.
 - The frontend warnings are existing `react-refresh/only-export-components` warnings, not errors.
 - The build has one chunk-size warning (575 kB entry) but completes successfully.
-- US-34 was the only product gap fixed in Stage 2; it has a backend and frontend regression test.
-- No test was deleted, weakened, or marked skipped to obtain a green result.
+- US-34 volume reporting was standardized on pages after this report (CHG-03); the obsolete structured-unit test
+  was replaced by `alwaysStoresPagesAsTheVolumeUnit` and the manager flow test that asserts no unit field is sent.
 
 ## 3. Isolated Sprint 4 E2E
 

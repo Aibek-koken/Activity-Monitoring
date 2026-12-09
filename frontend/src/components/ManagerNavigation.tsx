@@ -48,8 +48,7 @@ export function useManagerProject(projectId: number) {
  * Project Manager navigation: one entry per destination, no record-level tree.
  * Activity Progress and Monitoring are merged into a single monitoring entry.
  */
-export function managerNavigation(projects?: ManagerProject[]): WorkspaceNavItem[] {
-  void projects
+export function managerNavigation(): WorkspaceNavItem[] {
   return [
     { to: '/project-manager', label: 'Command center', icon: <Gauge size={18} aria-hidden="true" />, end: true },
     { to: '/project-manager/projects', label: 'Projects', icon: <FolderKanban size={18} aria-hidden="true" /> },

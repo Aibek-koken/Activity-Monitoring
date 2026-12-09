@@ -342,14 +342,14 @@ bh = ["Bug ID", "Title", "Severity", "Priority", "Status", "Area", "Related US",
       "Expected", "Actual", "Evidence", "Fix", "Regression Test"]
 ws.append(bh)
 bugs = [
-    ["BUG-01", "US-34 volume unit was not selectable in the manager UI", "P1", "High", "FIXED",
+    ["BUG-01", "US-34 volume unit was not selectable in the manager UI", "P1", "High", "SUPERSEDED",
      "Project Manager / Activities", "US-34",
      "Open Projects → project → New activity. Observe the fields. Before the fix there was no Volume unit field; create always sent PAGES.",
      "The manager can choose Pages/Words/Characters/Lines and the value is persisted/displayed.",
      "The enum existed in the entity and V15 but the DTOs/UI omitted it.",
      "final-delivery/testing/logs/backend-tests.txt; ManagerProjectsFlow test",
-     "Added volumeUnit to CreateActivityRequest/UpdateActivityRequest/ActivityItem, service validation, API types and create/edit forms.",
-     "ManagerProjectServiceIntegrationTest.createsAndUpdatesStructuredVolumeUnits; ManagerProjectsFlow.test.tsx 'creates an activity with a chosen volume unit'"],
+     "Added volumeUnit to CreateActivityRequest/UpdateActivityRequest/ActivityItem, service validation, API types and create/edit forms. Superseded by BUG-06: the product now reports pages only and the selector was removed.",
+     "ManagerProjectServiceIntegrationTest.alwaysStoresPagesAsTheVolumeUnit; ManagerProjectsFlow.test.tsx (no Volume unit field)"],
     ["BUG-02", "Sprint 4 isolated E2E timed out on stale UI locators", "P1", "High", "FIXED (test maintenance)",
      "Automated E2E", "US-09, S4-A",
      "Run npm run test:e2e:sprint4-isolated. Both tests wait for a 'Weekly remaining estimate' button / 'This week's version' heading but the UI moved these into the Sections navigation.",
@@ -380,6 +380,14 @@ bugs = [
      "final-delivery/testing/USABILITY_TEST_PROTOCOL.docx; HUMAN_TESTER_HANDOFF.md",
      "Team member runs the sessions and fills USABILITY_RESULTS_TEMPLATE.xlsx.",
      "N/A (human process)"],
+    ["BUG-06", "QA-20261209-004: the same activity showed words to the Manager and pages to the Translator", "P1", "High", "FIXED",
+     "Project Manager + Translator / Volume unit", "US-34",
+     "Open QA-20261209-004 with volume unit Words. Manager Progress shows 3 words translated and 5 words left. Open the same activity as Translator: Daily Record and Weekly Estimate show 3 pages and 5 pages.",
+     "Translated and remaining volume use the same unit for both roles. The product standard is pages; rework keeps a separate page count.",
+     "The Manager honored the stored volume unit while the Translator UI was hard-coded to pages.",
+     "Code review; QA-20261209-004 description; backend/frontend regression runs.",
+     "Standardized the product on pages: V16 normalizes activities.volume_unit and tightens the check constraint to PAGES; VolumeUnit exposes only PAGES; manager create/update DTOs no longer accept a unit; the Pages/Words/Characters/Lines selectors were removed from both create forms and the edit form. Translator and Manager both format pages, and rework stays separate.",
+     "ManagerProjectServiceIntegrationTest.alwaysStoresPagesAsTheVolumeUnit; ManagerProjectsFlow.test.tsx (no Volume unit field)"],
 ]
 for b in bugs:
     ws.append(b)

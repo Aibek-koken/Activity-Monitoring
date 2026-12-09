@@ -57,20 +57,21 @@ class ManagerProjectServiceIntegrationTest {
     }
 
     @Test
-    void createsAndUpdatesStructuredVolumeUnits() {
+    void alwaysStoresPagesAsTheVolumeUnit() {
         Long managerId = users.findByEmailIgnoreCase("manager@easylang.local").orElseThrow().getId();
         ProjectItem project = service.createProject(managerId, new CreateProjectRequest("Volume Unit Project"));
         ActivityItem activity = service.createActivity(managerId, project.id(),
-                new CreateActivityRequest("UNITS-1", "Word-counted text", LocalDate.of(2026, 12, 1),
-                        LocalDate.of(2026, 12, 20), null, List.of(), VolumeUnit.WORDS));
-        assertEquals(VolumeUnit.WORDS, activity.volumeUnit());
-        assertEquals("words", activity.volumeUnitLabel());
+                new CreateActivityRequest("UNITS-1", "Page-counted text", LocalDate.of(2026, 12, 1),
+                        LocalDate.of(2026, 12, 20), null, List.of()));
+        assertEquals(VolumeUnit.PAGES, activity.volumeUnit());
+        assertEquals("pages", activity.volumeUnitLabel());
 
         ActivityItem updated = service.updateActivity(managerId, project.id(), activity.id(),
-                new UpdateActivityRequest("UNITS-1", "Word-counted text", LocalDate.of(2026, 12, 1),
-                        LocalDate.of(2026, 12, 20), VolumeUnit.CHARACTERS));
-        assertEquals(VolumeUnit.CHARACTERS, updated.volumeUnit());
-        assertEquals(VolumeUnit.CHARACTERS, activities.findById(activity.id()).orElseThrow().getVolumeUnit());
+                new UpdateActivityRequest("UNITS-1", "Page-counted text", LocalDate.of(2026, 12, 1),
+                        LocalDate.of(2026, 12, 20)));
+        assertEquals(VolumeUnit.PAGES, updated.volumeUnit());
+        assertEquals("pages", updated.volumeUnitLabel());
+        assertEquals(VolumeUnit.PAGES, activities.findById(activity.id()).orElseThrow().getVolumeUnit());
     }
 
     @Test

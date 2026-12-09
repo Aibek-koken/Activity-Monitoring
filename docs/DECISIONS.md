@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-10-24
+Last updated: 2026-12-09
 
 | Date | Decision | Reason |
 | --- | --- | --- |
@@ -24,3 +24,4 @@ Last updated: 2026-10-24
 | 2026-10-22 | Use a nullable unique responsible-project key for Chief Editor assignment and a unique notification dedupe key in V4. | Both database constraints work in PostgreSQL and the existing H2 test profile while enforcing one responsible editor per project and preventing repeated reminders. |
 | 2026-10-23 | Evaluate reminders hourly and at application startup; persist each notification in a separate transaction and hide it when the missing requirement is satisfied or the period expires. | An application restart after a cutoff still creates current-period reminders, concurrent evaluators cannot duplicate a key, and translators do not see stale work. |
 | 2026-10-23 | Make Finish and Submit separate responsible-translator actions, lock the activity row for transitions, and create Review cycle 1 in the Submit transaction. | Confirmation prevents an accidental zero estimate from silently changing status; row locking and the review uniqueness constraint protect the lifecycle from double requests. |
+| 2026-12-09 | Standardize every volume on pages and remove the Pages/Words/Characters/Lines selector. | The same activity showed `words` to the Project Manager and `pages` to the Translator because manager reports honored the stored unit while translator entry and correction are page-based. Pages are the only unit the product can measure end to end, so V16 normalizes existing rows and locks `volume_unit` to `PAGES`; rework stays a separate page count. |

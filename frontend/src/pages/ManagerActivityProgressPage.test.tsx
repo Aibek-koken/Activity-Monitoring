@@ -181,16 +181,16 @@ describe('ManagerActivityProgressPage', () => {
     )
   })
 
-  it('uses activity units for translation, pages for rework, and neutral estimate attribution', async () => {
+  it('shows translation, rework and estimates in pages with neutral attribution', async () => {
     vi.mocked(managerProgressApi.progress).mockResolvedValue({
-      ...progress, workedHours: 0, activity: { ...progress.activity, volumeUnit: 'WORDS', volumeUnitLabel: 'words' },
+      ...progress, workedHours: 0, activity: { ...progress.activity, volumeUnit: 'PAGES', volumeUnitLabel: 'pages' },
       latestEstimate: { ...progress.latestEstimate!, remainingVolume: 0 },
     })
     renderAt()
     expect(await screen.findByText('Rework')).toBeInTheDocument()
     expect(screen.getByText('Rework').parentElement).toHaveTextContent('2.50 pages')
     expect(screen.getByText('Worked hours').closest('article')).toHaveTextContent('0 h')
-    expect(screen.getByText('Remaining volume').closest('article')).toHaveTextContent('0 words')
+    expect(screen.getByText('Remaining volume').closest('article')).toHaveTextContent('0 pages')
     expect(screen.getByText('Remaining volume').closest('article')).toHaveTextContent(/Week of.*Updated/)
     expect(screen.queryByText(/reported by Maya/i)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Progress' })).toHaveAttribute('aria-current', 'page')

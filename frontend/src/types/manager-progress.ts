@@ -8,7 +8,7 @@ export interface ManagerActivitySummary {
   projectName: string
   status: ActivityStatus
   createdDate: string
-  volumeUnit?: 'PAGES' | 'WORDS' | 'CHARACTERS' | 'LINES'
+  volumeUnit?: 'PAGES'
   volumeUnitLabel?: string
 }
 

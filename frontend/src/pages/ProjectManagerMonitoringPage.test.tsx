@@ -16,11 +16,11 @@ const problems: ProblemActivitiesResponse = {
   rules: { noWorkDays: 7, lowProgressMinDays: 14, lowProgressPercent: 15, risingEstimatePercent: 5, risingEstimateMinimum: 1 },
   activities: [{
     activityId: 1, projectId: 2, activityNumber: 'EL-2026-040', activityName: 'Banking strings', projectName: 'Mobile App',
-    status: 'IN_PROGRESS', volumeUnit: 'WORDS', volumeUnitLabel: 'words', responsibleTranslatorName: 'Maya Chen',
+    status: 'IN_PROGRESS', volumeUnit: 'PAGES', volumeUnitLabel: 'pages', responsibleTranslatorName: 'Maya Chen',
     daysSinceAssigned: 30, completedVolume: 2, estimatedTotalVolume: 100, previousEstimatedTotalVolume: 80, progressPercent: 2,
     severity: 'HIGH',
     signals: [
-      { code: 'RISING_ESTIMATE', severity: 'MEDIUM', message: 'Estimated total work rose from 80 to 100 words.' },
+      { code: 'RISING_ESTIMATE', severity: 'MEDIUM', message: 'Estimated total work rose from 80 to 100 pages.' },
       { code: 'LOW_PROGRESS', severity: 'HIGH', message: 'Only 2% of the estimated total is complete.' },
     ],
   }],
@@ -34,10 +34,10 @@ describe('ProjectManagerMonitoringPage', () => {
 
   it('lists flagged activities with their reasons and unit-aware amounts', async () => {
     render(<MemoryRouter><ProjectManagerMonitoringPage /></MemoryRouter>)
-    expect(await screen.findByText('Estimated total work rose from 80 to 100 words.')).toBeInTheDocument()
+    expect(await screen.findByText('Estimated total work rose from 80 to 100 pages.')).toBeInTheDocument()
     expect(screen.getByText('Only 2% of the estimated total is complete.')).toBeInTheDocument()
     expect(screen.getByText('1 of 4 open activities need attention.')).toBeInTheDocument()
-    expect(screen.getByText('100 words')).toBeInTheDocument()
+    expect(screen.getByText('100 pages')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Problematic activities' })).getByText('High priority')).toBeInTheDocument()
   })
 

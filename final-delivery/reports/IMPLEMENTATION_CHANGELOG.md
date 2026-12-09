@@ -4,7 +4,33 @@ Date: 2026-12-08
 Baseline: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76` (local `main`)
 Scope: final-delivery hardening only; no authentication, migration, dependency or unrelated business-rule change.
 
-## CHG-01 — US-34 structured volume unit is now selectable end to end
+## CHG-03 — Volume is pages-only (supersedes CHG-01)
+
+**Original problem.** QA-20261209-004 opened activity `QA-20261209-004` with unit `Words`. The Manager Progress
+showed `3 words` translated and `5 words` remaining, while the Translator Daily Record and Weekly Estimate showed
+`3 pages` and `5 pages` for the same task. The manager honored the stored unit; the translator surface was
+hard-coded to pages.
+
+**Decision.** Pages are the only volume unit the product can measure end to end. Standardize every role on pages
+instead of adding a second unit to translator entry.
+
+**Change.**
+
+| Layer | File | What changed |
+| --- | --- | --- |
+| Enum | `backend/.../model/VolumeUnit.java` | Only `PAGES` remains. |
+| Migration | `backend/.../db/migration/V16__pages_only_volume_unit.sql` | Normalizes existing rows to `PAGES` and tightens `chk_activities_volume_unit` to `PAGES`. |
+| DTO | `backend/.../dto/ManagerProjectDtos.java` | Create/update activity requests no longer accept a volume unit. |
+| Service | `backend/.../service/ManagerProjectService.java` | Every created or edited activity is stored as `PAGES`. |
+| Frontend API | `frontend/src/lib/api.ts` | Create/update payloads drop `volumeUnit`; `VolumeUnit` is `PAGES`. |
+| Manager UI | `ManagerNewActivityPage`, `ManagerProjectDetailPage`, `ManagerActivityDetailPage` | Pages/Words/Characters/Lines selectors removed; helper text states that volume is always pages. |
+| Translator UI | `TranslatorActivityDetailPage`, `TranslatorActivitiesPage` | Unchanged page labels now match the manager for every activity. |
+| Tests | backend + frontend | Structured-unit test replaced by `alwaysStoresPagesAsTheVolumeUnit`; manager flow asserts that no volume-unit field is sent. |
+
+**Regression result.** Backend 129 tests, 0 failures/errors, 6 PostgreSQL-profile skips; frontend 141 tests passed;
+lint 0 errors (5 existing warnings); production build passed. Rework remains a separate page count.
+
+## CHG-01 — US-34 structured volume unit is now selectable end to end (superseded by CHG-03)
 
 **Original problem.** `VolumeUnit` and Flyway V15 existed, and the model already stored `PAGES` by default, but
 the manager API accepted no unit and both manager activity forms always created `PAGES`. US-34 was therefore

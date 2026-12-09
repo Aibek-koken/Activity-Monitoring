@@ -109,7 +109,7 @@ public class ManagerProjectService {
         }
         Activity activity = new Activity(number, name, project, ActivityStatus.DRAFT, LocalDate.now(clock));
         activity.setPlannedDates(request.startDate(), request.dueDate());
-        if (request.volumeUnit() != null) activity.useVolumeUnit(request.volumeUnit());
+        activity.useVolumeUnit(VolumeUnit.PAGES);
         try {
             activities.saveAndFlush(activity);
         } catch (DataIntegrityViolationException exception) {
@@ -137,7 +137,7 @@ public class ManagerProjectService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An activity with this number already exists");
         }
         activity.updateDetails(number, name, request.startDate(), request.dueDate());
-        activity.useVolumeUnit(request.volumeUnit() == null ? activity.getVolumeUnit() : request.volumeUnit());
+        activity.useVolumeUnit(VolumeUnit.PAGES);
         try {
             activities.flush();
         } catch (DataIntegrityViolationException exception) {

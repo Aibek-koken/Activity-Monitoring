@@ -26,7 +26,9 @@ replace Customer Acceptance Testing.
 - Flyway reported `Successfully validated 15 migrations` and applied V1 → V15 on the isolated PostgreSQL cluster.
 - `ddl-auto: validate` passed on the live Compose database (the application started with the existing schema).
 - V9 enforces one responsible translator per activity; V5/V5.1/V5.2 enforce immutable review cycles and rework;
-  V13 adds review-transfer audit; V14 adds the completed-volume snapshot; V15 adds the structured volume unit.
+  V13 adds review-transfer audit; V14 adds the completed-volume snapshot; V15 adds the activity volume-unit column.
+- V16 (added 2026-12-09) normalizes every activity to `PAGES` and tightens the check constraint. It was validated
+  by the H2 test profile; the isolated PostgreSQL acceptance run predates V16 and should be rerun before release.
 - No migration was edited or renumbered in Stage 2.
 
 ## 4. Security integration checks

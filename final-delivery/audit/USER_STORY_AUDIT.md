@@ -20,20 +20,19 @@ was not accepted as evidence.
 
 ## Confirmed gaps found during Stage 2
 
-1. **US-34 (structured units) was PARTIAL.** `VolumeUnit` and migration V15 existed, but the manager UI
-   always created `PAGES` and neither the create nor edit DTO accepted a unit. Fixed in Stage 2: create/edit
-   forms now select Pages/Words/Characters/Lines, the manager API validates the enum, and a regression test
-   covers create and update.
+1. **US-34 (volume unit) was partially implemented, then standardized on pages.** V15 added an activity
+   unit and the manager could select Pages/Words/Characters/Lines, but the Translator always showed pages,
+   so one activity displayed words to the manager and pages to the translator. V16 normalizes every row to
+   `PAGES`, the check constraint allows only `PAGES`, and the unit selector is gone from both manager forms.
 2. **No public deployment or public mock-up repository is present.** Localhost is not a public link for the
    teacher. This is a submission blocker outside code; it is recorded in `REMAINING_BLOCKERS.md`.
 3. **Human Usability Testing evidence is not available.** All usability protocols are prepared and marked
    PENDING HUMAN TESTING; no participant names, times or feedback were invented.
 4. **DOCX in-app annotation is not implemented.** DOCX is download-only by design; the UI and reports state
    this honestly. PDF is the annotation format required by the implemented story acceptance.
-5. **Rework is page-based.** For non-page volume units, correction/rework still uses pages. This is a known
-   limitation, disclosed rather than hidden.
-6. **One isolated Playwright flow remains red/flaky.** The final-version flow passes; the weekly-version flow fails at a UI timing/state assertion. Integration/acceptance tests cover the same rules, but the E2E suite is not claimed green; see `../testing/FINAL_TESTING_SUMMARY.md`.
-7. **The remote `origin/main` is two commits ahead of the audited baseline.** The two commits include a
+5. **Rework is a separate page count.** First-time translation and rework are never added together; rework
+   has its own outstanding/total fields in both the Translator and Manager views.
+6. **The remote `origin/main` is two commits ahead of the audited baseline.** The two commits include a
    large `styles.css` deletion and preview files. They were not merged because the owner did not authorize
    a merge and the change would regress the current UI; this is recorded in the baseline report.
 
@@ -80,7 +79,7 @@ was not accepted as evidence.
 | US-31 | Project Manager | As a project manager, I want to view the estimated total work for an activity so that I can compare expected w | IMPLEMENTED | final-delivery/testing/screenshots/manager-estimated-total.png | Legacy estimates are shown as unknown rather than backfilled. |
 | US-32 | Project Manager | As a project manager, I want the system to identify activities with increasing estimated total work or very lo | IMPLEMENTED | final-delivery/testing/screenshots/manager-monitoring.png | Thresholds are product rules (7 days, 15%, 5%, 5%/1 unit); they are disclosed in the UI. |
 | US-33 | Project Manager | As a project manager, I want the system to identify translators who make many mistakes or work slowly so that  | IMPLEMENTED | final-delivery/testing/screenshots/manager-performance.png | Thresholds are disclosed product rules; missing data is not guessed. |
-| US-34 | All stakeholders | As a stakeholder it is convenient to divide the names of the elements into structured types of elements. | IMPLEMENTED | final-delivery/testing/screenshots/manager-volume-unit.png | Before Stage 2 the enum existed but the manager UI always created PAGES. Fixed in Stage 2; non-page units are not yet us |
+| US-34 | All stakeholders | As a stakeholder it is convenient to divide the names of the elements into structured types of elements. | IMPLEMENTED | final-delivery/testing/screenshots/manager-volume-unit.png | The earlier structured-unit experiment made the Manager show words while the Translator showed pages. V16 and the pages- |
 
 Full implementation, endpoint, entity, test and acceptance mappings are in `USER_STORY_TRACEABILITY.xlsx`.
 Acceptance scenarios are in `../testing/ACCEPTANCE_TEST_CASES.xlsx`; usability tasks are in

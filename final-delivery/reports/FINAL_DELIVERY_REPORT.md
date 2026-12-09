@@ -36,26 +36,28 @@ Full details: `audit/BASELINE_REPORT.md`.
 
 | Priority | Problem | Resolution |
 | --- | --- | --- |
-| P1 | US-34 structured volume unit existed in the schema/entity but the manager API/UI always used `PAGES`. | Fixed end to end; regression tests added. |
+| P1 | US-34 volume unit was inconsistent across roles: the manager showed the stored unit while the translator always showed pages. | Standardized on pages: V16 normalizes and locks `volume_unit`, the unit selector is removed, and both roles display pages. |
 | P1 | Sprint 4 isolated E2E spec had stale locators after the UX refactor. | Test spec updated to current Sections navigation, queue class, return URL and status locators; failure logs retained. |
 | P0 (submission) | No public working URL. | Open; owner must deploy or provide hosting. |
 | P0 (submission) | No public mock-up repository link. | Open; local gallery prepared, owner must publish. |
 | P1 | Human usability evidence absent. | Protocols, accounts, templates and handoff prepared; marked PENDING HUMAN TESTING. |
 | P2 | README/ARCHITECTURE drift and remote CSS regression. | Documented; final report uses actual code/routes. |
-| P2 | DOCX is download-only; rework is page-based; closed editor history is not browsable. | Documented as limitations; not falsely claimed. |
+| P2 | DOCX is download-only; rework is a separate page count; closed editor history is not browsable. | Documented as limitations; not falsely claimed. |
 
 No other P0 code defect was confirmed in authentication, CSRF, role isolation, private document storage or the
 review lifecycle.
 
 ## 4. Implemented fixes
 
-### US-34 structured volume unit
+### US-34 pages-only volume unit
 
-- Added `volumeUnit` to manager create/update DTOs and `ActivityItem`.
-- Applied it in `ManagerProjectService`; exposed the label to the UI.
-- Added Pages/Words/Characters/Lines selects to the new-activity and edit forms.
-- Added backend `createsAndUpdatesStructuredVolumeUnits` and frontend
-  `creates an activity with a chosen volume unit`.
+- QA-20261209-004 showed `3 words` to the Manager and `3 pages` to the Translator for the same activity.
+- Standardized every role on pages: `VolumeUnit` exposes only `PAGES`; V16 normalizes legacy rows and tightens the
+  check constraint; manager create/edit no longer accept a unit.
+- Removed the Pages/Words/Characters/Lines selectors from both activity creation forms and the edit form.
+- Replaced the backend structured-unit test with `alwaysStoresPagesAsTheVolumeUnit`; the frontend manager flow
+  asserts that no volume-unit field is sent and that the selector is absent.
+- Rework keeps a separate page count and is never merged into first-time translated pages.
 
 ### E2E maintenance
 
@@ -67,7 +69,7 @@ Detailed file list: `reports/IMPLEMENTATION_CHANGELOG.md`.
 ## 5. User Story status
 
 - 40 workbook rows (34 numbered + 6 Sprint 4 additions), 36 unique stories.
-- 36/36 unique stories are **IMPLEMENTED** after the US-34 fix, with the documented limitations listed below.
+- 36/36 unique stories are **IMPLEMENTED** after the pages-only volume fix, with the documented limitations listed below.
 - Rows US-19…US-22 are explicitly merged into US-17 by the workbook; they are retained for traceability, not
   counted as separate implementations.
 - Every row has an endpoint, service, entity, test and evidence mapping in `audit/USER_STORY_TRACEABILITY.xlsx`.
@@ -75,9 +77,9 @@ Detailed file list: `reports/IMPLEMENTATION_CHANGELOG.md`.
 
 ## 6. Tests added / run
 
-- Added 1 backend integration test and 1 frontend component test (US-34).
-- Backend final: 122 tests, 116 passed, 0 failed, 0 errors, 6 PostgreSQL-profile skips.
-- Frontend final: 130 tests in 25 files, all passed.
+- Added 1 backend integration test and 1 frontend component test (US-34 pages-only).
+- Backend final: 129 tests, 123 passed, 0 failed, 0 errors, 6 PostgreSQL-profile skips.
+- Frontend final: 141 tests in 25 files, all passed.
 - Lint: 0 errors, 5 existing warnings. Production build: pass.
 - Isolated runner: 3/3 PostgreSQL migration/concurrency tests; cross-role Playwright result in
   `testing/FINAL_TESTING_SUMMARY.md`.

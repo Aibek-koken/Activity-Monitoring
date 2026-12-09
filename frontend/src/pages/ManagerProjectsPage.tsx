@@ -84,7 +84,7 @@ export function ManagerProjectsPage() {
     setEditorFilter('')
   }
 
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Projects" navItems={managerNavigation(projects)}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Projects" navItems={managerNavigation()}>
     <PageTemplate
       actions={(
         <button className="button button--primary" data-primary-action="true" onClick={() => setIsCreating(true)} type="button">

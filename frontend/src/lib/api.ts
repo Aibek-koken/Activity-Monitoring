@@ -48,6 +48,31 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase()
+  if (method !== 'GET' && method !== 'HEAD') {
+    return performRequest<T>(path, init)
+  }
+
+  const inFlight = inFlightGets.get(path)
+  if (inFlight) return inFlight as Promise<T>
+
+  const pending = performRequest<T>(path, init)
+  inFlightGets.set(path, pending)
+  const clear = () => {
+    if (inFlightGets.get(path) === pending) inFlightGets.delete(path)
+  }
+  pending.then(clear, clear)
+  return pending
+}
+
+/**
+ * Concurrent identical GETs (React StrictMode double effects, two components
+ * asking for the same data) share one network request. The entry is removed as
+ * soon as the request settles, so this is not a cache and never serves stale data.
+ */
+const inFlightGets = new Map<string, Promise<unknown>>()
+
+async function performRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const hasJsonBody = init.body != null && !(init.body instanceof FormData)
   let headers: Record<string, string> = {
     ...(hasJsonBody ? { 'Content-Type': 'application/json' } : {}),
@@ -482,7 +507,7 @@ export interface ManagerChiefEditorOption {
   openReviewCount: number
 }
 
-export type VolumeUnit = 'PAGES' | 'WORDS' | 'CHARACTERS' | 'LINES'
+export type VolumeUnit = 'PAGES'
 export type MonitoringSeverity = 'MEDIUM' | 'HIGH'
 export interface RiskSignal { code: string; severity: MonitoringSeverity; message: string }
 export interface ProblemActivity {
@@ -550,13 +575,13 @@ export const projectManagerApi = {
       method: 'PUT', headers: { [token.headerName]: token.token }, body: JSON.stringify({ name }),
     })
   },
-  async createActivity(projectId: number, payload: { number: string; name: string; startDate: string; dueDate: string; responsibleTranslatorId?: number | null; assistantTranslatorIds?: number[]; volumeUnit?: VolumeUnit }): Promise<ManagerActivity> {
+  async createActivity(projectId: number, payload: { number: string; name: string; startDate: string; dueDate: string; responsibleTranslatorId?: number | null; assistantTranslatorIds?: number[] }): Promise<ManagerActivity> {
     const token = await csrf()
     return request(`/v1/project-manager/projects/${projectId}/activities`, {
       method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),
     })
   },
-  async updateActivity(projectId: number, activityId: number, payload: { number: string; name: string; startDate: string | null; dueDate: string | null; volumeUnit?: VolumeUnit }): Promise<ManagerActivity> {
+  async updateActivity(projectId: number, activityId: number, payload: { number: string; name: string; startDate: string | null; dueDate: string | null }): Promise<ManagerActivity> {
     const token = await csrf()
     return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}`, {
       method: 'PUT', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),

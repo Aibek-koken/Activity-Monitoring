@@ -8,6 +8,41 @@ function jsonResponse(body: unknown) {
   })
 }
 
+describe('concurrent GET deduplication', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shares one network request between identical in-flight GETs', async () => {
+    let resolveFetch!: (response: Response) => void
+    const fetchMock = vi.fn().mockReturnValue(new Promise<Response>((resolve) => {
+      resolveFetch = resolve
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const first = projectManagerApi.projects()
+    const second = projectManagerApi.projects()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    resolveFetch(jsonResponse({ projects: [] }))
+    await expect(first).resolves.toEqual({ projects: [] })
+    await expect(second).resolves.toEqual({ projects: [] })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not cache a completed GET', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ projects: [] }))
+      .mockResolvedValueOnce(jsonResponse({ projects: [] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await projectManagerApi.projects()
+    await projectManagerApi.projects()
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('translatorActivityApi document uploads', () => {
   afterEach(() => {
     vi.unstubAllGlobals()

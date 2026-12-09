@@ -8,14 +8,14 @@ Last updated: 2026-12-09 (Asia/Almaty)
 | --- | --- | --- |
 | A — Baseline & repository audit | DONE | `audit/BASELINE_REPORT.md`; commit 09a8c7f; Docker/DB/app reachable; baseline tests recorded |
 | B — User Story audit | DONE | 40 workbook rows / 36 unique stories; `USER_STORY_TRACEABILITY.xlsx`, `USER_STORY_AUDIT.md`, `GAP_ANALYSIS.md` |
-| C — Implementation / gap fixing | DONE | US-34 structured unit fixed end to end; E2E spec maintained to current UI; no other product changes |
-| D — Testing | DONE (with known E2E issue) | Unit 122/130 passed; lint/build pass; isolated PostgreSQL 3/3; flow 1 passes, flow 2 red/flaky; read-only smoke 1/1; usability PENDING HUMAN |
+| C — Implementation / gap fixing | DONE | US-34 volume reporting standardized on pages (V16 normalizes and locks `PAGES`, unit selector removed); E2E spec maintained to current UI |
+| D — Testing | DONE (with known E2E issue) | Unit 129 backend / 141 frontend passed; lint/build pass; isolated PostgreSQL 3/3 (pre-V16, rerun recommended); flow 1 passes, flow 2 red/flaky; read-only smoke 1/1; usability PENDING HUMAN |
 | E — Architecture & Lucid | DONE | Architecture + ERD in Lucid; sequence in Lucid; fallback PNG/SVG/PDF; lifecycle/workflow/use case; diagram index |
 | F — UI design / mockups | DONE (local) | Current-state screenshots and catalog; public repository link BLOCKED |
 | G — Documentation | DONE (review draft) | 8 sections, 53 pages, 4.56 MB, DOCX + PDF; human results and public URLs pending |
 | H — Documentation QA | DONE | Compliance matrix generated from final PDF; Aidos handoff; spot-checked pages |
 | I — Video materials | DONE | Overview, demo scenario, matrix, facts, evidence, backstage, handoff |
-| J — Final regression and integration | PUSHED | Owner authorized commit and merge on 2026-12-09; Stage 2, remote PR #6 and US-30 combined and pushed to `origin/main` at `d43af22`. Frontend 140 tests, lint and build pass; backend 130 tests (124 passed, 6 PostgreSQL-profile skips). |
+| J — Final regression and integration | PUSHED | Owner authorized commit and merge on 2026-12-09; Stage 2, remote PR #6 and US-30 combined and pushed to `origin/main` at `d43af22`. After the pages-only volume fix, the working tree has backend 129 tests (123 passed, 6 PostgreSQL-profile skips), frontend 141/141, lint 0 errors and a passing build; not yet committed. |
 
 ## Evidence locations
 

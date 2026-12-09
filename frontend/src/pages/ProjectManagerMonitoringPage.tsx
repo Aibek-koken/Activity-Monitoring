@@ -3,7 +3,7 @@ import { AlertCircle, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { PageTemplate } from '../components/PageTemplate'
-import { managerNavigation, useManagerProjects } from '../components/ManagerNavigation'
+import { managerNavigation } from '../components/ManagerNavigation'
 import { formatDate, formatVolume } from '../lib/activity-format'
 import { ApiError, projectManagerApi, type MonitoringSeverity, type ProblemActivitiesResponse, type ProblemActivity } from '../lib/api'
 
@@ -82,8 +82,7 @@ function ProblemActivitiesSection() {
 }
 
 export function ProjectManagerMonitoringPage() {
-  const { projects } = useManagerProjects()
-  return <WorkspaceLayout role="PROJECT_MANAGER" title="Manager command center" navItems={managerNavigation(projects)}>
+  return <WorkspaceLayout role="PROJECT_MANAGER" title="Manager command center" navItems={managerNavigation()}>
     <PageTemplate
       description="One risk queue, sorted high priority first. Each card carries the evidence and the direct actions for that activity."
       title="Manager command center"

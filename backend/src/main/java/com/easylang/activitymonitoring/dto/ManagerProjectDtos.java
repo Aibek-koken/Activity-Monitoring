@@ -16,21 +16,12 @@ public final class ManagerProjectDtos {
     public record UpdateProjectRequest(String name) {}
     public record AssignProjectEditorsRequest(Long responsibleChiefEditorId, List<Long> additionalChiefEditorIds) {}
     public record CreateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate,
-                                        Long responsibleTranslatorId, List<Long> assistantTranslatorIds,
-                                        VolumeUnit volumeUnit) {
+                                        Long responsibleTranslatorId, List<Long> assistantTranslatorIds) {
         public CreateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate) {
-            this(number, name, startDate, dueDate, null, List.of(), VolumeUnit.PAGES);
-        }
-        public CreateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate,
-                                     Long responsibleTranslatorId, List<Long> assistantTranslatorIds) {
-            this(number, name, startDate, dueDate, responsibleTranslatorId, assistantTranslatorIds, VolumeUnit.PAGES);
+            this(number, name, startDate, dueDate, null, List.of());
         }
     }
-    public record UpdateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate,
-                                        VolumeUnit volumeUnit) {
-        public UpdateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate) {
-            this(number, name, startDate, dueDate, null);
-        }
+    public record UpdateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate) {
     }
     public record AssignResponsibleRequest(Long translatorId) {}
     public record AssignInitialTeamRequest(Long responsibleTranslatorId, List<Long> assistantTranslatorIds) {}

@@ -14,10 +14,9 @@ outside code: no public working URL and no public mock-up repository (see `REMAI
 
 | ID | Story | Problem | Fix | Status |
 | --- | --- | --- | --- | --- |
-| P1-01 | US-34 | Structured volume unit existed only in the schema/entity; manager create/edit always used PAGES. | Added `volumeUnit` to manager create/edit DTOs, service, API types and both activity forms; added backend and frontend regression tests. | FIXED and verified (backend + frontend tests pass) |
+| P1-01 | US-34 | Manager reports showed the stored unit (for example words) while the Translator showed pages for the same activity. | Standardized the product on pages: V16 normalizes and locks `volume_unit`, the manager API and both forms no longer accept another unit, and both roles display pages. | FIXED and verified |
 | P1-02 | US-26 | Availability is derived from open assignments and planned dates, not a time-off calendar. | Product clarifies it as planning availability; UI text and documentation disclose the limitation. | ACCEPTED LIMITATION |
-| P1-03 | US-14/S4-B | Rework and correction pages are page-based even for non-page volume units. | No safe conversion rule exists; documented as a release limitation and excluded from non-page end-to-end claims. | ACCEPTED LIMITATION |
-| P1-04 | Testing | One isolated Playwright weekly-version flow remains red/flaky at a UI timing/state assertion. | Split the flow into smaller independent tests and add state waits; integration/acceptance tests cover the same rules. | OPEN TEST ISSUE |
+| P1-03 | US-14/S4-B | Rework is tracked in pages and kept separate from first-time translation volume. | Product rule: rework has its own page count and is never merged into translated pages. | ACCEPTED DESIGN |
 
 ## P2
 

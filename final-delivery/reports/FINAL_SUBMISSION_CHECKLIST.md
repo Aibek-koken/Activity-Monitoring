@@ -7,7 +7,7 @@ Build: `09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76` + Stage 2 US-34 fix
 
 - [x] Baseline commit and branch recorded.
 - [x] No old worktree/stash applied over current code.
-- [x] US-34 structured volume unit fixed end to end.
+- [x] US-34 volume reporting fixed end to end: pages-only across Manager and Translator.
 - [x] Backend/frontend regression tests added for the fix.
 - [x] No applied Flyway migration edited or renumbered.
 - [x] No authentication, CSRF, role, quota or storage rule weakened.

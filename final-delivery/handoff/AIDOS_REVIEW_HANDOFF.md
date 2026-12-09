@@ -40,7 +40,7 @@ Every section starts on a new page. References and Appendices follow Section 8.
   `testing/FINAL_TESTING_SUMMARY.md`.
 - Authentication, CSRF, role isolation, private document access, review cycles, corrections, manager staffing,
   progress and monitoring are mapped to code and tests in the traceability workbook.
-- US-34 structured volume unit is fixed and tested in Stage 2.
+- US-34 volume reporting is fixed and tested: pages-only across Manager and Translator, with rework kept as a separate page count.
 - Diagrams match Flyway V15 and the current routes; the system is called a layered modular monolith, not
   microservices.
 

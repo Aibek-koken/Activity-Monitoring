@@ -10,7 +10,7 @@ implemented.
   PostgreSQL 17.
 - Private review files live outside the web root; the database stores metadata and SHA-256. The SPA never accesses
   PostgreSQL or the file root directly.
-- Flyway V1–V15 create and evolve the schema. View column V15 is the structured volume unit.
+- Flyway V1–V16 create and evolve the schema. V16 normalizes the activity volume unit to `PAGES` and locks the check constraint.
 
 ## Security
 

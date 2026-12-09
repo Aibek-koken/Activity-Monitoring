@@ -69,24 +69,10 @@ describe('Project Manager project flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save draft activity' }))
     await waitFor(() => expect(projectManagerApi.createActivity).toHaveBeenCalledWith(7, {
       number: draft.number, name: draft.name, startDate: draft.startDate, dueDate: draft.dueDate,
-      responsibleTranslatorId: null, assistantTranslatorIds: [], volumeUnit: 'PAGES',
+      responsibleTranslatorId: null, assistantTranslatorIds: [],
     }))
+    expect(screen.queryByLabelText('Volume unit')).not.toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Assign team' })).toBeInTheDocument()
-  })
-
-  it('creates an activity with a chosen volume unit', async () => {
-    vi.mocked(projectManagerApi.createActivity).mockResolvedValue({ ...draft, volumeUnit: 'WORDS', volumeUnitLabel: 'words' })
-    renderAt('/project-manager/projects/7')
-    fireEvent.change(await screen.findByLabelText('Activity number'), { target: { value: 'EL-WORDS-1' } })
-    fireEvent.change(screen.getByLabelText('Activity name'), { target: { value: 'Word-counted text' } })
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: draft.startDate } })
-    fireEvent.change(screen.getByLabelText('Due date'), { target: { value: draft.dueDate } })
-    fireEvent.change(screen.getByLabelText('Volume unit'), { target: { value: 'WORDS' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft activity' }))
-    await waitFor(() => expect(projectManagerApi.createActivity).toHaveBeenCalledWith(7, {
-      number: 'EL-WORDS-1', name: 'Word-counted text', startDate: draft.startDate, dueDate: draft.dueDate,
-      responsibleTranslatorId: null, assistantTranslatorIds: [], volumeUnit: 'WORDS',
-    }))
   })
 
   it('creates an activity together with its responsible and assisting translators', async () => {
@@ -102,7 +88,7 @@ describe('Project Manager project flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create and assign' }))
     await waitFor(() => expect(projectManagerApi.createActivity).toHaveBeenCalledWith(7, {
       number: draft.number, name: draft.name, startDate: draft.startDate, dueDate: draft.dueDate,
-      responsibleTranslatorId: 4, assistantTranslatorIds: [5], volumeUnit: 'PAGES',
+      responsibleTranslatorId: 4, assistantTranslatorIds: [5],
     }))
   })
 
@@ -116,6 +102,7 @@ describe('Project Manager project flow', () => {
     fireEvent.change(screen.getByLabelText('Activity name'), { target: { value: 'Updated agreement' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save activity' }))
     await waitFor(() => expect(projectManagerApi.updateActivity).toHaveBeenCalledWith(7, 11, expect.objectContaining({ name: 'Updated agreement' })))
+    expect(projectManagerApi.updateActivity).not.toHaveBeenCalledWith(7, 11, expect.objectContaining({ volumeUnit: expect.anything() }))
     fireEvent.change(await screen.findByLabelText('Add supporting translator'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add assistant' }))
     await waitFor(() => expect(projectManagerApi.addAssistant).toHaveBeenCalledWith(7, 11, 5))

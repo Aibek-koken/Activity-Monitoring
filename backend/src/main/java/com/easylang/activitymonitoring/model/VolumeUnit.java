@@ -1,14 +1,12 @@
 package com.easylang.activitymonitoring.model;
 
 /**
- * Structured type describing what one unit of an activity's text volume means.
- * Volumes in different units are never added together or compared with each other.
+ * Volume is always measured in pages in EasyLang. The enum stays as the explicit
+ * column type so legacy databases can migrate safely, but only {@link #PAGES} is
+ * accepted. Rework is also tracked in pages, separately from first-time translation.
  */
 public enum VolumeUnit {
-    PAGES("page", "pages"),
-    WORDS("word", "words"),
-    CHARACTERS("character", "characters"),
-    LINES("line", "lines");
+    PAGES("page", "pages");
 
     private final String singular;
     private final String plural;

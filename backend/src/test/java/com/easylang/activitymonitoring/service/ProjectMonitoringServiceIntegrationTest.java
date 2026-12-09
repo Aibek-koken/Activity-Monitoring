@@ -92,8 +92,6 @@ class ProjectMonitoringServiceIntegrationTest {
         estimate(rising, t1, 1, "20", "100");  // total 120, +20%
 
         Activity lowProgress = activity("LOW", ActivityStatus.IN_PROGRESS, t2, 30);
-        lowProgress.useVolumeUnit(VolumeUnit.WORDS);
-        activities.save(lowProgress);
         record(lowProgress, t2, 1, "2", "1");
         estimate(lowProgress, t2, 1, "2", "98"); // 2 of 100
 
@@ -121,8 +119,8 @@ class ProjectMonitoringServiceIntegrationTest {
         ProblemActivityResponse lowRow = row(result.activities(), lowProgress);
         assertEquals(List.of("LOW_PROGRESS"), codes(lowRow));
         assertEquals(Severity.HIGH, lowRow.severity());
-        assertEquals(VolumeUnit.WORDS, lowRow.volumeUnit());
-        assertTrue(lowRow.signals().get(0).message().contains("words"));
+        assertEquals(VolumeUnit.PAGES, lowRow.volumeUnit());
+        assertTrue(lowRow.signals().get(0).message().contains("pages"));
 
         ProblemActivityResponse idleRow = row(result.activities(), noWork);
         assertEquals(List.of("NO_WORK_RECORDED"), codes(idleRow));
@@ -206,27 +204,6 @@ class ProjectMonitoringServiceIntegrationTest {
         assertNotNull(result.rules());
         assertFalse(result.translators().isEmpty());
         assertTrue(result.translators().get(0).severity() != null, "flagged translators are listed first");
-    }
-
-    @Test
-    void doesNotComparePaceAcrossDifferentVolumeUnits() {
-        User pagesTranslator = translator("Pages Person");
-        User wordsTranslator = translator("Words Person");
-        // Different units would be wildly different numbers; with one person per unit there is no peer median.
-        timedWork(pagesTranslator, "10", "5", "10", "5");
-        Activity words = activity("WORDS", ActivityStatus.IN_PROGRESS, wordsTranslator, 20);
-        words.useVolumeUnit(VolumeUnit.WORDS);
-        activities.save(words);
-        record(words, wordsTranslator, 1, "900", "5");
-        record(words, wordsTranslator, 2, "900", "5");
-
-        var result = service.translatorPerformance(manager.getId());
-
-        TranslatorPerformanceResponseRow wordsRow = performance(result.translators(), wordsTranslator);
-        assertEquals(VolumeUnit.WORDS, wordsRow.volumeUnit());
-        assertNull(wordsRow.teamMedianPace());
-        assertTrue(wordsRow.flags().isEmpty());
-        assertEquals(VolumeUnit.PAGES, performance(result.translators(), pagesTranslator).volumeUnit());
     }
 
     // ---------------------------------------------------------------- helpers

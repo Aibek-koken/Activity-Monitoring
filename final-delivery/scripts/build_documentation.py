@@ -79,7 +79,7 @@ problems = {
     "US-31": "Without an estimated total, actual progress has no meaningful denominator.",
     "US-32": "Problems are discovered at the deadline because rising estimates and low progress are not surfaced.",
     "US-33": "Managers cannot identify translators who repeatedly need corrections or work far below the team pace.",
-    "US-34": "Mixing pages, words, characters and lines in one undifferentiated number makes reports meaningless.",
+    "US-34": "Showing words to the Manager and pages to the Translator for the same activity makes reports inconsistent.",
 }
 
 functional = [
@@ -110,7 +110,7 @@ functional = [
  ("FR-25","Expose estimated total work as completed-volume snapshot plus remaining volume; never invent a legacy value.","US-31"),
  ("FR-26","Flag activities with rising estimated total, low progress or missing work using disclosed thresholds.","US-32"),
  ("FR-27","Flag translators with a high correction/redo rate or slow timed pace within the same volume unit.","US-33"),
- ("FR-28","Persist a structured Pages/Words/Characters/Lines volume unit and expose it in manager forms and reports.","US-34"),
+ ("FR-28","Report every translated, remaining and estimated volume in pages for all roles, with rework kept as a separate page count.","US-34"),
  ("FR-29","Keep read and past notifications until explicit deletion; support read-all and single delete.","S4-E"),
  ("FR-30","Store review bytes privately with opaque keys and SHA-256 metadata; never expose a public static path.","US-12, US-13, US-17"),
 ]
@@ -297,7 +297,7 @@ meta = [
     ("Product", "EasyLang"),
     ("Version", "Final delivery · 2026-12-08"),
     ("Repository", "https://github.com/Aibek-koken/Activity-Monitoring"),
-    ("Verified commit", "09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76 + Stage 2 US-34 fix"),
+    ("Verified commit", "09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76 + pages-only volume fix"),
 ]
 t = doc.add_table(rows=0, cols=2)
 t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -493,14 +493,14 @@ screens = [
  ("10-manager-command-center.png", "Project Manager — Command center", "US-24, US-28, US-32, S4-D", "Risk-first overview with links to projects, progress, staffing and edit requests."),
  ("11-manager-projects.png", "Project Manager — Projects", "US-24, US-25, US-34", "Create/open owned projects, filter and see derived status."),
  ("12-manager-project-detail.png", "Project Manager — Project activities", "US-24, US-26, US-29", "Editorial team, activity list and entry to the new-activity form."),
- ("12b-manager-new-activity.png", "Project Manager — New activity", "US-24, US-25, US-34", "Planned dates, structured volume unit, responsible/supporting team and draft save."),
+ ("12b-manager-new-activity.png", "Project Manager — New activity", "US-24, US-25, US-34", "Planned dates, pages-only volume, responsible/supporting team and draft save."),
  ("13-manager-activity-progress.png", "Project Manager — Activity progress", "US-30, US-31", "Hours, translated/rework/remaining volume, estimate history and estimated total."),
  ("14-manager-staffing.png", "Project Manager — Staffing", "US-26, US-27, US-28", "Assignments, Availability and People views; replacement decision desk and workload."),
  ("15-manager-chief-editors.png", "Project Manager — Chief Editors", "US-29", "Assign an additional editor from another project and transfer an open review with confirmation."),
  ("16-manager-monitoring.png", "Project Manager — Activity monitoring", "US-32", "Risk-sorted activity list with named reasons and unit-aware amounts."),
  ("17-manager-performance.png", "Project Manager — Translator performance", "US-33", "Correction rate, redo share and timed pace, separated by volume unit."),
  ("18-manager-edit-requests.png", "Project Manager — Edit requests", "S4-C, S4-D", "Read the reason and approve/decline a one-time record correction."),
- ("19b-manager-edit-form.png", "Project Manager — Edit activity", "US-24, US-34", "Edit activity details, planned dates and the structured volume unit."),
+ ("19b-manager-edit-form.png", "Project Manager — Edit activity", "US-24, US-34", "Edit activity details and planned dates."),
  ("20-mobile-translator.png", "Translator — Mobile list", "US-03, US-05, US-08", "Responsive translator list at 390 px."),
  ("21-mobile-manager-staffing.png", "Project Manager — Mobile staffing", "US-26, US-27", "Responsive staffing view at 390 px."),
 ]
@@ -552,9 +552,9 @@ snippet("backend/src/main/java/com/easylang/activitymonitoring/service/ReviewAnn
 snippet("backend/src/main/java/com/easylang/activitymonitoring/storage/DocumentUploadService.java", 44, 70,
         "Code 6.8. Validate PDF/DOCX bytes before storing an immutable review document (DocumentUploadService.java).")
 h2("6.5 Manager projects, staffing and volume units (US-24…US-29, US-34)")
-p("The manager service owns projects and activities, assigns the initial team in one transaction and validates ownership. The Stage 2 fix adds the structured volume unit to the create and edit DTOs and applies it to the entity; the UI exposes the enum. The assignment service enforces the one-responsible-translator rule and the five-active-responsible quota.")
+p("The manager service owns projects and activities, assigns the initial team in one transaction and validates ownership. Volume is pages-only: V16 normalizes legacy rows and the create/edit API no longer accepts another unit. The assignment service enforces the one-responsible-translator rule and the five-active-responsible quota.")
 snippet("backend/src/main/java/com/easylang/activitymonitoring/service/ManagerProjectService.java", 101, 146,
-        "Code 6.9. Create a draft activity with planned dates, optional team and structured volume unit (ManagerProjectService.java).")
+        "Code 6.9. Create a draft activity with planned dates, optional team and pages-only volume (ManagerProjectService.java).")
 snippet("frontend/src/pages/ManagerProjectDetailPage.tsx", 55, 90,
         "Code 6.10. Manager activity creation sends the selected volume unit to the API (ManagerProjectDetailPage.tsx).")
 h2("6.6 Progress, estimated total and monitoring (US-30…US-33)")
@@ -571,7 +571,7 @@ table(["Item", "Value"], [
  ["Local web URL", "http://localhost:5173"],
  ["Local API health", "http://localhost:8080/actuator/health"],
  ["PostgreSQL", "localhost:55432, database `easylang`, user `easylang`"],
- ["Verified commit", "09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76 + Stage 2 US-34 fix"],
+ ["Verified commit", "09a8c7f56f2e2f0983bb8ad14c18e464bf9b9f76 + pages-only volume fix"],
  ["Demo password", "`Demo123!` for the fictional demo accounts; rotate/remove before any public deployment"],
  ["Translator demo", "translator@easylang.local (Maya Chen)"],
  ["Chief Editor demo", "editor@easylang.local (Elias Brooks); editor2@easylang.local (Sofia Bianchi)"],
@@ -652,7 +652,7 @@ table(["Usability element", "Status", "Evidence"], [
  ["Video of usability process", "PENDING", "Video team action"],
 ], widths=[2.3, 1.2, 3.1], font_size=9.2)
 h2("7.7 Analysis of results and readiness")
-p("The automated layers show a coherent, secure and well-tested core: authentication, role isolation, record keeping, estimates, submission, review cycles, corrections, manager staffing and monitoring all have direct tests. The Stage 2 audit found one incomplete mandatory story (US-34 structured volume unit) and fixed it with backend/frontend regression tests. The remaining gaps are not hidden: one isolated E2E flow is still red/flaky, the public deployment and public mock-up link are owner actions, the human usability evidence is pending, DOCX is download-only, rework is page-based, and closed Chief Editor history is not browsable.")
+p("The automated layers show a coherent, secure and well-tested core: authentication, role isolation, record keeping, estimates, submission, review cycles, corrections, manager staffing and monitoring all have direct tests. The final audit standardized volume reporting on pages across Manager and Translator (US-34), removing the words/pages mismatch with backend/frontend regression tests. The remaining gaps are not hidden: one isolated E2E flow is still red/flaky, the public deployment and public mock-up link are owner actions, the human usability evidence is pending, DOCX is download-only, rework has its own page count, and closed Chief Editor history is not browsable.")
 p("System readiness: functionally ready for a supervised local demonstration and for the course's code/documentation review. Not ready for an unsupervised public production launch until HTTPS/cookies/CORS, secrets, persistent storage and backup are configured. Not ready for final submission until the public URL, public mock-up link and real usability results are supplied.")
 
 # ---------------------------------------------------------------- Section 8
@@ -708,7 +708,7 @@ summary_rows = []
 for r in range(2, audit.max_row + 1):
     summary_rows.append([audit.cell(r,1).value, audit.cell(r,2).value, audit.cell(r,6).value, str(audit.cell(r,17).value)[:90]])
 table(["US", "Role", "Status", "Gap / note"], summary_rows, widths=[0.6, 1.25, 0.9, 4.0], font_size=8.4)
-p("US-34 was PARTIAL at baseline and is IMPLEMENTED after the Stage 2 fix. US-19…US-22 are merged into US-17 by the workbook, not missing. No status is set to IMPLEMENTED solely because a file exists; the audit records the endpoint, service, entity and executed test/evidence for each row.", size=10)
+p("US-34 was PARTIAL at baseline and is IMPLEMENTED after the pages-only fix. US-19…US-22 are merged into US-17 by the workbook, not missing. No status is set to IMPLEMENTED solely because a file exists; the audit records the endpoint, service, entity and executed test/evidence for each row.", size=10)
 
 # ---------------------------------------------------------------- Appendix C
 h1("Appendix C. Test Evidence Index")
