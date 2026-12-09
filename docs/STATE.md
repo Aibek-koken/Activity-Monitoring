@@ -1,6 +1,18 @@
 # State
 
-Last updated: 2026-12-06
+Last updated: 2026-12-08
+
+## Final delivery Stage 2 — 2026-12-08
+
+Completed the final-delivery audit, User Story traceability, targeted fixes, testing evidence, Lucid/Graphviz diagrams, UI evidence, eight-section documentation, usability/video handoffs and release reports under `final-delivery/`. The only product change was US-34: structured volume units are now selectable and persisted end to end (manager DTOs/service, both activity creation forms, edit form, API types), with new backend and frontend regression tests. The Sprint 4 isolated Playwright spec was updated from stale UX locators to the current `Sections` navigation, queue selectors and return URL; failure logs were retained. Baseline and final runs: backend 122 tests (116 passed, 6 PostgreSQL-profile skips), frontend 130/130, lint 0 errors, production build pass, isolated PostgreSQL acceptance 3/3. Public deployment, the public mock-up repository and real human usability results remain open blockers; no invented results were recorded. The pre-existing local edit to this file was preserved. See `final-delivery/PROGRESS.md`, `reports/FINAL_DELIVERY_REPORT.md`, `reports/REMAINING_BLOCKERS.md` and `handoff/AIDOS_REVIEW_HANDOFF.md`.
+
+## Stage 1 environment and MCP setup — 2026-12-08
+
+Prepared local `final-delivery/` handoff and preserved the supplied technical plan with its 20 teacher page images, image PDFs, and OCR text. Added project-scoped `opencode.json` for Lucid and isolated official Playwright MCP without changing existing global provider configuration. The owner authorized Lucid; a fresh OpenCode DeepSeek session created, read, linked, and exported a separate connectivity diagram. Another independent DeepSeek session used Playwright MCP and the DOCX/PDF tooling. Installed Graphviz as a local diagram fallback. Docker daemon and EasyLang app were stopped, so full product tests were not run. No product code was changed; the pre-existing local edit to this state file was preserved. See `final-delivery/handoff/ENVIRONMENT_HANDOFF.md` and `ENVIRONMENT_VERIFICATION.md`.
+
+## Local launch — 2026-12-07
+
+Reviewed the current architecture and run instructions, then started Docker Desktop, the healthy Compose PostgreSQL container, the Spring Boot API, and the Vite development server. `http://127.0.0.1:8080/actuator/health` returned `UP` and `http://127.0.0.1:5173/` returned HTTP 200. The API and Vite remain running in local command sessions. No product code changed.
 
 ## Branch sync audit — 2026-12-06
 

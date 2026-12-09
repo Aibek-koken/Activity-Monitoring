@@ -1,0 +1,7 @@
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Note: all six console entries are the expected 401 from GET /api/v1/auth/me on the login page before a session exists (two probes per role sign-in due React StrictMode in development). They are not uncaught exceptions or product errors. No pageerror was captured.

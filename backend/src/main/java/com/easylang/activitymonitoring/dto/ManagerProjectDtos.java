@@ -1,6 +1,7 @@
 package com.easylang.activitymonitoring.dto;
 
 import com.easylang.activitymonitoring.model.ActivityStatus;
+import com.easylang.activitymonitoring.model.VolumeUnit;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -15,12 +16,22 @@ public final class ManagerProjectDtos {
     public record UpdateProjectRequest(String name) {}
     public record AssignProjectEditorsRequest(Long responsibleChiefEditorId, List<Long> additionalChiefEditorIds) {}
     public record CreateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate,
-                                        Long responsibleTranslatorId, List<Long> assistantTranslatorIds) {
+                                        Long responsibleTranslatorId, List<Long> assistantTranslatorIds,
+                                        VolumeUnit volumeUnit) {
         public CreateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate) {
-            this(number, name, startDate, dueDate, null, List.of());
+            this(number, name, startDate, dueDate, null, List.of(), VolumeUnit.PAGES);
+        }
+        public CreateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate,
+                                     Long responsibleTranslatorId, List<Long> assistantTranslatorIds) {
+            this(number, name, startDate, dueDate, responsibleTranslatorId, assistantTranslatorIds, VolumeUnit.PAGES);
         }
     }
-    public record UpdateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate) {}
+    public record UpdateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate,
+                                        VolumeUnit volumeUnit) {
+        public UpdateActivityRequest(String number, String name, LocalDate startDate, LocalDate dueDate) {
+            this(number, name, startDate, dueDate, null);
+        }
+    }
     public record AssignResponsibleRequest(Long translatorId) {}
     public record AssignInitialTeamRequest(Long responsibleTranslatorId, List<Long> assistantTranslatorIds) {}
     public record AssignAssistantRequest(Long translatorId) {}
@@ -32,6 +43,7 @@ public final class ManagerProjectDtos {
     public record AssistantTranslator(Long id, String name) {}
     public record ActivityItem(Long id, String number, String name, ActivityStatus status,
                                LocalDate createdDate, LocalDate startDate, LocalDate dueDate,
+                               VolumeUnit volumeUnit, String volumeUnitLabel,
                                Long responsibleTranslatorId, String responsibleTranslatorName,
                                List<AssistantTranslator> assistantTranslators) {}
     public record ProjectItem(Long id, String name, LocalDate createdDate, String status,

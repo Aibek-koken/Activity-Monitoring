@@ -1,0 +1,36 @@
+digraph EasyLangArchitecture {
+  graph [rankdir=LR, bgcolor="white", fontname="Helvetica", nodesep=0.35, ranksep=0.45, pad=0.25, splines=ortho];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, penwidth=1.4, margin="0.16,0.10"];
+  edge [color="#334155", penwidth=1.5, fontname="Helvetica", fontsize=9, arrowsize=0.7];
+
+  browser [label=<<B>Browser</B><BR/>Translator · Chief Editor<BR/>Project Manager<BR/><FONT POINT-SIZE="9">HTTPS</FONT>>, fillcolor="#EAF2FF", color="#2F5597"];
+  react [label=<<B>React 19 + TypeScript</B><BR/>Vite SPA<BR/>role-protected routes<BR/>PDF.js review viewer<BR/><FONT POINT-SIZE="9">API client · CSRF</FONT>>, fillcolor="#E8F7F1", color="#1F7A5C"];
+  security [label=<<B>Spring Security</B><BR/>JWT HttpOnly cookie<BR/>CSRF double-submit<BR/>BCrypt(12)<BR/>role authorization<BR/><FONT POINT-SIZE="9">CORS policy</FONT>>, fillcolor="#FFF4E5", color="#B26A00"];
+  controllers [label=<<B>REST Controllers</B><BR/>Auth<BR/>Translator<BR/>Chief Editor<BR/>Project Manager>, fillcolor="#F3EDFF", color="#6B46C1"];
+  services [label=<<B>Services</B><BR/>use cases<BR/>validation<BR/>authorization<BR/>transactions<BR/>review lifecycle>, fillcolor="#F3EDFF", color="#6B46C1"];
+  repos [label=<<B>JPA Repositories</B><BR/>entities<BR/>queries<BR/>row locks>, fillcolor="#F3EDFF", color="#6B46C1"];
+  postgres [shape=cylinder, label=<<B>PostgreSQL 17</B><BR/>relational schema<BR/>constraints + indexes>, fillcolor="#E8F0FE", color="#1A73E8"];
+  flyway [label=<<B>Flyway</B><BR/>V1–V15<BR/>validate on startup>, fillcolor="#E8F0FE", color="#1A73E8", style="rounded,dashed,filled"];
+  storage [label=<<B>Private Review Storage</B><BR/>PDF / DOCX bytes<BR/>opaque UUID keys<BR/>SHA-256 metadata>, fillcolor="#FFF0F3", color="#B4234A"];
+  scheduler [label=<<B>Reminder Scheduler</B><BR/>hourly evaluation<BR/>dedupe notifications>, fillcolor="#FFF4E5", color="#B26A00"];
+
+  browser -> react [label="HTTPS"];
+  react -> security [label="REST / JSON"];
+  security -> controllers [label="authorized"];
+  controllers -> services;
+  services -> repos;
+  repos -> postgres [label="JDBC"];
+  flyway -> postgres [style=dashed, label="migrate"];
+  services -> storage [color="#B4234A", label="read/write bytes"];
+  scheduler -> services [color="#B26A00", label="evaluate reminders"];
+
+  subgraph cluster_legend {
+    label=<<B>LEGEND</B>>; fontsize=10; color="#94A3B8"; style="rounded,dashed";
+    legend [shape=plaintext, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+      <TR><TD ALIGN="LEFT">Solid arrow</TD><TD ALIGN="LEFT">synchronous HTTPS/JSON request or data flow</TD></TR>
+      <TR><TD ALIGN="LEFT">Dashed arrow</TD><TD ALIGN="LEFT">startup migration / schema validation</TD></TR>
+      <TR><TD ALIGN="LEFT">Layering</TD><TD ALIGN="LEFT">layered modular monolith — one Spring Boot deployable, not microservices</TD></TR>
+      <TR><TD ALIGN="LEFT">Isolation</TD><TD ALIGN="LEFT">the SPA never accesses PostgreSQL or private files directly</TD></TR>
+    </TABLE>>];
+  }
+}

@@ -34,6 +34,8 @@ const activity: ManagerActivity = {
   createdDate: '2026-11-26',
   startDate: '2026-11-26',
   dueDate: '2026-12-10',
+  volumeUnit: 'PAGES',
+  volumeUnitLabel: 'pages',
   responsibleTranslatorId: 4,
   responsibleTranslatorName: 'Maya Chen',
   assistantTranslators: [{ id: 5, name: 'Ravi Anand' }],

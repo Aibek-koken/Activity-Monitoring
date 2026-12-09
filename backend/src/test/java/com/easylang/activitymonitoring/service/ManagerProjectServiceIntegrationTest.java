@@ -7,6 +7,7 @@ import com.easylang.activitymonitoring.model.ActivityStatus;
 import com.easylang.activitymonitoring.model.WorkRecord;
 import com.easylang.activitymonitoring.model.Role;
 import com.easylang.activitymonitoring.model.User;
+import com.easylang.activitymonitoring.model.VolumeUnit;
 import com.easylang.activitymonitoring.repository.ActivityRepository;
 import com.easylang.activitymonitoring.repository.UserRepository;
 import com.easylang.activitymonitoring.repository.WorkRecordRepository;
@@ -53,6 +54,23 @@ class ManagerProjectServiceIntegrationTest {
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
                 () -> service.assignResponsible(managerId, project.id(), activity.id(),
                         new AssignResponsibleRequest(translatorId))).getStatusCode());
+    }
+
+    @Test
+    void createsAndUpdatesStructuredVolumeUnits() {
+        Long managerId = users.findByEmailIgnoreCase("manager@easylang.local").orElseThrow().getId();
+        ProjectItem project = service.createProject(managerId, new CreateProjectRequest("Volume Unit Project"));
+        ActivityItem activity = service.createActivity(managerId, project.id(),
+                new CreateActivityRequest("UNITS-1", "Word-counted text", LocalDate.of(2026, 12, 1),
+                        LocalDate.of(2026, 12, 20), null, List.of(), VolumeUnit.WORDS));
+        assertEquals(VolumeUnit.WORDS, activity.volumeUnit());
+        assertEquals("words", activity.volumeUnitLabel());
+
+        ActivityItem updated = service.updateActivity(managerId, project.id(), activity.id(),
+                new UpdateActivityRequest("UNITS-1", "Word-counted text", LocalDate.of(2026, 12, 1),
+                        LocalDate.of(2026, 12, 20), VolumeUnit.CHARACTERS));
+        assertEquals(VolumeUnit.CHARACTERS, updated.volumeUnit());
+        assertEquals(VolumeUnit.CHARACTERS, activities.findById(activity.id()).orElseThrow().getVolumeUnit());
     }
 
     @Test

@@ -7,7 +7,7 @@ import { ProjectTeamDialog } from '../components/ProjectTeamDialog'
 import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { formatDate } from '../lib/activity-format'
-import { ApiError, projectManagerApi, type ManagerProject, type ManagerTranslatorOption } from '../lib/api'
+import { ApiError, projectManagerApi, type ManagerProject, type ManagerTranslatorOption, type VolumeUnit } from '../lib/api'
 
 export function ManagerProjectDetailPage() {
   const { projectId } = useParams()
@@ -28,12 +28,13 @@ export function ManagerProjectDetailPage() {
   const [name, setName] = useState('')
   const [startDate, setStartDate] = useState('')
   const [dueDate, setDueDate] = useState('')
+  const [volumeUnit, setVolumeUnit] = useState<VolumeUnit>('PAGES')
   const [responsibleId, setResponsibleId] = useState('')
   const [assistantIds, setAssistantIds] = useState<number[]>([])
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
   const [teamDialogOpen, setTeamDialogOpen] = useState(false)
-  useUnsavedChanges(Boolean(number.trim() || name.trim() || startDate || dueDate || responsibleId || assistantIds.length))
+  useUnsavedChanges(Boolean(number.trim() || name.trim() || startDate || dueDate || responsibleId || assistantIds.length || volumeUnit !== 'PAGES'))
 
   useEffect(() => {
     setLoading(true)
@@ -78,6 +79,7 @@ export function ManagerProjectDetailPage() {
         number: number.trim(), name: name.trim(), startDate, dueDate,
         responsibleTranslatorId: responsibleId ? Number(responsibleId) : null,
         assistantTranslatorIds: assistantIds,
+        volumeUnit,
       })
       await reload()
       navigate(`/project-manager/projects/${id}/activities/${activity.id}`)
@@ -103,7 +105,7 @@ export function ManagerProjectDetailPage() {
         </section>
         <form className="profile-card manager-create" onSubmit={(event) => void create(event)}>
           <div className="manager-create__heading"><ClipboardList size={22} aria-hidden="true" /><div><h2>New activity</h2><p>Add the details and team now, or save a draft to assign people later.</p></div></div>
-          <div className="manager-create__grid"><label>Activity number<input maxLength={40} onChange={(event) => setNumber(event.target.value)} placeholder="e.g. EL-2026-003" value={number} /></label><label>Activity name<input maxLength={220} onChange={(event) => setName(event.target.value)} placeholder="Document or task name" value={name} /></label><label>Start date<input onChange={(event) => setStartDate(event.target.value)} type="date" value={startDate} /></label><label>Due date<input min={startDate || undefined} onChange={(event) => setDueDate(event.target.value)} type="date" value={dueDate} /></label></div>
+          <div className="manager-create__grid"><label>Activity number<input maxLength={40} onChange={(event) => setNumber(event.target.value)} placeholder="e.g. EL-2026-003" value={number} /></label><label>Activity name<input maxLength={220} onChange={(event) => setName(event.target.value)} placeholder="Document or task name" value={name} /></label><label>Start date<input onChange={(event) => setStartDate(event.target.value)} type="date" value={startDate} /></label><label>Due date<input min={startDate || undefined} onChange={(event) => setDueDate(event.target.value)} type="date" value={dueDate} /></label><label>Volume unit<select onChange={(event) => setVolumeUnit(event.target.value as VolumeUnit)} value={volumeUnit}><option value="PAGES">Pages</option><option value="WORDS">Words</option><option value="CHARACTERS">Characters</option><option value="LINES">Lines</option></select></label></div>
           <p className="manager-field-hint">These are planned dates, not daily work records. A past start date is allowed for work that began earlier; the due date must be on or after it.</p>
           <ManagerTeamPicker assistantIds={assistantIds} onAssistantChange={setAssistantIds} onResponsibleChange={setResponsibleId} responsibleId={responsibleId} translators={translators} />
           {teamError && <p className="manager-field-hint" role="status">{teamError}</p>}

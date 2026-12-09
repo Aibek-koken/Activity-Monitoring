@@ -414,6 +414,8 @@ export interface ManagerActivity {
   createdDate: string
   startDate: string | null
   dueDate: string | null
+  volumeUnit: VolumeUnit
+  volumeUnitLabel: string
   responsibleTranslatorId: number | null
   responsibleTranslatorName: string | null
   assistantTranslators: { id: number; name: string }[]
@@ -548,13 +550,13 @@ export const projectManagerApi = {
       method: 'PUT', headers: { [token.headerName]: token.token }, body: JSON.stringify({ name }),
     })
   },
-  async createActivity(projectId: number, payload: { number: string; name: string; startDate: string; dueDate: string; responsibleTranslatorId?: number | null; assistantTranslatorIds?: number[] }): Promise<ManagerActivity> {
+  async createActivity(projectId: number, payload: { number: string; name: string; startDate: string; dueDate: string; responsibleTranslatorId?: number | null; assistantTranslatorIds?: number[]; volumeUnit?: VolumeUnit }): Promise<ManagerActivity> {
     const token = await csrf()
     return request(`/v1/project-manager/projects/${projectId}/activities`, {
       method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),
     })
   },
-  async updateActivity(projectId: number, activityId: number, payload: { number: string; name: string; startDate: string | null; dueDate: string | null }): Promise<ManagerActivity> {
+  async updateActivity(projectId: number, activityId: number, payload: { number: string; name: string; startDate: string | null; dueDate: string | null; volumeUnit?: VolumeUnit }): Promise<ManagerActivity> {
     const token = await csrf()
     return request(`/v1/project-manager/projects/${projectId}/activities/${activityId}`, {
       method: 'PUT', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),

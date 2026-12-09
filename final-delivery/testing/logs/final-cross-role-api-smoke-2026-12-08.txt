@@ -1,0 +1,6 @@
+EasyLang final cross-role API smoke — 2026-12-08
+Manager login role: PROJECT_MANAGER
+Manager owned projects returned: 19
+Manager -> /api/v1/translator/activities: 403 (role boundary enforced)
+Backend health: {"status":"UP"}
+Frontend: HTTP 200

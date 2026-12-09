@@ -1,0 +1,19 @@
+graph UseCases {
+  graph [rankdir=LR, bgcolor="white", fontname="Helvetica", nodesep=0.3, ranksep=0.5, pad=0.2];
+  node [fontname="Helvetica", fontsize=9];
+  edge [color="#64748B", penwidth=1.1];
+  translator [shape=box, style="rounded,filled", fillcolor="#E8F7F1", color="#1F7A5C", label="Translator"];
+  editor [shape=box, style="rounded,filled", fillcolor="#FFF0F3", color="#B4234A", label="Chief Editor"];
+  manager [shape=box, style="rounded,filled", fillcolor="#F3EDFF", color="#6B46C1", label="Project Manager"];
+  subgraph cluster_t { label="Translator tasks"; color="#1F7A5C"; style="rounded,dashed";
+    t1 [shape=ellipse, label="View / search assigned activities"]; t2 [shape=ellipse, label="Record daily work"]; t3 [shape=ellipse, label="Weekly remaining estimate"]; t4 [shape=ellipse, label="Finish and submit version"]; t5 [shape=ellipse, label="Read feedback and resubmit"]; t6 [shape=ellipse, label="Request a record edit"]; }
+  subgraph cluster_e { label="Chief Editor tasks"; color="#B4234A"; style="rounded,dashed";
+    e1 [shape=ellipse, label="Find assigned project"]; e2 [shape=ellipse, label="Filter open versions"]; e3 [shape=ellipse, label="Review PDF and mark"]; e4 [shape=ellipse, label="Estimate checking time"]; e5 [shape=ellipse, label="Approve / return"]; e6 [shape=ellipse, label="Compare workload"]; }
+  subgraph cluster_m { label="Project Manager tasks"; color="#6B46C1"; style="rounded,dashed";
+    m1 [shape=ellipse, label="Create project / activity"]; m2 [shape=ellipse, label="Staff activity"]; m3 [shape=ellipse, label="Replace translator"]; m4 [shape=ellipse, label="Assign additional editor"]; m5 [shape=ellipse, label="Monitor progress / risk"]; m6 [shape=ellipse, label="Decide record edit request"]; m7 [shape=ellipse, label="Manage users"]; }
+  translator -- t1; translator -- t2; translator -- t3; translator -- t4; translator -- t5; translator -- t6;
+  editor -- e1; editor -- e2; editor -- e3; editor -- e4; editor -- e5; editor -- e6;
+  manager -- m1; manager -- m2; manager -- m3; manager -- m4; manager -- m5; manager -- m6; manager -- m7;
+  t4 -- e2 [style=dashed, label="submission"]; e5 -- t5 [style=dashed, label="correction"]; t5 -- e2 [style=dashed, label="new cycle"];
+  m1 -- t1 [style=dotted]; m2 -- t1 [style=dotted]; m5 -- m2 [style=dotted];
+}

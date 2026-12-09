@@ -1,0 +1,296 @@
+
+> easylang-activity-monitoring-web@0.1.0 test:e2e:sprint4-isolated
+> bash ./scripts/run-sprint4-e2e.sh
+
+Running Sprint 4 PostgreSQL migration and concurrency acceptance tests...
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< com.easylang:activity-monitoring-api >----------------
+[INFO] Building EasyLang Activity Monitoring API 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ activity-monitoring-api ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 18 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ activity-monitoring-api ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ activity-monitoring-api ---
+[INFO] Copying 3 resources from src/test/resources to target/test-classes
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ activity-monitoring-api ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.4:test (default-test) @ activity-monitoring-api ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.easylang.activitymonitoring.service.Sprint4PostgresAcceptanceTest
+22:10:09.785 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.easylang.activitymonitoring.service.Sprint4PostgresAcceptanceTest]: Sprint4PostgresAcceptanceTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+22:10:10.114 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.easylang.activitymonitoring.ActivityMonitoringApplication for test class com.easylang.activitymonitoring.service.Sprint4PostgresAcceptanceTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.6)
+
+2026-12-08T22:10:11.517+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] c.e.a.s.Sprint4PostgresAcceptanceTest    : Starting Sprint4PostgresAcceptanceTest using Java 17.0.17 with PID 40949 (started by kuanyszarylkasyn in /Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/backend)
+2026-12-08T22:10:11.521+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] c.e.a.s.Sprint4PostgresAcceptanceTest    : The following 1 profile is active: "postgres-query-test"
+2026-12-08T22:10:13.057+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-08T22:10:13.145+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 79 ms. Found 14 JPA repository interfaces.
+2026-12-08T22:10:14.050+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-08T22:10:14.176+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@70884875
+2026-12-08T22:10:14.177+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-08T22:10:14.205+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://127.0.0.1:56033/easylang_sprint4_e2e (PostgreSQL 16.12)
+2026-12-08T22:10:14.257+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-08T22:10:14.261+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.024s)
+2026-12-08T22:10:14.274+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-08T22:10:14.339+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-08T22:10:14.357+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create app users"
+2026-12-08T22:10:14.411+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - create activity tracking"
+2026-12-08T22:10:14.455+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - rename translated volume column"
+2026-12-08T22:10:14.471+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - create sprint3 foundation"
+2026-12-08T22:10:14.514+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add review documents and decisions"
+2026-12-08T22:10:14.545+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5.1 - sprint4 rework"
+2026-12-08T22:10:14.567+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5.2 - allow rework only records"
+2026-12-08T22:10:14.581+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - notification history and record edit requests"
+2026-12-08T22:10:14.598+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - correction page numbers"
+2026-12-08T22:10:14.616+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - one responsible project per chief editor"
+2026-12-08T22:10:14.641+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - enforce single responsible translator"
+2026-12-08T22:10:14.667+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - manager projects and draft activities"
+2026-12-08T22:10:14.698+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - create review transfers"
+2026-12-08T22:10:14.711+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - manager estimated total volume"
+2026-12-08T22:10:14.722+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - activity volume unit"
+2026-12-08T22:10:14.751+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 15 migrations to schema "public", now at version v15 (execution time 00:00.214s)
+2026-12-08T22:10:14.897+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-08T22:10:14.980+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.29.Final
+2026-12-08T22:10:15.096+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-08T22:10:15.482+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-08T22:10:15.590+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 16.12
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-08T22:10:17.299+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-08T22:10:17.360+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-08T22:10:18.166+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-08T22:10:24.556+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] eAuthenticationProviderManagerConfigurer : Global AuthenticationManager configured with AuthenticationProvider bean with name authenticationProvider
+2026-12-08T22:10:24.558+05:00  WARN 40949 --- [easylang-activity-monitoring] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+2026-12-08T22:10:25.926+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-12-08T22:10:26.726+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] c.e.a.s.Sprint4PostgresAcceptanceTest    : Started Sprint4PostgresAcceptanceTest in 16.173 seconds (process running for 18.785)
+2026-12-08T22:10:35.568+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://127.0.0.1:56033/easylang_sprint4_e2e (PostgreSQL 16.12)
+2026-12-08T22:10:35.582+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279"."flyway_schema_history" does not exist yet
+2026-12-08T22:10:35.583+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.009s)
+2026-12-08T22:10:35.589+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279"."flyway_schema_history" ...
+2026-12-08T22:10:35.599+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279": << Empty Schema >>
+2026-12-08T22:10:35.602+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279" to version "1 - create app users"
+2026-12-08T22:10:35.616+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279" to version "2 - create activity tracking"
+2026-12-08T22:10:35.646+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279" to version "3 - rename translated volume column"
+2026-12-08T22:10:35.657+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279" to version "4 - create sprint3 foundation"
+2026-12-08T22:10:35.691+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 4 migrations to schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279", now at version v4 (execution time 00:00.060s)
+2026-12-08T22:10:35.716+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://127.0.0.1:56033/easylang_sprint4_e2e (PostgreSQL 16.12)
+2026-12-08T22:10:35.729+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.009s)
+2026-12-08T22:10:35.732+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279": 4
+2026-12-08T22:10:35.736+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279" to version "5 - add review documents and decisions"
+2026-12-08T22:10:35.832+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279" to version "5.1 - sprint4 rework"
+2026-12-08T22:10:35.900+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279" to version "5.2 - allow rework only records"
+2026-12-08T22:10:35.910+05:00  INFO 40949 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 3 migrations to schema "sprint4_migration_27bd4299ade84c8f8591ef8e73f57279", now at version v5.2 (execution time 00:00.068s)
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 26.86 s -- in com.easylang.activitymonitoring.service.Sprint4PostgresAcceptanceTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  30.851 s
+[INFO] Finished at: 2026-12-08T22:10:36+05:00
+[INFO] ------------------------------------------------------------------------
+Starting isolated backend on 18051...
+Starting isolated frontend on 15068...
+Running isolated Sprint 4 cross-role E2E flow...
+
+> easylang-activity-monitoring-web@0.1.0 test:e2e
+> playwright test e2e/sprint4.spec.ts --project=desktop
+
+
+Running 2 tests using 1 worker
+
+  ✘  1 [desktop] › e2e/sprint4.spec.ts:75:1 › isolated cross-role review loop preserves files and enforces security (4.0m)
+  ✘  2 [desktop] › e2e/sprint4.spec.ts:249:1 › weekly version, marks, rework and final completion stay separate (4.0m)
+
+
+  1) [desktop] › e2e/sprint4.spec.ts:75:1 › isolated cross-role review loop preserves files and enforces security 
+
+    Test timeout of 240000ms exceeded.
+
+    Error: locator.click: Test timeout of 240000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: /Weekly remaining estimate/ })
+
+
+      87 |   const translatorDetailUrl = page.url()
+      88 |
+    > 89 |   await page.getByRole('button', { name: /Weekly remaining estimate/ }).click()
+         |                                                                         ^
+      90 |   await page.getByLabel('Remaining pages').fill('0')
+      91 |   await page.getByRole('button', { name: 'Save estimate' }).click()
+      92 |   await expect(page.getByText('Weekly estimate saved.')).toBeVisible()
+        at /Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/e2e/sprint4.spec.ts:89:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/sprint4-isolated-cross-rol-ddae5-files-and-enforces-security-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/sprint4-isolated-cross-rol-ddae5-files-and-enforces-security-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sprint4-isolated-cross-rol-ddae5-files-and-enforces-security-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sprint4-isolated-cross-rol-ddae5-files-and-enforces-security-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › e2e/sprint4.spec.ts:249:1 › weekly version, marks, rework and final completion stay separate 
+
+    Test timeout of 240000ms exceeded.
+
+    Error: locator.waitFor: Test timeout of 240000ms exceeded.
+    Call log:
+      - waiting for getByRole('heading', { name: 'This week\'s version' }) to be visible
+
+
+      260 |     .getByRole('link', { name: /EL-2026-001/ }).click()
+      261 |   const activityUrl = page.url()
+    > 262 |   await page.getByRole('heading', { name: "This week's version" }).waitFor()
+          |                                                                    ^
+      263 |   await page.getByLabel('Weekly translation document').setInputFiles({
+      264 |     name: 'weekly-one.pdf',
+      265 |     mimeType: 'application/pdf',
+        at /Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/frontend/e2e/sprint4.spec.ts:262:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/sprint4-weekly-version-mar-eea50-al-completion-stay-separate-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/sprint4-weekly-version-mar-eea50-al-completion-stay-separate-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sprint4-weekly-version-mar-eea50-al-completion-stay-separate-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sprint4-weekly-version-mar-eea50-al-completion-stay-separate-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › e2e/sprint4.spec.ts:75:1 › isolated cross-role review loop preserves files and enforces security 
+    [desktop] › e2e/sprint4.spec.ts:249:1 › weekly version, marks, rework and final completion stay separate 
+--- backend log ---
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< com.easylang:activity-monitoring-api >----------------
+[INFO] Building EasyLang Activity Monitoring API 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] >>> spring-boot:3.5.6:run (default-cli) > test-compile @ activity-monitoring-api >>>
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ activity-monitoring-api ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 18 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ activity-monitoring-api ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ activity-monitoring-api ---
+[INFO] Copying 3 resources from src/test/resources to target/test-classes
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ activity-monitoring-api ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] <<< spring-boot:3.5.6:run (default-cli) < test-compile @ activity-monitoring-api <<<
+[INFO] 
+[INFO] 
+[INFO] --- spring-boot:3.5.6:run (default-cli) @ activity-monitoring-api ---
+[INFO] Attaching agents: []
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.6)
+
+2026-12-08T22:10:41.109+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] c.e.a.ActivityMonitoringApplication      : Starting ActivityMonitoringApplication using Java 17.0.17 with PID 41300 (/Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/backend/target/classes started by kuanyszarylkasyn in /Users/kuanyszarylkasyn/Desktop/Edu/SOE 202/soe_202_proj/backend)
+2026-12-08T22:10:41.111+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] c.e.a.ActivityMonitoringApplication      : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T22:10:42.765+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-08T22:10:42.864+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 89 ms. Found 14 JPA repository interfaces.
+2026-12-08T22:10:43.377+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 18051 (http)
+2026-12-08T22:10:43.389+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-08T22:10:43.390+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.46]
+2026-12-08T22:10:43.427+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-08T22:10:43.428+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 2284 ms
+2026-12-08T22:10:43.601+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-08T22:10:43.696+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@5f0677f3
+2026-12-08T22:10:43.697+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-08T22:10:43.717+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://127.0.0.1:56033/easylang_sprint4_e2e (PostgreSQL 16.12)
+2026-12-08T22:10:43.756+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 15 migrations (execution time 00:00.025s)
+2026-12-08T22:10:43.771+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 15
+2026-12-08T22:10:43.773+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-12-08T22:10:43.865+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-08T22:10:43.912+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.29.Final
+2026-12-08T22:10:43.938+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-08T22:10:44.150+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-08T22:10:44.211+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 16.12
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-08T22:10:44.981+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-08T22:10:45.009+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-08T22:10:45.207+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-08T22:10:45.663+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.s.boot.web.servlet.RegistrationBean    : Filter jwtFilterRegistration was not registered (disabled)
+2026-12-08T22:10:52.820+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] eAuthenticationProviderManagerConfigurer : Global AuthenticationManager configured with AuthenticationProvider bean with name authenticationProvider
+2026-12-08T22:10:52.822+05:00  WARN 41300 --- [easylang-activity-monitoring] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+2026-12-08T22:10:54.650+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-12-08T22:10:55.199+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 18051 (http) with context path '/'
+2026-12-08T22:10:55.216+05:00  INFO 41300 --- [easylang-activity-monitoring] [           main] c.e.a.ActivityMonitoringApplication      : Started ActivityMonitoringApplication in 14.441 seconds (process running for 14.745)
+2026-12-08T22:10:56.184+05:00  INFO 41300 --- [easylang-activity-monitoring] [io-18051-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-08T22:10:56.186+05:00  INFO 41300 --- [easylang-activity-monitoring] [io-18051-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-08T22:10:56.198+05:00  INFO 41300 --- [easylang-activity-monitoring] [io-18051-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 12 ms
+--- frontend log ---
+
+> easylang-activity-monitoring-web@0.1.0 dev
+> vite --host 127.0.0.1 --port 15068 --strictPort
+
+
+  VITE v7.3.6  ready in 293 ms
+
+  ➜  Local:   http://127.0.0.1:15068/
+10:12:08 PM [vite] (client) hmr update /src/auth/AuthContext.tsx, /src/pages/LoginPage.tsx, /src/pages/TranslatorActivitiesPage.tsx, /src/pages/ChiefEditorWorkloadPage.tsx, /src/pages/ProjectManagerMonitoringPage.tsx, /src/pages/ProjectManagerRequestsPage.tsx, /src/pages/ChiefEditorProjectsPage.tsx, /src/pages/ManagerNewActivityPage.tsx, /src/pages/ChiefEditorDashboardPage.tsx, /src/pages/ChiefEditorReviewDetailPage.tsx, /src/pages/ProjectManagerPerformancePage.tsx, /src/pages/ProjectManagerEditorsPage.tsx, /src/pages/ProjectManagerProgressPage.tsx, /src/pages/ManagerProjectsPage.tsx, /src/pages/ProjectManagerDashboardPage.tsx, /src/pages/TranslatorActivityDetailPage.tsx, /src/pages/ManagerActivityProgressPage.tsx, /src/pages/ManagerProjectActivitiesPage.tsx, /src/pages/ManagerActivityDetailPage.tsx, /src/components/StaffingUsersPanel.tsx, /src/components/ReviewMarkedDocumentDialog.tsx, /src/components/TranslatorNotificationCenter.tsx, /src/components/ProjectTeamDialog.tsx, /src/components/ManagerEditorStaffing.tsx
+10:12:10 PM [vite] (client) hmr invalidate /src/auth/AuthContext.tsx Could not Fast Refresh ("useAuth" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+10:12:10 PM [vite] (client) hmr update /src/App.tsx, /src/auth/ProtectedRoute.tsx, /src/pages/LoginPage.tsx, /src/pages/ProjectManagerDashboardPage.tsx, /src/components/WorkspaceLayout.tsx
+10:12:10 PM [vite] (client) hmr invalidate /src/pages/ManagerProjectActivitiesPage.tsx Could not Fast Refresh ("projectSections" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+10:12:10 PM [vite] (client) hmr update /src/App.tsx, /src/pages/ManagerNewActivityPage.tsx
+10:12:21 PM [vite] (client) hmr update /src/pages/ManagerNewActivityPage.tsx
+10:12:21 PM [vite] (client) hmr update /src/pages/ManagerNewActivityPage.tsx
+10:12:40 PM [vite] (client) hmr update /src/pages/ManagerActivityDetailPage.tsx

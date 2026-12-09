@@ -50,8 +50,10 @@ async function signInWithDemo(page: Page, role: 'Translator' | 'Chief Editor' | 
   await page.locator('#email').fill(email)
   await page.locator('#password').fill('Demo123!')
   await expect(page.locator('#email')).toHaveValue(email)
+  await expect(page.locator('#password')).toHaveValue('Demo123!')
+  await page.waitForTimeout(300)
   await page.getByRole('button', { name: /^Sign in$/ }).click()
-  await expect(page).toHaveURL(new RegExp(`${workspacePath}$`), { timeout: 30_000 })
+  await expect(page).toHaveURL(new RegExp(`${workspacePath}$`), { timeout: 40_000 })
 }
 
 async function signInAsSecondTranslator(page: Page) {
@@ -85,16 +87,24 @@ test('isolated cross-role review loop preserves files and enforces security', as
   await page.getByRole('region', { name: 'Assigned activities' })
     .getByRole('link', { name: /EL-2026-002/ }).click()
   const translatorDetailUrl = page.url()
+  const versionsUrl = translatorDetailUrl.replace(/\/(overview)?$/, '') + '/versions'
 
-  await page.getByRole('button', { name: /Weekly remaining estimate/ }).click()
-  await page.getByLabel('Remaining pages').fill('0')
+  await page.goto(translatorDetailUrl.replace(/\/(overview)?$/, '') + '/estimate')
+  await expect(page.getByLabel('Remaining pages')).toBeVisible()
+  await page.waitForTimeout(900)
+  await page.getByLabel('Remaining pages').click()
+  await page.getByLabel('Remaining pages').pressSequentially('0')
+  await expect(page.getByLabel('Remaining pages')).toHaveValue('0')
   await page.getByRole('button', { name: 'Save estimate' }).click()
-  await expect(page.getByText('Weekly estimate saved.')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm save' }).click()
+  await expect(page.getByText(/Weekly estimate saved/).first()).toBeVisible()
+  await page.goto(versionsUrl)
   await page.getByRole('button', { name: 'Finish translation' }).click()
   await page.getByRole('button', { name: 'Confirm finish' }).click()
+  await page.goto(versionsUrl)
   await expect(page.getByRole('heading', { name: 'Ready for checking' })).toBeVisible()
 
-  await page.getByLabel('Translation document').setInputFiles({
+  await page.locator('#translation-document').setInputFiles({
     name: 'forged.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('not a pdf'),
@@ -103,7 +113,7 @@ test('isolated cross-role review loop preserves files and enforces security', as
   await expect(page.getByRole('alert')).toContainText('not a valid PDF')
   await expect(page.getByRole('heading', { name: 'Ready for checking' })).toBeVisible()
 
-  await page.getByLabel('Translation document').setInputFiles({
+  await page.locator('#translation-document').setInputFiles({
     name: 'translation-cycle-1.pdf',
     mimeType: 'application/pdf',
     buffer: firstPdf,
@@ -114,9 +124,9 @@ test('isolated cross-role review loop preserves files and enforces security', as
 
   await signInWithDemo(page, 'Chief Editor')
   await expect(page).toHaveURL(/\/chief-editor$/)
-  await expect(page.getByLabel('Open review workload')).toContainText('open version')
-  await page.getByRole('button', { name: /Central Asia Legal Portal/ }).click()
-  await page.locator('.review-queue').getByRole('link', { name: /Supplier contract appendix/ }).click()
+  await expect(page.locator('.summary-strip')).toContainText('Open versions')
+  await page.getByRole('link', { name: /Central Asia Legal Portal/ }).click()
+  await page.locator('.editor-queue-section').getByRole('link', { name: /Supplier contract appendix/ }).click()
   await expect(page.getByRole('heading', { name: 'Supplier contract appendix' })).toBeVisible()
   const reviewId = Number(page.url().match(/\/chief-editor\/reviews\/(\d+)/)?.[1])
   expect(reviewId).toBeGreaterThan(0)
@@ -141,13 +151,13 @@ test('isolated cross-role review loop preserves files and enforces security', as
   await page.getByLabel('Hours').fill('1')
   await page.getByLabel('Minutes').fill('45')
   await page.getByRole('button', { name: 'Save expected time' }).click()
-  await expect(page.getByText('Expected time saved.')).toBeVisible()
+  await expect(page.getByText(/Expected time saved|Checking time saved/).first()).toBeVisible()
   await page.locator('#review-feedback').fill(correctionFeedback)
   await page.getByLabel('Pages to redo if returned').fill('3')
   await page.getByRole('button', { name: 'Return for correction' }).click()
   await page.getByRole('button', { name: 'Confirm return' }).click()
-  await expect(page).toHaveURL(/\/chief-editor\?project=/)
-  await expect(page.getByRole('status')).toContainText('returned for correction')
+  await expect(page).toHaveURL(/\/chief-editor\/queue\?project=/)
+  await expect(page.getByRole('status').first()).toContainText('returned for correction')
   await page.goto(`/chief-editor/reviews/${reviewId}`)
   await expect(page.getByText(correctionFeedback)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Approve version' })).toHaveCount(0)
@@ -170,7 +180,7 @@ test('isolated cross-role review loop preserves files and enforces security', as
   await signOut(page)
 
   await signInWithDemo(page, 'Translator')
-  await page.goto(translatorDetailUrl)
+  await page.goto(translatorDetailUrl.replace(/\/(overview)?$/, '') + '/versions')
   await expect(page.getByRole('heading', { name: 'Corrections requested' })).toBeVisible()
   await expect(page.locator('.correction-panel blockquote')).toHaveText(correctionFeedback)
   await captureIntegration(page, 'translator', 'correction-live')
@@ -184,7 +194,7 @@ test('isolated cross-role review loop preserves files and enforces security', as
     .getByRole('listitem').filter({ hasText: 'Corrections requested for EL-2026-002 (cycle 1' })
     .getByText('Correction requested', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Close notifications' }).click()
-  await page.getByLabel('Corrected translation document').setInputFiles({
+  await page.locator('#corrected-translation-document').setInputFiles({
     name: 'translation-cycle-2.pdf',
     mimeType: 'application/pdf',
     buffer: correctedPdf,
@@ -194,9 +204,9 @@ test('isolated cross-role review loop preserves files and enforces security', as
   await signOut(page)
 
   await signInWithDemo(page, 'Chief Editor')
-  await expect(page.getByLabel('Open review workload')).toContainText('open version')
-  await page.getByRole('button', { name: /Central Asia Legal Portal/ }).click()
-  await page.locator('.review-queue').getByRole('link', { name: /Supplier contract appendix/ }).click()
+  await expect(page.locator('.summary-strip')).toContainText('Open versions')
+  await page.getByRole('link', { name: /Central Asia Legal Portal/ }).click()
+  await page.locator('.editor-queue-section').getByRole('link', { name: /Supplier contract appendix/ }).click()
   await expect(page.getByText('Cycle 2', { exact: true })).toBeVisible()
   const secondReviewId = Number(page.url().match(/\/chief-editor\/reviews\/(\d+)/)?.[1])
   expect(secondReviewId).toBeGreaterThan(reviewId)
@@ -205,8 +215,8 @@ test('isolated cross-role review loop preserves files and enforces security', as
   expect(await responseBytes(secondDownload)).toEqual(correctedPdf)
   await page.getByRole('button', { name: 'Approve version' }).click()
   await page.getByRole('button', { name: 'Confirm approval' }).click()
-  await expect(page).toHaveURL(/\/chief-editor\?project=/)
-  await expect(page.getByRole('status')).toContainText('approved')
+  await expect(page).toHaveURL(/\/chief-editor\/queue\?project=/)
+  await expect(page.getByRole('status').first()).toContainText('approved')
   await page.goto(`/chief-editor/reviews/${secondReviewId}`)
   await expect(page.getByText('Approved', { exact: true }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Return for correction' })).toHaveCount(0)
@@ -232,16 +242,16 @@ test('isolated cross-role review loop preserves files and enforces security', as
 
   await signInWithDemo(page, 'Project Manager')
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.getByRole('navigation', { name: 'Manager actions' }).getByRole('link', { name: 'Activity Progress' }).click()
-  await expect(page.getByRole('heading', { name: 'Activity Progress' })).toBeVisible()
-  await page.getByLabel('Search activities').fill('EL-2026-002')
-  await expect(page.getByRole('heading', { name: 'Supplier contract appendix' })).toBeVisible()
-  await expect(page.locator('.manager-progress-detail')).toContainText('Completed')
-  await expect(page.locator('.manager-progress-detail')).toContainText('Latest estimate')
+  await page.goto('/project-manager/progress')
+  await expect(page.getByRole('heading', { name: 'Activity monitoring' })).toBeVisible()
+  await page.getByLabel('Search').fill('EL-2026-002')
+  await page.getByRole('link', { name: /Supplier contract appendix/ }).click()
+  await expect(page.locator('.activity-progress-grid')).toContainText('Completed')
+  await expect(page.locator('.activity-progress-grid')).toContainText('Latest estimate')
   await captureIntegration(page, 'project-manager', 'approved-progress-live')
   if (process.env.UX_CAPTURE_INTEGRATION === '1') {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('.manager-progress-detail').scrollIntoViewIfNeeded()
+    await page.locator('.activity-progress-grid').scrollIntoViewIfNeeded()
     await page.screenshot({ path: '../docs/ux-guide/screens-after/project-manager/approved-progress-detail-live-390.png' })
   }
 })
@@ -259,21 +269,24 @@ test('weekly version, marks, rework and final completion stay separate', async (
   await page.getByRole('region', { name: 'Assigned activities' })
     .getByRole('link', { name: /EL-2026-001/ }).click()
   const activityUrl = page.url()
+  const versionsUrl = activityUrl.replace(/\/(overview)?$/, '') + '/versions'
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Versions' }).click()
   await page.getByRole('heading', { name: "This week's version" }).waitFor()
-  await page.getByLabel('Weekly translation document').setInputFiles({
+  await page.locator('#weekly-translation-document').setInputFiles({
     name: 'weekly-one.pdf',
     mimeType: 'application/pdf',
     buffer: weeklyPdf,
   })
   await page.getByRole('button', { name: 'Send weekly version' }).click()
+  await page.goto(versionsUrl)
   await expect(page.getByRole('heading', { name: 'Weekly version under checking' })).toBeVisible()
-  await expect(page.getByText('In progress', { exact: true })).toBeVisible()
+  await expect(page.getByText('In progress', { exact: true }).first()).toBeVisible()
   await signOut(page)
 
   await signInWithDemo(page, 'Chief Editor')
-  await expect(page.getByLabel('Open review workload')).toContainText('open version')
-  await page.getByRole('button', { name: /Central Asia Legal Portal/ }).click()
-  const queueRow = page.locator('.review-queue').getByRole('link', { name: /Privacy policy translation/ })
+  await expect(page.locator('.summary-strip')).toContainText('Open versions')
+  await page.getByRole('link', { name: /Central Asia Legal Portal/ }).click()
+  const queueRow = page.locator('.editor-queue-section').getByRole('link', { name: /Privacy policy translation/ })
   await expect(queueRow).toBeVisible()
   await queueRow.click()
   await expect(page.getByRole('heading', { name: 'Privacy policy translation' })).toBeVisible()
@@ -310,56 +323,68 @@ test('weekly version, marks, rework and final completion stay separate', async (
   await page.getByLabel('Hours').fill('0')
   await page.getByLabel('Minutes').fill('30')
   await page.getByRole('button', { name: 'Save expected time' }).click()
-  await expect(page.getByText('Expected time saved.')).toBeVisible()
+  await expect(page.getByText(/Expected time saved|Checking time saved/).first()).toBeVisible()
   await page.locator('#review-feedback').fill('Fix the two glossary terms before the final version.')
   await page.getByLabel('Pages to redo if returned').fill('2,3')
   await page.getByRole('button', { name: 'Return for correction' }).click()
   await page.getByRole('button', { name: 'Confirm return' }).click()
-  await expect(page).toHaveURL(/\/chief-editor\?project=/)
-  await expect(page.getByRole('status')).toContainText('returned for correction')
+  await expect(page).toHaveURL(/\/chief-editor\/queue\?project=/)
+  await expect(page.getByRole('status').first()).toContainText('returned for correction')
   await signOut(page)
 
   await signInWithDemo(page, 'Translator')
-  await page.goto(activityUrl)
+  const dailyUrl = activityUrl.replace(/\/(overview)?$/, '') + '/daily'
+  await page.goto(dailyUrl)
   await expect(page.getByRole('heading', { name: 'Corrections requested' })).toBeVisible()
-  await expect(page.getByText('In progress', { exact: true })).toBeVisible()
+  await expect(page.getByText('In progress', { exact: true }).first()).toBeVisible()
   await page.getByLabel('Pages reworked').fill('1')
   await page.getByLabel('Hours (optional)').fill('1')
   await page.getByRole('button', { name: 'Save record' }).click()
-  await expect(page.getByText('Daily record saved.')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm save' }).click()
+  await expect(page.getByText(/Daily record saved/).first()).toBeVisible()
+  await page.goto(activityUrl)
   await expect(page.locator('.rework-strip')).toContainText('1 page')
-  await page.getByLabel('Corrected translation document').setInputFiles({
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Versions' }).click()
+  await page.locator('#corrected-translation-document').setInputFiles({
     name: 'weekly-two.pdf',
     mimeType: 'application/pdf',
     buffer: weeklyCorrected,
   })
   await page.getByRole('button', { name: 'Upload corrected file' }).click()
+  await page.goto(versionsUrl)
   await expect(page.getByRole('heading', { name: 'Weekly version under checking' })).toBeVisible()
   await signOut(page)
 
   await signInWithDemo(page, 'Chief Editor')
-  await expect(page.getByLabel('Open review workload')).toContainText('open version')
-  await page.getByRole('button', { name: /Central Asia Legal Portal/ }).click()
-  await page.locator('.review-queue').getByRole('link', { name: /Privacy policy translation/ }).click()
+  await expect(page.locator('.summary-strip')).toContainText('Open versions')
+  await page.getByRole('link', { name: /Central Asia Legal Portal/ }).click()
+  await page.locator('.editor-queue-section').getByRole('link', { name: /Privacy policy translation/ }).click()
   const correctedWeeklyId = Number(page.url().match(/\/chief-editor\/reviews\/(\d+)/)?.[1])
   expect(correctedWeeklyId).toBeGreaterThan(weeklyReviewId)
   await page.getByRole('button', { name: 'Approve version' }).click()
   await page.getByRole('button', { name: 'Confirm approval' }).click()
-  await expect(page).toHaveURL(/\/chief-editor\?project=/)
-  await expect(page.getByRole('status')).toContainText('approved')
+  await expect(page).toHaveURL(/\/chief-editor\/queue\?project=/)
+  await expect(page.getByRole('status').first()).toContainText('approved')
   await signOut(page)
 
   await signInWithDemo(page, 'Translator')
   await page.goto(activityUrl)
-  await expect(page.getByText('In progress', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: /Weekly remaining estimate/ }).click()
-  await page.getByLabel('Remaining pages').fill('0')
+  await expect(page.getByText('In progress', { exact: true }).first()).toBeVisible()
+  await page.goto(activityUrl.replace(/\/(overview)?$/, '') + '/estimate')
+  await expect(page.getByLabel('Remaining pages')).toBeVisible()
+  await page.waitForTimeout(900)
+  await page.getByLabel('Remaining pages').click()
+  await page.getByLabel('Remaining pages').pressSequentially('0')
+  await expect(page.getByLabel('Remaining pages')).toHaveValue('0')
   await page.getByRole('button', { name: 'Save estimate' }).click()
-  await expect(page.getByText('Weekly estimate saved.')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm save' }).click()
+  await expect(page.getByText(/Weekly estimate saved/).first()).toBeVisible()
+  await page.goto(activityUrl.replace(/\/(overview)?$/, '') + '/versions')
   await page.getByRole('button', { name: 'Finish translation' }).click()
   await page.getByRole('button', { name: 'Confirm finish' }).click()
+  await page.goto(activityUrl.replace(/\/(overview)?$/, '') + '/versions')
   await expect(page.getByRole('heading', { name: 'Ready for checking' })).toBeVisible()
-  await page.getByLabel('Translation document').setInputFiles({
+  await page.locator('#translation-document').setInputFiles({
     name: 'final.pdf',
     mimeType: 'application/pdf',
     buffer: finalPdf,
@@ -369,13 +394,13 @@ test('weekly version, marks, rework and final completion stay separate', async (
   await signOut(page)
 
   await signInWithDemo(page, 'Chief Editor')
-  await expect(page.getByLabel('Open review workload')).toContainText('open version')
-  await page.getByRole('button', { name: /Central Asia Legal Portal/ }).click()
-  await page.locator('.review-queue').getByRole('link', { name: /Privacy policy translation/ }).click()
+  await expect(page.locator('.summary-strip')).toContainText('Open versions')
+  await page.getByRole('link', { name: /Central Asia Legal Portal/ }).click()
+  await page.locator('.editor-queue-section').getByRole('link', { name: /Privacy policy translation/ }).click()
   await page.getByRole('button', { name: 'Approve version' }).click()
   await page.getByRole('button', { name: 'Confirm approval' }).click()
-  await expect(page).toHaveURL(/\/chief-editor\?project=/)
-  await expect(page.getByRole('status')).toContainText('approved')
+  await expect(page).toHaveURL(/\/chief-editor\/queue\?project=/)
+  await expect(page.getByRole('status').first()).toContainText('approved')
   await signOut(page)
 
   await signInWithDemo(page, 'Translator')
