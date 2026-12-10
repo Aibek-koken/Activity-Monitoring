@@ -79,7 +79,7 @@ function ActivityDetails({ projectKey, activityKey, section }: {
   return (
     <WorkspaceLayout navItems={managerNavigation()} role="PROJECT_MANAGER" title="Activity monitoring">
       <PageTemplate
-        actions={info ? (
+        actions={info && section !== 'assignment' ? (
           <Link className="button button--secondary" to={`/project-manager/projects/${projectKey}/activities/${activityKey}/edit`}>
             Edit activity
           </Link>

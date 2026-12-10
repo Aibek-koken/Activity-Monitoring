@@ -24,6 +24,7 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:framework}
   error:
     include-message: never
 
@@ -36,6 +37,17 @@ management:
 app:
   seed-demo-users: ${SEED_DEMO_USERS:true}
   seed-demo-portfolio: ${APP_SEED_DEMO_PORTFOLIO:true}
+  bootstrap:
+    enabled: ${APP_BOOTSTRAP_ENABLED:false}
+    manager-email: ${APP_BOOTSTRAP_MANAGER_EMAIL:}
+    manager-password: ${APP_BOOTSTRAP_MANAGER_PASSWORD:}
+    manager-name: ${APP_BOOTSTRAP_MANAGER_NAME:Project Manager}
+    editor-email: ${APP_BOOTSTRAP_EDITOR_EMAIL:}
+    editor-password: ${APP_BOOTSTRAP_EDITOR_PASSWORD:}
+    editor-name: ${APP_BOOTSTRAP_EDITOR_NAME:Chief Editor}
+    translator-email: ${APP_BOOTSTRAP_TRANSLATOR_EMAIL:}
+    translator-password: ${APP_BOOTSTRAP_TRANSLATOR_PASSWORD:}
+    translator-name: ${APP_BOOTSTRAP_TRANSLATOR_NAME:Translator}
   business-zone: ${BUSINESS_ZONE:Asia/Almaty}
   document-storage:
     root: ${DOCUMENT_STORAGE_ROOT:./data/review-documents}

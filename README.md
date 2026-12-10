@@ -12,6 +12,8 @@
 
 **Project status:** Sprints 1–4 are implemented locally. Translators can record daily work and rework pages, send weekly or final PDF/DOCX versions, receive correction feedback, and upload immutable corrected cycles. Chief Editors can work from an assigned queue, review PDFs in-app with linked marks, estimate checking time, compare the whole queue with their weekly availability, request correction with pages, or approve.
 
+**Live site:** [easylang-activity-monitoring.vercel.app](https://easylang-activity-monitoring.vercel.app) — React frontend on Vercel, Spring Boot API and PostgreSQL on Railway. See [production deployment](docs/DEPLOYMENT.md) for the topology, configuration and redeploy commands.
+
 The repository contains an independent Spring Boot API and React/TypeScript frontend. The strongest part of the project is the security and access model: authentication is enforced on the server, protected again in the client, and tied to real database-backed roles.
 
 ## What stands out

@@ -2,6 +2,34 @@
 
 Last updated: 2026-12-10
 
+## User stories and manager demo data — 2026-12-10
+
+Merged project/activity creation with responsible translator assignment, and translator availability with workload, in `outputs/user-stories-merged-2026-12-10/EasyLang_User_Stories_Sprint_5_6_Merged.xlsx`. The latest workbook used IDs 24/27 and 28/29 for these pairs; merged rows retain IDs 24 and 28. Removed the duplicate Edit activity action from the manager Assignment tab while keeping it on Progress and Estimate history; the targeted 12 frontend tests and build passed. Deployed the frontend to Vercel production. Extended and applied the idempotent Railway production showcase: 16 work records, eight estimates, and 14 historical decided weekly reviews were added; the eight newly worked activities moved to `IN_PROGRESS`. Production now has 38 work records, 27 estimates, 15 decided reviews, and no activities without planned dates. The historical reviews were imported without attached documents. Added and applied `scripts/seed-local-manager-demo.sql` to fill local demo planned dates and progress; the local database now has no undated activities, and `EL-DEMO-107` has two daily records. Existing unrelated worktree edits were preserved.
+
+## Local run check — 2026-12-10
+
+Confirmed the existing local PostgreSQL container is healthy and the backend and Vite frontend are already running from this workspace. `http://localhost:8080/actuator/health` and `http://localhost:5173/` both returned HTTP 200. No services were restarted.
+
+## Production account credential rotation — 2026-12-10
+
+Rotated passwords for all 11 production accounts to unique random values with BCrypt hashes, and verified each login through the live Vercel API. Stored the account email, role, and new password list in an ignored local file under `.agent-runs/` with mode 0600; no plaintext password was added to tracked files or chat. Cleared the three original bootstrap password variables, disabled production account bootstrapping, and rotated the Railway JWT signing secret to invalidate previously issued sessions. The backend redeployed successfully and all 11 new logins passed again. The new credential file is required for future access; do not commit it.
+
+## Railway production showcase data — 2026-12-10
+
+Confirmed the deployed application uses Railway PostgreSQL, not Supabase, and seeded that database after owner clarification. Added an idempotent, additive SQL showcase under `scripts/seed-production-showcase.sql`: eight projects, eight users, 25 activities, 26 translator assignments, 22 work records, 19 weekly estimates, three edit requests, and ten notifications. Through the live Vercel API, submitted two weekly PDF versions and one final PDF, set editor checking estimates, and requested a correction on the final version; this generated the eleventh notification. Final production totals: 11 users, nine projects, 26 activities, 28 assignments, 22 work records, 19 weekly estimates, four reviews, three edit requests, and 11 notifications spanning all seven supported types. The SQL seed was rerun successfully with no duplicates before the review workflow. Live Manager projects, Chief Editor reviews, Translator activities, and Translator notifications endpoints returned 200; all three new PDF files downloaded successfully through the Vercel domain. Existing verification data was preserved. New showcase accounts have unknown random passwords and can be assigned individual passwords by the Manager in Staffing → People. The previously disclosed original production passwords still need rotation.
+
+## Post-deployment review — 2026-12-10
+
+Reviewed the deployment report and local deployment configuration. Public frontend, proxied CSRF endpoint, SPA route, and Railway health endpoint responded successfully. The reported end-to-end role and document checks were not independently repeated. Production account passwords were disclosed in the deployment report and need rotation. Manager Staffing → People can change Translator and Chief Editor passwords but cannot change the Project Manager password; that account requires a separate supported rotation path. Bootstrap does not overwrite existing accounts on restart, so changing its environment variables alone will not rotate passwords.
+
+## Public production deployment — 2026-12-10
+
+Deployed EasyLang to production. The React/Vite frontend runs on Vercel at `https://easylang-activity-monitoring.vercel.app`; the Spring Boot API runs on Railway at `https://backend-production-c56a560a.up.railway.app`, backed by Railway PostgreSQL 18 and a persistent Railway volume at `/data/easylang-documents` for review documents. Browser `/api/*` traffic is rewritten through the Vercel domain, so the HttpOnly login cookie and CSRF cookie are first-party; backend role checks and CSRF remain enabled. Production runs with the `prod` profile, demo seeding disabled, a generated JWT secret, secure cookies, exact Vercel origins, and an explicit one-time bootstrap of Manager, Chief Editor and Translator accounts. Added `backend/Dockerfile`, `backend/railway.json`, `backend/src/main/java/com/easylang/activitymonitoring/config/ProductionAccountBootstrap.java`, `frontend/vercel.json`, and `docs/DEPLOYMENT.md`; the login page now hides demo shortcuts outside development. Verification: backend 129 tests (0 failures, 6 skips), frontend 147/147, lint 0 errors (5 existing warnings), production build passed, all three live logins and role routes passed in Chromium with no console errors, cross-role API calls returned 403, and a PDF upload through the Vercel proxy downloaded byte-for-byte after a backend restart. Existing unrelated worktree changes were preserved.
+
+## Deployment prompt preparation — 2026-12-10
+
+Reviewed the current architecture, production configuration, frontend API boundary, and local deployment CLI availability to prepare an English deployment prompt. Railway CLI is installed and authenticated; Vercel CLI is installed but has no saved credentials and requires login. Production deployment has not started. The app's default relative `/api` and `SameSite=Lax` auth cookie require a same-origin API proxy or equivalent setup for a Vercel frontend with a Railway backend. Existing unrelated worktree changes were preserved.
+
 ## Project Manager UI integration — 2026-12-10
 
 Prepared the completed Staffing availability/person details, user-row feedback, assignment filtering, activity creation validation/team picker, and shared field styling for integration on `main`. The last full frontend run passed 147/147 tests, lint reported 0 errors and 5 existing warnings, production build passed, and live Chromium checks found aligned 48px controls without horizontal overflow. The removed schedule workbook and unrelated `opencode.json` schema change remain outside this UI commit.
@@ -256,7 +284,7 @@ Sprint 5 now has five stories in the workbook: combined US-24, US-27, and US-28�
 
 - Preserve the distinct current-project-assignment and recorded-Review ownership rules in later work.
 - Before expanding manager assignment, add an editor-scoped database guard and concurrency test for the one-responsible-project rule; the current `ChiefEditorAssignmentService` check is sequential only. Preserve the rule and enforce separate translator quotas of 5 active responsible and 10 active assisting assignments on the backend.
-- Before production, provide a persistent protected document root with coordinated database/file backup and restore, real JWT secret, secure cookies over HTTPS, narrowed CORS origins, and demo seeding disabled.
+- Production is live with a persistent Railway document volume, a real JWT secret, secure cookies over HTTPS, narrowed CORS origins, and demo seeding disabled. Remaining: a coordinated PostgreSQL + document-volume backup and restore drill.
 
 ## Known Bugs And Risks
 

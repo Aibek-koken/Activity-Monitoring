@@ -176,6 +176,7 @@ describe('ManagerActivityProgressPage', () => {
 
     expect(await screen.findByText('Maya Chen')).toBeInTheDocument()
     expect(screen.getByText('Noor Patel')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit activity' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Open in staffing/ })).toHaveAttribute(
       'href', '/project-manager/staffing?activity=10',
     )

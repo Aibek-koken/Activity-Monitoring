@@ -21,6 +21,8 @@ const demoAccounts: DemoAccount[] = [
   { role: 'PROJECT_MANAGER', email: 'manager@easylang.local', initials: 'PM' },
 ]
 
+const showDemoAccounts = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === 'true'
+
 export function LoginPage() {
   const { user, status, login } = useAuth()
   const navigate = useNavigate()
@@ -188,27 +190,29 @@ export function LoginPage() {
             </button>
         </form>
 
-        <div className="quick-access">
-          <p>Quick access</p>
-          <div className="quick-access__list" aria-label="Fill credentials by role">
-            {demoAccounts.map((account) => {
-              const isSelected = email === account.email && password === 'Demo123!'
-              return (
-              <button
-                key={account.role}
-                type="button"
-                className="role-option"
-                aria-pressed={isSelected}
-                onClick={() => chooseDemoAccount(account)}
-              >
-                <span className="role-option__avatar" aria-hidden="true">{account.initials}</span>
-                <span>{roleLabels[account.role]}</span>
-                {isSelected && <Check className="role-option__check" size={15} aria-hidden="true" />}
-              </button>
-              )
-            })}
+        {showDemoAccounts && (
+          <div className="quick-access">
+            <p>Quick access</p>
+            <div className="quick-access__list" aria-label="Fill credentials by role">
+              {demoAccounts.map((account) => {
+                const isSelected = email === account.email && password === 'Demo123!'
+                return (
+                <button
+                  key={account.role}
+                  type="button"
+                  className="role-option"
+                  aria-pressed={isSelected}
+                  onClick={() => chooseDemoAccount(account)}
+                >
+                  <span className="role-option__avatar" aria-hidden="true">{account.initials}</span>
+                  <span>{roleLabels[account.role]}</span>
+                  {isSelected && <Check className="role-option__check" size={15} aria-hidden="true" />}
+                </button>
+                )
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </section>
     </main>
   )
