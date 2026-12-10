@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-10
 
+## Final user story list — 2026-12-10
+
+Replaced the intermediate merged workbook with `outputs/final-user-stories-2026-12-10/EasyLang_Final_User_Stories.xlsx`. The final sheet contains 33 sequentially numbered stories. Removed the four rows already included in US-17 and the malformed `units` draft, numbered the six Sprint 4 add-on stories in sequence, and rewrote story references to their final IDs. Preserved the two requested merges. The workbook has one clean sheet with a white background, consistent headings, wrapped text, and frozen headers. Verified all IDs are 1–33, all referenced US IDs exist, required fields are filled, and every cell fill is white; previewed the rendered sheet.
+
 ## User stories and manager demo data — 2026-12-10
 
 Merged project/activity creation with responsible translator assignment, and translator availability with workload, in `outputs/user-stories-merged-2026-12-10/EasyLang_User_Stories_Sprint_5_6_Merged.xlsx`. The latest workbook used IDs 24/27 and 28/29 for these pairs; merged rows retain IDs 24 and 28. Removed the duplicate Edit activity action from the manager Assignment tab while keeping it on Progress and Estimate history; the targeted 12 frontend tests and build passed. Deployed the frontend to Vercel production. Extended and applied the idempotent Railway production showcase: 16 work records, eight estimates, and 14 historical decided weekly reviews were added; the eight newly worked activities moved to `IN_PROGRESS`. Production now has 38 work records, 27 estimates, 15 decided reviews, and no activities without planned dates. The historical reviews were imported without attached documents. Added and applied `scripts/seed-local-manager-demo.sql` to fill local demo planned dates and progress; the local database now has no undated activities, and `EL-DEMO-107` has two daily records. Existing unrelated worktree edits were preserved.
