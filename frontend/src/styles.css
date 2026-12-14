@@ -45,10 +45,10 @@
 .attention-badge--urgent { color: var(--danger); background: var(--danger-soft); }
 .attention-badge--checking { color: var(--notification-weekly); background: var(--notification-weekly-soft); }
 .status-pill--draft { color: var(--muted); background: var(--surface-subtle); }
-.next-step-panel--weekly .document-step-heading { grid-template-columns: 1fr; }
 .weekly-send-form { display: grid; width: min(100%, 520px); min-width: 0; align-items: stretch; gap: 14px; }
 .weekly-send-form .field-group { min-width: 0; }
-.weekly-send-form > .button { justify-self: start; }
+.weekly-send-form__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.weekly-send-form__actions .button { min-height: 44px; }
 
 * { box-sizing: border-box; }
 

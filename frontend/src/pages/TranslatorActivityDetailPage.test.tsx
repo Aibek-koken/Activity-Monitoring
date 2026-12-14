@@ -207,6 +207,8 @@ describe('TranslatorActivityDetailPage', () => {
     ])
     expect(within(sections).getByRole('link', { name: 'Daily record' })).toHaveAttribute('href', '/translator/activities/101/daily')
     expect(within(sections).getByRole('link', { name: 'Weekly estimate' })).toHaveAttribute('href', '/translator/activities/101/estimate')
+    expect(within(sections).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getAllByText('This week remaining')).toHaveLength(1)
     expect(screen.getByTestId('translator-next-action')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Record daily work' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Remaining pages')).not.toBeInTheDocument()
@@ -219,7 +221,7 @@ describe('TranslatorActivityDetailPage', () => {
     renderPage('/translator/activities/101/estimate')
 
     expect(await screen.findByRole('heading', { name: 'Weekly remaining estimate' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Remaining pages')).toBeVisible()
+    expect(screen.getByLabelText(/Weekly estimate · pages remaining/)).toBeVisible()
   })
 
   it('validates and saves the current weekly estimate', async () => {
@@ -235,14 +237,14 @@ describe('TranslatorActivityDetailPage', () => {
 
     renderPage('/translator/activities/101/estimate')
     await screen.findByRole('heading', { name: 'Weekly remaining estimate' })
-    await user.type(screen.getByLabelText('Remaining pages'), '-1')
-    await user.click(screen.getByRole('button', { name: 'Save estimate' }))
+    await user.type(screen.getByLabelText(/Weekly estimate · pages remaining/), '-1')
+    await user.click(screen.getByRole('button', { name: 'Save estimate only' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a non-negative number')
     expect(translatorActivityApi.saveCurrentEstimate).not.toHaveBeenCalled()
 
-    await user.clear(screen.getByLabelText('Remaining pages'))
-    await user.type(screen.getByLabelText('Remaining pages'), '0')
-    await user.click(screen.getByRole('button', { name: 'Save estimate' }))
+    await user.clear(screen.getByLabelText(/Weekly estimate · pages remaining/))
+    await user.type(screen.getByLabelText(/Weekly estimate · pages remaining/), '0')
+    await user.click(screen.getByRole('button', { name: 'Save estimate only' }))
     expect(screen.getByRole('heading', { name: 'Save this weekly estimate?' })).toBeInTheDocument()
     expect(screen.getByText('0 pages remaining this week')).toBeInTheDocument()
     expect(translatorActivityApi.saveCurrentEstimate).not.toHaveBeenCalled()
@@ -262,7 +264,7 @@ describe('TranslatorActivityDetailPage', () => {
 
     renderPage('/translator/activities/101/estimate')
     await screen.findByRole('heading', { name: 'Weekly remaining estimate' })
-    expect(screen.queryByRole('button', { name: 'Save estimate' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save estimate only' })).not.toBeInTheDocument()
     expect(screen.getByText('120 pages left')).toBeInTheDocument()
     expect(screen.getByText('Only the responsible translator can update this estimate.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finish translation' })).not.toBeInTheDocument()
@@ -703,12 +705,12 @@ describe('TranslatorActivityDetailPage', () => {
     }] })
     vi.mocked(translatorActivityApi.submitWeeklyVersionWithEstimate).mockResolvedValue(submitted)
 
-    renderPage('/translator/activities/101/versions')
-    await screen.findByRole('heading', { name: "This week's version" })
+    renderPage('/translator/activities/101/estimate')
+    await screen.findByRole('heading', { name: 'Weekly remaining estimate' })
     const weekly = new File(['%PDF-1.7'], 'week-43.pdf', { type: 'application/pdf' })
     await user.type(screen.getByLabelText(/Weekly estimate · pages remaining/), '12')
-    await user.upload(screen.getByLabelText(/Weekly translation document/), weekly)
-    await user.click(screen.getByRole('button', { name: /Save estimate and send version/ }))
+    await user.upload(screen.getByLabelText(/Translation document/), weekly)
+    await user.click(screen.getByRole('button', { name: /Send estimate and document/ }))
 
     expect(translatorActivityApi.submitWeeklyVersionWithEstimate).toHaveBeenCalledWith(101, 12, weekly)
     expect(await screen.findByRole('heading', { name: 'Assigned activities' })).toBeInTheDocument()

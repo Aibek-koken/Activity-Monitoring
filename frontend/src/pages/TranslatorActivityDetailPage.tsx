@@ -147,7 +147,7 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
     translatedVolume.trim() || reworkPages.trim() || workHours.trim() || workMinutes.trim()
     || recordDate !== todayLocal,
   )
-  const hasEstimateDraft = Boolean(activity && estimateValue !== savedEstimateValue)
+  const hasEstimateDraft = Boolean(activity && (estimateValue !== savedEstimateValue || weeklyFile))
   useUnsavedChanges((hasRecordDraft || hasEstimateDraft) && !isSaving && !isEstimateSaving)
   const isHistoryRangeInvalid = Boolean(historyFrom && historyTo && historyFrom > historyTo)
   const visibleWorkRecords = useMemo(() => workRecords.filter((record) => (
@@ -454,8 +454,7 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
     }
   }
 
-  const handleEstimateSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleEstimateSubmit = () => {
     if (!activity || isEstimateSaving) return
 
     const value = estimateValue.trim()
@@ -672,9 +671,9 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
       nextActionTo = sectionLink('versions')
     } else if ((activity.status === 'ASSIGNED' || activity.status === 'IN_PROGRESS') && activity.responsible && activity.permissions?.canSubmitWeeklyVersion) {
       nextActionTitle = 'This week’s version can be sent'
-      nextActionBody = 'Send the current PDF or DOCX for checking. Daily work stays open.'
-      nextActionLabel = 'Open versions'
-      nextActionTo = sectionLink('versions')
+      nextActionBody = 'Enter the weekly estimate, attach the current PDF or DOCX, and send both for checking.'
+      nextActionLabel = 'Open weekly estimate'
+      nextActionTo = sectionLink('estimate')
     } else if (activity.status === 'FINISHED' && activity.responsible) {
       nextActionTitle = activity.permissions?.canSubmitForChecking ? 'Final version ready to submit' : 'Waiting for a Chief Editor'
       nextActionBody = activity.permissions?.canSubmitForChecking
@@ -708,7 +707,6 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
 
   const hasVersionPanels = Boolean(activity) && (
     Boolean(activity?.permissions?.canFinish)
-    || Boolean(activity?.permissions?.canSubmitWeeklyVersion && (activity.status === 'ASSIGNED' || activity.status === 'IN_PROGRESS') && activity.responsible && !hasPendingCorrection)
     || Boolean((activity?.status === 'ASSIGNED' || activity?.status === 'IN_PROGRESS') && latestReview && latestReview.result == null)
     || Boolean(activity?.status === 'FINISHED' && activity.responsible)
     || Boolean(hasPendingCorrection && activity?.responsible)
@@ -833,24 +831,6 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
                       <p>{nextActionBody}</p>
                       {nextActionTo && <Link className="button button--primary" data-primary-action="true" to={nextActionTo}>{nextActionLabel} <ArrowRight aria-hidden="true" size={17} /></Link>}
                     </section>
-
-                    <div className="overview-metrics">
-                      <article className="overview-metric">
-                        <span>This week remaining</span>
-                        <strong>{activity.rework?.hasWeeklyEstimate && activity.rework.remainingPages != null ? formatPages(activity.rework.remainingPages) : 'Not set'}</strong>
-                        <small>{activity.rework?.hasWeeklyEstimate ? 'Latest weekly estimate' : 'No weekly estimate yet'}</small>
-                      </article>
-                      <article className="overview-metric">
-                        <span>Unfinished rework</span>
-                        <strong>{activity.rework?.outstandingReworkPages == null ? 'Not reported' : formatPages(activity.rework.outstandingReworkPages)}</strong>
-                        <small>Kept separate from first-time pages</small>
-                      </article>
-                      <article className="overview-metric">
-                        <span>Total remaining</span>
-                        <strong>{activity.rework?.totalRemainingPages == null || (!activity.rework.hasWeeklyEstimate && !hasOutstandingRework) ? 'Not set' : formatPages(activity.rework.totalRemainingPages)}</strong>
-                        <small>Remaining plus unfinished rework</small>
-                      </article>
-                    </div>
 
                     <NotReportedRow items={missingItems} />
 
@@ -1124,25 +1104,52 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
                       : 'No estimate yet'}</strong>
                   </div>
                   {activity.permissions?.canEditWeeklyEstimate ? (
-                    <form className="estimate-form" noValidate onSubmit={(event) => void handleEstimateSubmit(event)}>
+                    <form className="weekly-send-form" noValidate onSubmit={(event) => {
+                      if (activity.permissions?.canSubmitWeeklyVersion && !hasPendingCorrection) void handleDocumentSubmit(event, 'weekly')
+                      else { event.preventDefault(); handleEstimateSubmit() }
+                    }}>
                       <div className="field-group">
-                        <label htmlFor="remaining-volume">Remaining pages</label>
+                        <label htmlFor="remaining-volume">1. Weekly estimate · pages remaining</label>
                         <input
-                          aria-describedby={estimateError ? 'estimate-error' : undefined}
-                          aria-invalid={estimateError ? 'true' : 'false'}
-                          disabled={isEstimateSaving}
+                          aria-describedby={estimateError ? 'estimate-error' : lifecycleError ? 'weekly-send-error' : undefined}
+                          aria-invalid={estimateError || lifecycleError ? 'true' : 'false'}
+                          disabled={isEstimateSaving || isLifecycleSaving}
                           id="remaining-volume"
                           inputMode="decimal"
-                          onChange={(event) => { setEstimateValue(event.target.value); setEstimateError(null); setEstimateSuccess(null) }}
+                          onChange={(event) => { setEstimateValue(event.target.value); setEstimateError(null); setEstimateSuccess(null); setLifecycleError(null) }}
                           placeholder="0.00"
                           type="text"
                           value={estimateValue}
                         />
                       </div>
-                      <button className="button button--primary" data-primary-action="true" disabled={isEstimateSaving} type="submit">
-                        <Save size={17} aria-hidden="true" />
-                        {isEstimateSaving ? 'Saving…' : 'Save estimate'}
-                      </button>
+                      {activity.permissions?.canSubmitWeeklyVersion && !hasPendingCorrection && (
+                        <div className="field-group">
+                          <label htmlFor="weekly-translation-document">2. Translation document · PDF or DOCX, up to 10 MiB</label>
+                          <div className="document-file-picker">
+                            <input
+                              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                              disabled={isLifecycleSaving}
+                              id="weekly-translation-document"
+                              onChange={(event) => { setWeeklyFile(event.target.files?.[0] ?? null); setLifecycleError(null) }}
+                              type="file"
+                            />
+                            <label className="button button--secondary" htmlFor="weekly-translation-document">Choose file</label>
+                            <span className="document-file-picker__name">{weeklyFile?.name ?? 'No file selected'}</span>
+                          </div>
+                        </div>
+                      )}
+                      <div className="weekly-send-form__actions">
+                        {activity.permissions?.canSubmitWeeklyVersion && !hasPendingCorrection && (
+                          <button className="button button--primary" data-primary-action="true" disabled={isLifecycleSaving || isEstimateSaving} type="submit">
+                            <FileUp size={17} aria-hidden="true" />
+                            {isLifecycleSaving ? 'Sending…' : '3. Send estimate and document'}
+                          </button>
+                        )}
+                        <button className={`button ${activity.permissions?.canSubmitWeeklyVersion && !hasPendingCorrection ? 'button--secondary' : 'button--primary'}`} disabled={isEstimateSaving || isLifecycleSaving} onClick={handleEstimateSubmit} type="button">
+                          <Save size={17} aria-hidden="true" />
+                          {isEstimateSaving ? 'Saving…' : 'Save estimate only'}
+                        </button>
+                      </div>
                     </form>
                   ) : (
                     <p className="estimate-panel__note">{activity.responsible
@@ -1152,6 +1159,7 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
                       : 'Only the responsible translator can update this estimate.'}</p>
                   )}
                   {estimateError && <p className="form-alert" id="estimate-error" role="alert">{estimateError}</p>}
+                  {lifecycleError && <p className="form-alert" id="weekly-send-error" role="alert">{lifecycleError}</p>}
                   {estimateSuccess && <p aria-live="polite" className="form-success" role="status">{estimateSuccess}</p>}
                   {activity.currentWeekEstimate && (
                     <p className="estimate-panel__note">
@@ -1206,43 +1214,6 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
                         </div>
                       </div>
                     )}
-                  </section>
-                )}
-
-                {(activity.status === 'ASSIGNED' || activity.status === 'IN_PROGRESS') && activity.responsible
-                  && activity.permissions?.canSubmitWeeklyVersion && !hasPendingCorrection && (
-                  <section className="next-step-panel next-step-panel--weekly lifecycle-panel" aria-labelledby="weekly-submit-title" id="weekly-submit">
-                    <div className="section-heading document-step-heading">
-                      <div>
-                        <h2 id="weekly-submit-title">This week's version</h2>
-                        <p>Send the current PDF or DOCX for checking without finishing. Daily work stays open; you can keep recording pages until the final version.</p>
-                      </div>
-                      <form className="document-upload-form weekly-send-form" onSubmit={(event) => void handleDocumentSubmit(event, 'weekly')}>
-                        <div className="field-group">
-                          <label htmlFor="weekly-send-estimate">1. Weekly estimate · pages remaining</label>
-                          <input id="weekly-send-estimate" inputMode="decimal" onChange={(event) => { setEstimateValue(event.target.value); setLifecycleError(null) }} placeholder="e.g. 12" value={estimateValue} />
-                        </div>
-                        <div className="field-group">
-                          <label htmlFor="weekly-translation-document">2. Weekly translation document · PDF or DOCX, up to 10 MiB</label>
-                          <div className="document-file-picker">
-                            <input
-                              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                              className="sr-only"
-                              disabled={isLifecycleSaving}
-                              id="weekly-translation-document"
-                              onChange={(event) => { setWeeklyFile(event.target.files?.[0] ?? null); setLifecycleError(null) }}
-                              type="file"
-                            />
-                            <label className="button button--secondary" htmlFor="weekly-translation-document">Choose file</label>
-                            <span className="document-file-picker__name">{weeklyFile?.name ?? 'No file selected'}</span>
-                          </div>
-                        </div>
-                        <button className="button button--primary" disabled={isLifecycleSaving} type="submit">
-                          <FileUp aria-hidden="true" size={17} />
-                          {isLifecycleSaving ? 'Sending…' : '3. Save estimate and send version'}
-                        </button>
-                      </form>
-                    </div>
                   </section>
                 )}
 
