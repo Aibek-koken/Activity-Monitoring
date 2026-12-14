@@ -39,17 +39,19 @@ const helpByRole: Record<Role, { heading: string; items: string[] }> = {
   TRANSLATOR: {
     heading: 'Translator guide',
     items: [
-      'Activities lists the work assigned to you. Open an activity to record pages and time.',
-      'The activity page is split into Overview, Daily record, Weekly estimate and Versions so each task has its own place.',
-      'Reminders and correction notices open the exact section where you can act.',
+      'Activities lists your work. New assignments appear first and lose their green marker after you open them.',
+      'Overview shows the status and next step. Daily record is where you enter pages and time worked.',
+      'Weekly estimate holds the remaining-page history. In Versions, enter this week’s estimate, choose a PDF or DOCX, then send both for checking.',
+      'After finishing the whole activity, submit the final file in Versions. Correction notices lead to the returned version and editor feedback.',
     ],
   },
   CHIEF_EDITOR: {
     heading: 'Chief Editor guide',
     items: [
-      'Review queue lists open versions across all projects assigned to you.',
+      'Review queue lists open versions across your projects, newest first. Green means you have not opened that version; red means its checking time is nearly over.',
       'Workload compares the known queue hours with the weekly time you can review.',
-      'My projects shows your responsible and assisting roles.',
+      'Projects shows your responsible and assisting roles. A marker on a project means at least one review inside needs attention.',
+      'Each project has at most one responsible Chief Editor and may have supporting editors. Your own number of projects has no fixed cap; workload shows open reviews and estimated hours.',
       'Open a version to read the document, save marks, set checking time and record one decision.',
     ],
   },
@@ -70,8 +72,8 @@ const helpByPage: Record<string, string[]> = {
     'Open a row to see the next action for that activity.',
   ],
   'Activity overview': [
-    'This page shows identity, status and the next permitted action.',
-    'Use the section navigation to record work, update the estimate or send a version.',
+    'This page shows the activity status, progress and your next permitted action.',
+    'Use the tabs above: Daily record for pages and time, Weekly estimate for remaining-page history, Versions to send files or read correction feedback.',
   ],
   'Daily record': [
     'Record pages and time for today or a past date.',
@@ -82,7 +84,8 @@ const helpByPage: Record<string, string[]> = {
     'The estimate history shows one point per week; a missing week is a gap, not zero.',
   ],
   Versions: [
-    'Weekly and final versions stay distinct.',
+    'For a weekly version, enter remaining pages, choose a PDF or DOCX up to 10 MiB, then send. The estimate and file save together.',
+    'Weekly and final versions stay distinct. Finish the activity before sending a final version.',
     'Corrections show the editor’s feedback and pages to redo before you upload a corrected file.',
   ],
   'Review queue': [
@@ -288,7 +291,7 @@ export function WorkspaceLayout({ role, title, navItems = [], children }: Worksp
           <button className="app-topbar__tool" ref={helpTrigger} type="button" onClick={() => setHelpOpen(true)}>
             <CircleHelp size={18} aria-hidden="true" /><span>Help</span>
           </button>
-          {(role === 'TRANSLATOR' || role === 'PROJECT_MANAGER') && <TranslatorNotificationCenter />}
+          {(role === 'TRANSLATOR' || role === 'PROJECT_MANAGER' || role === 'CHIEF_EDITOR') && <TranslatorNotificationCenter />}
           <div className="app-account-wrap" ref={accountWrap}>
             <button
               aria-expanded={accountOpen}

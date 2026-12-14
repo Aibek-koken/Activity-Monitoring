@@ -44,9 +44,7 @@ export function ManagerNewActivityPage() {
     const errors: Partial<Record<ActivityField, string>> = {}
     if (!values.number.trim()) errors.number = 'Enter an activity number.'
     if (!values.name.trim()) errors.name = 'Enter an activity name.'
-    if (!values.startDate) errors.startDate = 'Choose a start date.'
-    if (!values.dueDate) errors.dueDate = 'Choose a due date.'
-    else if (values.startDate && values.dueDate < values.startDate) errors.dueDate = 'Due date must be on or after the start date.'
+    if (values.startDate && values.dueDate && values.dueDate < values.startDate) errors.dueDate = 'Due date must be on or after the start date.'
     return errors
   }
 
@@ -73,13 +71,13 @@ export function ManagerNewActivityPage() {
       const activity = await projectManagerApi.createActivity(id, {
         number: number.trim(),
         name: name.trim(),
-        startDate,
-        dueDate,
+        startDate: startDate || null,
+        dueDate: dueDate || null,
         responsibleTranslatorId: responsibleId ? Number(responsibleId) : null,
         assistantTranslatorIds: assistantIds,
       })
       await reload()
-      navigate(`/project-manager/projects/${id}`, { state: { createdActivityNumber: activity.number } })
+      navigate(`/project-manager/projects/${id}/activities/${activity.id}/${activity.status === 'DRAFT' ? 'edit' : 'progress'}`)
     } catch (caught) {
       const message = caught instanceof ApiError ? caught.message : 'Activity could not be created. Try again.'
       if (/activity with this number already exists/i.test(message)) {
@@ -102,7 +100,7 @@ export function ManagerNewActivityPage() {
           { label: project?.name ?? 'Project', to: `/project-manager/projects/${id}` },
           { label: 'New activity' },
         ]}
-        description="Create the activity and assign its team in one step. Save a draft if the team is not ready."
+        description="Save a draft now, or enter both dates and a responsible translator to activate it."
         sectionNav={project ? projectSections(id) : undefined}
         title={project ? `${project.name} — New activity` : 'New activity'}
       >
@@ -120,7 +118,7 @@ export function ManagerNewActivityPage() {
             <div className="section-heading-v2">
               <div>
                 <h2>Activity details</h2>
-                <p>Planned dates are not daily work records. A past start date is allowed; the due date must be on or after it.</p>
+                <p>Dates may be added later. An activity becomes active when both dates and a responsible translator are set.</p>
               </div>
             </div>
             <div className="filter-bar__grid activity-create-fields">
@@ -154,7 +152,7 @@ export function ManagerNewActivityPage() {
             {formError && <p className="form-alert" role="alert">{formError}</p>}
             <button className="button button--primary" data-primary-action="true" disabled={saving} type="submit">
               <Plus size={17} aria-hidden="true" />
-              {saving ? 'Creating…' : responsibleId ? 'Create and assign' : 'Save draft activity'}
+              {saving ? 'Creating…' : responsibleId && startDate && dueDate ? 'Create and assign' : 'Save draft activity'}
             </button>
           </form>
         )}

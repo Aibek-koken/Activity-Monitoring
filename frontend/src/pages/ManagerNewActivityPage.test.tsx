@@ -19,12 +19,12 @@ function renderPage() {
 
 describe('new activity validation', () => {
   afterEach(cleanup)
-  it('marks each empty field, focuses the first one, and clears errors as fields are fixed', () => {
+  it('requires an identity but permits missing draft dates', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Save draft activity' }))
     expect(field('number')).toHaveFocus()
-    for (const id of ['number', 'name', 'start-date', 'due-date']) expect(field(id)).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByText('Choose a due date.')).toBeInTheDocument()
+    for (const id of ['number', 'name']) expect(field(id)).toHaveAttribute('aria-invalid', 'true')
+    for (const id of ['start-date', 'due-date']) expect(field(id)).toHaveAttribute('aria-invalid', 'false')
     fireEvent.change(field('number'), { target: { value: 'EL-1' } })
     expect(field('number')).toHaveAttribute('aria-invalid', 'false')
   })

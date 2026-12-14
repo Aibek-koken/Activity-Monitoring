@@ -6,6 +6,7 @@ import com.easylang.activitymonitoring.repository.*;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,12 +29,13 @@ public class ManagerProjectService {
     private final UserRepository users;
     private final ProjectChiefEditorRepository projectChiefEditors;
     private final ReviewRepository reviews;
+    private final NotificationWriter notificationWriter;
     private final Clock clock;
 
     public ManagerProjectService(ProjectRepository projects, ActivityRepository activities,
                                  ActivityTranslatorRepository assignments, WorkRecordRepository workRecords,
                                  UserRepository users, ProjectChiefEditorRepository projectChiefEditors,
-                                 ReviewRepository reviews, Clock clock) {
+                                 ReviewRepository reviews, NotificationWriter notificationWriter, Clock clock) {
         this.projects = projects;
         this.activities = activities;
         this.assignments = assignments;
@@ -41,6 +43,7 @@ public class ManagerProjectService {
         this.users = users;
         this.projectChiefEditors = projectChiefEditors;
         this.reviews = reviews;
+        this.notificationWriter = notificationWriter;
         this.clock = clock;
     }
 
@@ -102,7 +105,7 @@ public class ManagerProjectService {
         Project project = ownedProject(managerId, projectId);
         String number = required(request.number(), 40, "Activity number");
         String name = required(request.name(), 220, "Activity name");
-        validateDates(request.startDate(), request.dueDate(), true);
+        validateDates(request.startDate(), request.dueDate(), false);
         List<Long> assistantIds = validatedAssistantIds(request.responsibleTranslatorId(), request.assistantTranslatorIds());
         if (activities.existsByActivityNumberIgnoreCase(number)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An activity with this number already exists");
@@ -118,6 +121,7 @@ public class ManagerProjectService {
         if (request.responsibleTranslatorId() != null) {
             assignResponsibleInternal(activity, request.responsibleTranslatorId());
             assistantIds.stream().sorted().forEach(id -> assignAssistantInternal(activity, id));
+            if (activity.getStatus() == ActivityStatus.ASSIGNED) notifyAssignedTeam(activity);
         }
         return toActivity(activity);
     }
@@ -132,11 +136,17 @@ public class ManagerProjectService {
         }
         String number = required(request.number(), 40, "Activity number");
         String name = required(request.name(), 220, "Activity name");
-        validateDates(request.startDate(), request.dueDate(), false);
+        validateDates(request.startDate(), request.dueDate(), activity.getStatus() != ActivityStatus.DRAFT);
         if (!activity.getActivityNumber().equalsIgnoreCase(number) && activities.existsByActivityNumberIgnoreCase(number)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An activity with this number already exists");
         }
         activity.updateDetails(number, name, request.startDate(), request.dueDate());
+        if (activity.getStatus() == ActivityStatus.DRAFT && activity.hasPlannedDates()
+                && assignments.existsByActivityIdAndResponsibleTrue(activityId)) {
+            ensureDraftTeamCapacity(activityId);
+            activity.assignResponsible();
+            notifyAssignedTeam(activity);
+        }
         activity.useVolumeUnit(VolumeUnit.PAGES);
         try {
             activities.flush();
@@ -201,6 +211,7 @@ public class ManagerProjectService {
         Activity activity = lockedActivity(projectId, activityId);
         assignResponsibleInternal(activity, request.responsibleTranslatorId());
         assistantIds.stream().sorted().forEach(id -> assignAssistantInternal(activity, id));
+        if (activity.getStatus() == ActivityStatus.ASSIGNED) notifyAssignedTeam(activity);
         return toActivity(activity);
     }
 
@@ -212,7 +223,11 @@ public class ManagerProjectService {
         }
         ownedProject(managerId, projectId);
         Activity activity = lockedActivity(projectId, activityId);
+        requireOpenTeam(activity);
         assignAssistantInternal(activity, request.translatorId());
+        ActivityTranslator added = assignments.findByActivityIdAndTranslatorId(activityId, request.translatorId()).orElseThrow();
+        notificationWriter.insertInCurrentTransaction(Notification.assignment(
+                added.getTranslator(), activity, added.getId(), clock.instant()));
         return toActivity(activity);
     }
 
@@ -242,19 +257,19 @@ public class ManagerProjectService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose an active translator"));
         int activeCount = assignments.findActiveResponsibleActivityIds(translator.getId(), ACTIVE_RESPONSIBLE,
                 LocalDate.now(clock)).size();
-        if (activeCount >= 5) {
+        if (activity.hasPlannedDates() && activeCount >= 5) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This translator already has 5 active responsible activities");
         }
         if (assignments.existsByActivityIdAndTranslatorId(activityId, translator.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This translator is already assigned to the activity");
         }
         assignments.saveAndFlush(new ActivityTranslator(activity, translator, true, LocalDate.now(clock)));
-        activity.assignResponsible();
+        if (activity.hasPlannedDates()) activity.assignResponsible();
         activities.flush();
     }
 
     private void assignAssistantInternal(Activity activity, Long translatorId) {
-        requireOpenTeam(activity);
+        if (activity.getStatus() != ActivityStatus.DRAFT) requireOpenTeam(activity);
         User translator = users.findByIdForUpdate(translatorId)
                 .filter(user -> user.isActive() && user.getRole() == Role.TRANSLATOR)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose an active translator"));
@@ -263,10 +278,33 @@ public class ManagerProjectService {
         }
         int activeCount = assignments.findActiveAssistantActivityIds(translatorId, ACTIVE_RESPONSIBLE,
                 LocalDate.now(clock)).size();
-        if (activeCount >= 10) {
+        if (activity.hasPlannedDates() && activeCount >= 10) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This translator already has 10 active assisting activities");
         }
         assignments.saveAndFlush(new ActivityTranslator(activity, translator, false, LocalDate.now(clock)));
+    }
+
+    private void notifyAssignedTeam(Activity activity) {
+        assignments.findByActivityId(activity.getId()).forEach(assignment -> notificationWriter.insertInCurrentTransaction(
+                Notification.assignment(assignment.getTranslator(), activity, assignment.getId(), clock.instant())));
+    }
+
+    private void ensureDraftTeamCapacity(Long activityId) {
+        for (ActivityTranslator assignment : assignments.findByActivityId(activityId).stream()
+                .sorted(Comparator.comparing(value -> value.getTranslator().getId())).toList()) {
+            users.findByIdForUpdate(assignment.getTranslator().getId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Assigned translator is unavailable"));
+            int active = assignment.isResponsible()
+                    ? assignments.findActiveResponsibleActivityIds(assignment.getTranslator().getId(),
+                            ACTIVE_RESPONSIBLE, LocalDate.now(clock)).size()
+                    : assignments.findActiveAssistantActivityIds(assignment.getTranslator().getId(),
+                            ACTIVE_RESPONSIBLE, LocalDate.now(clock)).size();
+            int limit = assignment.isResponsible() ? 5 : 10;
+            if (active >= limit) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "A translator on this draft has reached the active assignment limit");
+            }
+        }
     }
 
     private Map<Long, User> validatedChiefEditors(Long responsibleId, List<Long> additionalIds) {
@@ -353,8 +391,7 @@ public class ManagerProjectService {
 
     private void validateDates(LocalDate startDate, LocalDate dueDate, boolean required) {
         if ((required && (startDate == null || dueDate == null))
-                || (startDate == null) != (dueDate == null)
-                || (startDate != null && startDate.isAfter(dueDate))) {
+                || (startDate != null && dueDate != null && startDate.isAfter(dueDate))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid start and due date");
         }
     }

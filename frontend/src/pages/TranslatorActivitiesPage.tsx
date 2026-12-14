@@ -18,6 +18,7 @@ function dateParam(value: string | null): string {
 }
 
 function nextAction(activity: ActivitySummary): string {
+  if (activity.weeklyVersionUnderChecking) return 'Weekly version under checking'
   if (activity.status === 'CORRECTION_REQUIRED') return 'Review corrections'
   if (activity.status === 'FINISHED') return activity.responsible ? 'Submit final version' : 'View finished work'
   if (activity.status === 'UNDER_CHECKING' || activity.status === 'CORRECTED') return 'View checking status'
@@ -93,6 +94,12 @@ export function TranslatorActivitiesPage() {
     }, 220)
     return () => window.clearTimeout(handle)
   }, [loadActivities, query])
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) void loadActivities(query) }
+    const timer = window.setInterval(refresh, 15000)
+    window.addEventListener('focus', refresh)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, [loadActivities, query])
 
   useEffect(() => {
     if (isLoading) return
@@ -111,11 +118,13 @@ export function TranslatorActivitiesPage() {
   const visibleActivities = useMemo(() => activities
     .filter((activity) => (
       (assignment === 'all' || activity.responsible === (assignment === 'responsible'))
-      && (status ? activity.status === status : activity.status !== 'UNDER_CHECKING')
+      && (!status || activity.status === status)
       && (!assignedFrom || activity.assignedDate >= assignedFrom)
       && (!assignedTo || activity.assignedDate <= assignedTo)
     ))
     .sort((a, b) => {
+      if (a.newAssignment !== b.newAssignment) return Number(Boolean(b.newAssignment)) - Number(Boolean(a.newAssignment))
+      if (a.newAssignment && b.newAssignment) return (b.attentionAt ?? '').localeCompare(a.attentionAt ?? '')
       const rank = (activity: ActivitySummary) => {
         if ((activity.status === 'ASSIGNED' || activity.status === 'IN_PROGRESS')
           && activity.progress?.lastRecordDate !== today) return 0
@@ -123,15 +132,9 @@ export function TranslatorActivitiesPage() {
         if (activity.status === 'FINISHED') return 2
         return 3
       }
-      return rank(a) - rank(b) || a.activityNumber.localeCompare(b.activityNumber)
+      return rank(a) - rank(b) || b.id - a.id
     }),
   [activities, assignment, status, assignedFrom, assignedTo, today])
-  const hasHiddenUnderCheckingActivities = !status && activities.some((activity) => (
-    activity.status === 'UNDER_CHECKING'
-    && (assignment === 'all' || activity.responsible === (assignment === 'responsible'))
-    && (!assignedFrom || activity.assignedDate >= assignedFrom)
-    && (!assignedTo || activity.assignedDate <= assignedTo)
-  ))
 
   useEffect(() => {
     if (isLoading || error || location.hash !== '#daily-entry') return
@@ -337,7 +340,7 @@ export function TranslatorActivitiesPage() {
             <div className="field-group">
               <label htmlFor="activity-status-filter">Status</label>
               <select id="activity-status-filter" onChange={(event) => setDraftStatus(event.target.value as ActivityStatus | '')} value={draftStatus}>
-                <option value="">Exclude under checking</option>
+                <option value="">All statuses</option>
                 {(Object.entries(activityStatusLabels) as [ActivityStatus, string][]).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
@@ -389,12 +392,8 @@ export function TranslatorActivitiesPage() {
 
         {!isLoading && !error && visibleActivities.length === 0 && (
           <section className="empty-state">
-            <h2>{hasHiddenUnderCheckingActivities
-              ? 'No current activities'
-              : query.trim() || hasAdvancedFilters ? 'No matching activities' : assignment !== 'all' ? 'No activities in this role' : 'No assigned activities'}</h2>
-            <p>{hasHiddenUnderCheckingActivities
-              ? 'Activities under checking are hidden from the current view. Choose Under checking in the status filter to see them.'
-              : query.trim()
+            <h2>{query.trim() || hasAdvancedFilters ? 'No matching activities' : assignment !== 'all' ? 'No activities in this role' : 'No assigned activities'}</h2>
+            <p>{query.trim()
               ? 'Try a different activity number or name.'
               : hasAdvancedFilters ? 'Try a different status or assigned-date range.'
               : assignment !== 'all' ? 'Choose another assignment filter to see your activities.' : 'Assigned translation work will appear here.'}</p>
@@ -421,7 +420,9 @@ export function TranslatorActivitiesPage() {
                     <small>{activity.responsible ? 'Responsible' : 'Assisting'}</small>
                   </span>
                   <span className="activity-row__meta">
+                    {activity.newAssignment && <span className="attention-badge attention-badge--new">New</span>}
                     <StatusBadge status={activity.status} />
+                    {activity.weeklyVersionUnderChecking && <span className="attention-badge attention-badge--checking">Version sent</span>}
                   </span>
                   <span className="activity-row__progress">
                     <strong>{hasRecords ? formatPages(total) : total == null ? 'Not reported' : '—'}</strong>

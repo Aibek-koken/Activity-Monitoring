@@ -187,7 +187,8 @@ public class ReminderService {
                             && !weeklySubmittedIds.contains(notification.getActivity().getId());
                     case CORRECTION_REQUESTED -> notification.getActivity() != null
                             && correctionResponsibleIds.contains(notification.getActivity().getId());
-                    case RECORD_EDIT_REQUESTED, RECORD_EDIT_APPROVED, RECORD_EDIT_REJECTED -> false;
+                    case RECORD_EDIT_REQUESTED, RECORD_EDIT_APPROVED, RECORD_EDIT_REJECTED,
+                         ACTIVITY_ASSIGNED, REVIEW_ASSIGNED -> false;
                 })
                 .map(this::toResponse)
                 .toList();

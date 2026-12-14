@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ActivityTranslatorRepository extends JpaRepository<ActivityTranslator, Long> {
+    List<ActivityTranslator> findByActivityId(Long activityId);
     @Query("select assignment from ActivityTranslator assignment where assignment.translator.id = :translatorId and assignment.activity.id in :activityIds")
     List<ActivityTranslator> findForActivityList(@Param("translatorId") Long translatorId,
                                                   @Param("activityIds") Collection<Long> activityIds);

@@ -26,7 +26,7 @@ Review files default to `backend/data/review-documents` when Maven is started fr
 DOCUMENT_STORAGE_ROOT=/absolute/private/easylang-review-documents mvn spring-boot:run
 ```
 
-The validated file limit defaults to 20 MiB (`DOCUMENT_STORAGE_MAX_SIZE_BYTES=20971520`). Spring's multipart transport limits default to 21 MB per file and 22 MB per request and can be overridden with `DOCUMENT_STORAGE_MULTIPART_MAX_FILE_SIZE` and `DOCUMENT_STORAGE_MULTIPART_MAX_REQUEST_SIZE`. Production storage needs its own access controls, persistence, backup, and restore policy alongside PostgreSQL.
+The validated file limit defaults to 10 MiB (`DOCUMENT_STORAGE_MAX_SIZE_BYTES=10485760`). Spring's multipart transport limits default to 10 MB per file and 11 MB per request and can be overridden with `DOCUMENT_STORAGE_MULTIPART_MAX_FILE_SIZE` and `DOCUMENT_STORAGE_MULTIPART_MAX_REQUEST_SIZE`. Production storage needs its own access controls, persistence, backup, and restore policy alongside PostgreSQL.
 
 ## 3. Frontend
 

@@ -9,7 +9,7 @@ import { TranslatorReviewHistory } from '../components/TranslatorReviewHistory'
 import { useUnsavedChanges } from '../components/UnsavedChanges'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { activityStatusLabels, formatCheckingTime, formatDate, formatDateTimeInAlmaty, formatPages, formatVolume, formatWeekRange, formatWorkHours, statusClassName, toNumberOrNull } from '../lib/activity-format'
-import { ApiError, editRequestApi, translatorActivityApi } from '../lib/api'
+import { ApiError, editRequestApi, reminderApi, translatorActivityApi } from '../lib/api'
 import type { WorkRecordEditRequest } from '../types/edit-request'
 import { latestAllowedRecordDateString, todayLocalDateString } from '../lib/date'
 import { validateRecordDate, validateTranslatedVolume, validateWorkTime } from '../lib/validation'
@@ -253,6 +253,7 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
     try {
       const loadedActivity = await translatorActivityApi.get(parsedId)
       setActivity(loadedActivity)
+      void reminderApi.markActivitySeen(parsedId).catch(() => {})
       void loadEditRequests()
       if (loadedActivity.responsible) {
         void loadReviews(parsedId)
@@ -553,6 +554,15 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
       setLifecycleSuccess(null)
       return
     }
+    if (file.size > 10 * 1024 * 1024) {
+      setLifecycleError('Choose a PDF or DOCX no larger than 10 MiB.')
+      return
+    }
+    const weeklyEstimate = estimateValue.trim()
+    if (action === 'weekly' && (!/^\d{1,12}(?:\.\d{1,2})?$/.test(weeklyEstimate) || !Number.isFinite(Number(weeklyEstimate)))) {
+      setLifecycleError('Enter the pages remaining this week before sending the file.')
+      return
+    }
 
     setIsLifecycleSaving(true)
     setLifecycleError(null)
@@ -561,7 +571,7 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
       const updated = action === 'submit'
         ? await translatorActivityApi.submitForChecking(activity.id, file)
         : action === 'weekly'
-          ? await translatorActivityApi.submitWeeklyVersion(activity.id, file)
+          ? await translatorActivityApi.submitWeeklyVersionWithEstimate(activity.id, Number(weeklyEstimate), file)
           : await translatorActivityApi.resubmitForChecking(activity.id, file)
       setActivity(updated)
       setSubmissionFile(null)
@@ -581,7 +591,9 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
         tone: 'success',
       })
       flash(action === 'resubmit' ? 'correction' : 'activity-identity', action === 'weekly' ? 'Sent' : 'Submitted')
-      if (action !== 'weekly') {
+      if (action === 'weekly') {
+        navigate('/translator', { state: { highlightActivityId: activity.id, highlightBadge: 'Sent', highlightTone: 'saved' } })
+      } else {
         setShowReceipt(true)
         navigate(`/translator/activities/${activity.id}/overview${location.search}`, { replace: true })
       }
@@ -842,20 +854,6 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
 
                     <NotReportedRow items={missingItems} />
 
-                    <div className="overview-links">
-                      <Link className="overview-link" to={sectionLink('daily')}>
-                        <strong>Daily record</strong>
-                        <span>Record pages and time, or request an edit to a past record.</span>
-                      </Link>
-                      <Link className="overview-link" to={sectionLink('estimate')}>
-                        <strong>Weekly estimate</strong>
-                        <span>Report the pages remaining this week and review past points.</span>
-                      </Link>
-                      <Link className="overview-link" to={sectionLink('versions')}>
-                        <strong>Versions</strong>
-                        <span>Send weekly or final files, open corrections and review history.</span>
-                      </Link>
-                    </div>
                   </div>
                 )}
               </>
@@ -1219,9 +1217,13 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
                         <h2 id="weekly-submit-title">This week's version</h2>
                         <p>Send the current PDF or DOCX for checking without finishing. Daily work stays open; you can keep recording pages until the final version.</p>
                       </div>
-                      <form className="document-upload-form" onSubmit={(event) => void handleDocumentSubmit(event, 'weekly')}>
+                      <form className="document-upload-form weekly-send-form" onSubmit={(event) => void handleDocumentSubmit(event, 'weekly')}>
                         <div className="field-group">
-                          <label htmlFor="weekly-translation-document">Weekly translation document</label>
+                          <label htmlFor="weekly-send-estimate">1. Weekly estimate · pages remaining</label>
+                          <input id="weekly-send-estimate" inputMode="decimal" onChange={(event) => { setEstimateValue(event.target.value); setLifecycleError(null) }} placeholder="e.g. 12" value={estimateValue} />
+                        </div>
+                        <div className="field-group">
+                          <label htmlFor="weekly-translation-document">2. Weekly translation document · PDF or DOCX, up to 10 MiB</label>
                           <div className="document-file-picker">
                             <input
                               accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -1237,7 +1239,7 @@ export function TranslatorActivityDetailPage({ section = 'overview' }: { section
                         </div>
                         <button className="button button--primary" disabled={isLifecycleSaving} type="submit">
                           <FileUp aria-hidden="true" size={17} />
-                          {isLifecycleSaving ? 'Sending…' : 'Send weekly version'}
+                          {isLifecycleSaving ? 'Sending…' : '3. Save estimate and send version'}
                         </button>
                       </form>
                     </div>

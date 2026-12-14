@@ -46,7 +46,7 @@ Production variables (values are not stored in Git):
 | `ALLOWED_ORIGINS` | Exact Vercel production origins |
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | PostgreSQL connection, referencing the Railway Postgres service |
 | `DOCUMENT_STORAGE_ROOT=/data/easylang-documents` | Persistent volume mount |
-| `DOCUMENT_STORAGE_MAX_SIZE_BYTES=20971520` | 20 MiB validated upload limit |
+| `DOCUMENT_STORAGE_MAX_SIZE_BYTES=10485760` | 10 MiB validated upload limit |
 | `BUSINESS_ZONE=Asia/Almaty` | Business date boundary |
 | `REMINDER_SCHEDULING_ENABLED=true` | In-app reminder scheduling |
 | `FORWARD_HEADERS_STRATEGY=framework` | Trusts Railway/Vercel proxy headers for HTTPS |

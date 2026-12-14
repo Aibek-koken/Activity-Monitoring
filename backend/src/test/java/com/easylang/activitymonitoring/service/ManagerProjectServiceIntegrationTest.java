@@ -11,6 +11,8 @@ import com.easylang.activitymonitoring.model.VolumeUnit;
 import com.easylang.activitymonitoring.repository.ActivityRepository;
 import com.easylang.activitymonitoring.repository.UserRepository;
 import com.easylang.activitymonitoring.repository.WorkRecordRepository;
+import com.easylang.activitymonitoring.repository.NotificationRepository;
+import com.easylang.activitymonitoring.model.NotificationType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -30,6 +32,26 @@ class ManagerProjectServiceIntegrationTest {
     @Autowired private UserRepository users;
     @Autowired private ActivityRepository activities;
     @Autowired private WorkRecordRepository workRecords;
+    @Autowired private NotificationRepository notifications;
+
+    @Test
+    void draftWithTranslatorAndMissingDateActivatesOnlyWhenDatesAreComplete() {
+        Long managerId = users.findByEmailIgnoreCase("manager@easylang.local").orElseThrow().getId();
+        User translator = users.save(new User("draft-date-translator@easylang.local", "DT", "Draft Date Translator", "unused", Role.TRANSLATOR));
+        ProjectItem project = service.createProject(managerId, new CreateProjectRequest("Dates Later Project"));
+        ActivityItem draft = service.createActivity(managerId, project.id(), new CreateActivityRequest(
+                "DATE-LATER-1", "Draft text", LocalDate.of(2026, 12, 1), null, translator.getId(), List.of()));
+        assertEquals(ActivityStatus.DRAFT, draft.status());
+        assertEquals(translator.getId(), draft.responsibleTranslatorId());
+        assertTrue(notifications.findUnreadByUser(translator.getId()).stream()
+                .noneMatch(item -> item.getType() == NotificationType.ACTIVITY_ASSIGNED));
+
+        ActivityItem active = service.updateActivity(managerId, project.id(), draft.id(), new UpdateActivityRequest(
+                "DATE-LATER-1", "Draft text", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 5)));
+        assertEquals(ActivityStatus.ASSIGNED, active.status());
+        assertEquals(1, notifications.findUnreadByUser(translator.getId()).stream()
+                .filter(item -> item.getType() == NotificationType.ACTIVITY_ASSIGNED).count());
+    }
 
     @Test
     void createsProjectAndDraftThenAssignsOneResponsibleTranslator() {
@@ -108,6 +130,13 @@ class ManagerProjectServiceIntegrationTest {
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
                 () -> service.assignResponsible(managerId, project.id(), sixth.id(),
                         new AssignResponsibleRequest(translatorId))).getStatusCode());
+        ActivityItem datedLater = service.createActivity(managerId, project.id(),
+                new CreateActivityRequest("QUOTA-7", "Later text", null, null, translatorId, List.of()));
+        assertEquals(ActivityStatus.DRAFT, datedLater.status());
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> service.updateActivity(managerId, project.id(), datedLater.id(),
+                        new UpdateActivityRequest("QUOTA-7", "Later text", LocalDate.now(), LocalDate.now())))
+                .getStatusCode());
     }
 
     @Test

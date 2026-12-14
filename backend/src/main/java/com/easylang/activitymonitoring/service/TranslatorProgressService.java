@@ -8,6 +8,7 @@ import com.easylang.activitymonitoring.model.ActivityTranslator;
 import com.easylang.activitymonitoring.model.Review;
 import com.easylang.activitymonitoring.model.ReviewKind;
 import com.easylang.activitymonitoring.model.ReviewResult;
+import com.easylang.activitymonitoring.model.Notification;
 import com.easylang.activitymonitoring.model.Role;
 import com.easylang.activitymonitoring.model.WeeklyEstimate;
 import com.easylang.activitymonitoring.repository.ActivityRepository;
@@ -19,6 +20,7 @@ import com.easylang.activitymonitoring.repository.WorkRecordRepository;
 import com.easylang.activitymonitoring.storage.DocumentUploadService;
 import com.easylang.activitymonitoring.storage.UploadedDocument;
 import java.time.Clock;
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -41,6 +43,7 @@ public class TranslatorProgressService {
     private final TranslatorActivityService activityService;
     private final DocumentUploadService documentUploadService;
     private final Clock businessClock;
+    private final NotificationWriter notificationWriter;
 
     public TranslatorProgressService(ActivityRepository activityRepository,
                                      ActivityTranslatorRepository assignmentRepository,
@@ -50,7 +53,7 @@ public class TranslatorProgressService {
                                      ReviewRepository reviewRepository,
                                      TranslatorActivityService activityService,
                                      DocumentUploadService documentUploadService,
-                                     Clock businessClock) {
+                                     Clock businessClock, NotificationWriter notificationWriter) {
         this.activityRepository = activityRepository;
         this.assignmentRepository = assignmentRepository;
         this.estimateRepository = estimateRepository;
@@ -60,6 +63,7 @@ public class TranslatorProgressService {
         this.activityService = activityService;
         this.documentUploadService = documentUploadService;
         this.businessClock = businessClock;
+        this.notificationWriter = notificationWriter;
     }
 
     @Transactional
@@ -133,7 +137,8 @@ public class TranslatorProgressService {
         review.attachDocument(
                 document.storageKey(), document.originalName(), document.contentType(), document.sizeBytes(), document.sha256()
         );
-        reviewRepository.save(review);
+        reviewRepository.saveAndFlush(review);
+        notifyReview(review);
         activity.submitForChecking();
         return activityService.getAssignedActivity(translatorId, activityId);
     }
@@ -177,7 +182,19 @@ public class TranslatorProgressService {
                 document.storageKey(), document.originalName(), document.contentType(), document.sizeBytes(), document.sha256()
         );
         reviewRepository.saveAndFlush(review);
+        notifyReview(review);
         return activityService.getAssignedActivity(translatorId, activityId);
+    }
+
+    @Transactional
+    public ActivityDetailResponse submitWeeklyVersionWithEstimate(Long translatorId, Long activityId,
+                                                                    BigDecimal remainingPages, MultipartFile file) {
+        if (remainingPages == null || remainingPages.signum() < 0 || remainingPages.scale() > 2
+                || remainingPages.precision() - remainingPages.scale() > 12) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid remaining-page estimate");
+        }
+        saveCurrentEstimate(translatorId, activityId, new SaveWeeklyEstimateRequest(remainingPages));
+        return submitWeeklyVersion(translatorId, activityId, file);
     }
 
     @Transactional
@@ -228,6 +245,7 @@ public class TranslatorProgressService {
                 document.storageKey(), document.originalName(), document.contentType(), document.sizeBytes(), document.sha256()
         );
         reviewRepository.saveAndFlush(review);
+        notifyReview(review);
         if (previous.getKind() == ReviewKind.FINAL) {
             activity.resubmitForChecking();
         }
@@ -238,6 +256,11 @@ public class TranslatorProgressService {
         if (reviewRepository.findFirstByActivityIdAndResultIsNullOrderByCycleNumberDesc(activityId).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A version is already under review");
         }
+    }
+
+    private void notifyReview(Review review) {
+        notificationWriter.insertInCurrentTransaction(Notification.reviewAssigned(
+                review.getChiefEditor(), review.getActivity(), review.getId(), businessClock.instant()));
     }
 
     private com.easylang.activitymonitoring.model.User responsibleEditor(Activity activity) {

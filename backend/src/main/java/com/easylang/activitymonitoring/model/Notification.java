@@ -52,6 +52,9 @@ public class Notification {
     @Column(name = "read_at")
     private Instant readAt;
 
+    @Column(name = "seen_at")
+    private Instant seenAt;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -99,6 +102,13 @@ public class Notification {
         }
     }
 
+    public void markSeen(Instant now) {
+        if (seenAt == null) seenAt = now;
+        markRead(now);
+    }
+
+    public Instant getSeenAt() { return seenAt; }
+
     public void delete(Instant now) {
         deletedAt = now;
     }
@@ -111,6 +121,35 @@ public class Notification {
                                           long requestId, LocalDate day, String message, Instant now) {
         Notification notification = new Notification(user, activity, type, day, message, now);
         notification.dedupeKey = "record-edit:" + requestId + ":" + type;
+        return notification;
+    }
+
+    public static Notification assignment(User user, Activity activity, long assignmentId, Instant now) {
+        Notification notification = new Notification(user, activity, NotificationType.ACTIVITY_ASSIGNED,
+                LocalDate.ofInstant(now, java.time.ZoneId.of("Asia/Almaty")),
+                "New activity assigned: " + activity.getActivityNumber(), now);
+        notification.dedupeKey = "assignment:" + assignmentId;
+        return notification;
+    }
+
+    public static Notification assignmentChanged(User user, Activity activity, long assignmentId, Instant now) {
+        Notification notification = assignment(user, activity, assignmentId, now);
+        notification.dedupeKey = "assignment-change:" + assignmentId + ":" + now.toEpochMilli();
+        return notification;
+    }
+
+    public static Notification reviewAssigned(User user, Activity activity, long reviewId, Instant now) {
+        Notification notification = new Notification(user, activity, NotificationType.REVIEW_ASSIGNED,
+                LocalDate.ofInstant(now, java.time.ZoneId.of("Asia/Almaty")),
+                "New version to check: " + activity.getActivityNumber(), now);
+        notification.dedupeKey = "review:" + reviewId + ":assigned:" + user.getId();
+        return notification;
+    }
+
+    public static Notification reviewTransferred(User user, Activity activity, long reviewId,
+                                                 long transferId, Instant now) {
+        Notification notification = reviewAssigned(user, activity, reviewId, now);
+        notification.dedupeKey += ":transfer:" + transferId;
         return notification;
     }
 

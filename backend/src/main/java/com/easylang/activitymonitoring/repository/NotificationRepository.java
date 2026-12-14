@@ -16,6 +16,16 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     boolean existsByDedupeKey(String dedupeKey);
     Optional<Notification> findByDedupeKey(String dedupeKey);
 
+    @Query("select n from Notification n where n.user.id = :userId and n.activity.id = :activityId and n.type = :type and n.seenAt is null and n.deletedAt is null")
+    List<Notification> findUnseenAttention(@Param("userId") Long userId, @Param("activityId") Long activityId,
+                                             @Param("type") NotificationType type);
+
+    @Query("select n from Notification n where n.user.id = :userId and n.type = com.easylang.activitymonitoring.model.NotificationType.REVIEW_ASSIGNED and n.dedupeKey like :keyPrefix and n.seenAt is null and n.deletedAt is null")
+    List<Notification> findUnseenReviewAttention(@Param("userId") Long userId, @Param("keyPrefix") String keyPrefix);
+
+    @Query("select n from Notification n left join fetch n.activity where n.user.id = :userId and n.type = :type and n.seenAt is null and n.deletedAt is null")
+    List<Notification> findUnseenByUserAndType(@Param("userId") Long userId, @Param("type") NotificationType type);
+
     @Modifying
     @Query("update Notification n set n.read = true, n.readAt = :now where n.user.id = :userId and n.deletedAt is null and n.read = false")
     int markAllRead(@Param("userId") Long userId, @Param("now") java.time.Instant now);
@@ -56,7 +66,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
                     and activity.status = com.easylang.activitymonitoring.model.ActivityStatus.CORRECTION_REQUIRED)
                 or n.type in (com.easylang.activitymonitoring.model.NotificationType.RECORD_EDIT_REQUESTED,
                               com.easylang.activitymonitoring.model.NotificationType.RECORD_EDIT_APPROVED,
-                              com.easylang.activitymonitoring.model.NotificationType.RECORD_EDIT_REJECTED)
+                              com.easylang.activitymonitoring.model.NotificationType.RECORD_EDIT_REJECTED,
+                              com.easylang.activitymonitoring.model.NotificationType.ACTIVITY_ASSIGNED,
+                              com.easylang.activitymonitoring.model.NotificationType.REVIEW_ASSIGNED)
               )
             """)
     long countActiveUnread(@Param("userId") Long userId, @Param("today") LocalDate today,

@@ -35,6 +35,7 @@ vi.mock('../lib/api', () => ({
   reminderApi: {
     list: vi.fn(),
     markRead: vi.fn(),
+    markActivitySeen: vi.fn().mockResolvedValue(undefined),
     delete: vi.fn(),
   },
   editRequestApi: { translatorList: vi.fn(), create: vi.fn() },
@@ -48,6 +49,7 @@ vi.mock('../lib/api', () => ({
     resubmitForChecking: vi.fn(),
     submitForChecking: vi.fn(),
     submitWeeklyVersion: vi.fn(),
+    submitWeeklyVersionWithEstimate: vi.fn(),
     updateWorkRecord: vi.fn(),
   },
 }))
@@ -151,6 +153,8 @@ describe('TranslatorActivityDetailPage', () => {
     vi.mocked(reminderApi.list).mockResolvedValue({ reminders: [] })
     vi.mocked(reminderApi.markRead).mockReset()
     vi.mocked(reminderApi.markRead).mockResolvedValue(undefined)
+    vi.mocked(reminderApi.markActivitySeen).mockReset()
+    vi.mocked(reminderApi.markActivitySeen).mockResolvedValue(undefined)
     vi.mocked(editRequestApi.translatorList).mockReset()
     vi.mocked(editRequestApi.translatorList).mockResolvedValue({ requests: [] })
     vi.mocked(editRequestApi.create).mockReset()
@@ -162,6 +166,7 @@ describe('TranslatorActivityDetailPage', () => {
     vi.mocked(translatorActivityApi.saveCurrentEstimate).mockReset()
     vi.mocked(translatorActivityApi.finish).mockReset()
     vi.mocked(translatorActivityApi.submitForChecking).mockReset()
+    vi.mocked(translatorActivityApi.submitWeeklyVersionWithEstimate).mockReset()
     vi.mocked(translatorActivityApi.resubmitForChecking).mockReset()
     vi.mocked(translatorActivityApi.updateWorkRecord).mockReset()
   })
@@ -696,17 +701,17 @@ describe('TranslatorActivityDetailPage', () => {
       submittedAt: '2026-10-23T08:00:00Z',
       annotationCount: 2,
     }] })
-    vi.mocked(translatorActivityApi.submitWeeklyVersion).mockResolvedValue(submitted)
+    vi.mocked(translatorActivityApi.submitWeeklyVersionWithEstimate).mockResolvedValue(submitted)
 
     renderPage('/translator/activities/101/versions')
     await screen.findByRole('heading', { name: "This week's version" })
     const weekly = new File(['%PDF-1.7'], 'week-43.pdf', { type: 'application/pdf' })
-    await user.upload(screen.getByLabelText('Weekly translation document'), weekly)
-    await user.click(screen.getByRole('button', { name: 'Send weekly version' }))
+    await user.type(screen.getByLabelText(/Weekly estimate · pages remaining/), '12')
+    await user.upload(screen.getByLabelText(/Weekly translation document/), weekly)
+    await user.click(screen.getByRole('button', { name: /Save estimate and send version/ }))
 
-    expect(translatorActivityApi.submitWeeklyVersion).toHaveBeenCalledWith(101, weekly)
-    expect(await screen.findByRole('heading', { name: 'Weekly version under checking' })).toBeInTheDocument()
-    expect(screen.getByText(/Keep recording daily work/)).toBeInTheDocument()
+    expect(translatorActivityApi.submitWeeklyVersionWithEstimate).toHaveBeenCalledWith(101, 12, weekly)
+    expect(await screen.findByRole('heading', { name: 'Assigned activities' })).toBeInTheDocument()
   })
 
   it('records rework pages without counting them as first-time translated pages', async () => {

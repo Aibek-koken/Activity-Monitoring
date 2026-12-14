@@ -24,7 +24,7 @@ import { PdfReviewViewer } from '../components/PdfReviewViewer'
 import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { chiefEditorNavigation } from '../components/ChiefEditorNavigation'
 import { formatCheckingTime, formatDate, formatDateTimeInAlmaty, formatPages, toNumberOrNull } from '../lib/activity-format'
-import { ApiError, chiefEditorApi } from '../lib/api'
+import { ApiError, chiefEditorApi, reminderApi } from '../lib/api'
 import { parseCorrectionPages } from '../lib/correction-pages'
 import type { AnnotationKind, AssignedProject, ChiefEditorReview, ReviewAnnotation, ReviewResult, ReviewWorkload } from '../types/review'
 
@@ -102,6 +102,7 @@ export function ChiefEditorReviewDetailPage() {
     try {
       const loaded = await chiefEditorApi.getReview(reviewId)
       setReview(loaded)
+      void reminderApi.markReviewSeen(reviewId).catch(() => {})
       const totalMinutes = loaded.expectedCheckingHours == null ? null : Math.round(Number(loaded.expectedCheckingHours) * 60)
       const loadedHours = totalMinutes == null ? '' : String(Math.floor(totalMinutes / 60))
       const loadedMinutes = totalMinutes == null ? '' : String(totalMinutes % 60)

@@ -43,6 +43,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     long countByChiefEditorIdAndResultIsNull(Long chiefEditorId);
 
+    @Query("select distinct review.activity.id from Review review where review.activity.id in :activityIds and review.result is null and review.kind = com.easylang.activitymonitoring.model.ReviewKind.WEEKLY")
+    List<Long> findOpenWeeklyActivityIds(@Param("activityIds") Collection<Long> activityIds);
+
     List<Review> findByActivityIdOrderByCycleNumberDesc(Long activityId);
 
     Optional<Review> findTopByActivityIdOrderByCycleNumberDesc(Long activityId);

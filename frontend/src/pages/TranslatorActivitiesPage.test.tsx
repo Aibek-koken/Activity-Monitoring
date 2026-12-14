@@ -227,7 +227,7 @@ describe('TranslatorActivitiesPage', () => {
     )
   })
 
-  it('shows finished activities in quick views and hides under-checking activities unless filtered', async () => {
+  it('shows submitted work in quick views and filters it by status', async () => {
     const finishedActivity: ActivitySummary = {
       ...assignedActivities[0],
       activityName: 'Completed policy translation',
@@ -251,14 +251,14 @@ describe('TranslatorActivitiesPage', () => {
 
     expect(screen.getByText('Privacy policy translation')).toBeInTheDocument()
     expect(screen.getByText('Completed policy translation')).toBeInTheDocument()
-    expect(screen.queryByText('Submitted policy translation')).not.toBeInTheDocument()
+    expect(screen.getByText('Submitted policy translation')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Responsible' }))
     expect(screen.getByText('Completed policy translation')).toBeInTheDocument()
-    expect(screen.queryByText('Submitted policy translation')).not.toBeInTheDocument()
+    expect(screen.getByText('Submitted policy translation')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
-    expect(screen.getByLabelText('Status', { selector: '#activity-status-filter' })).toHaveDisplayValue('Exclude under checking')
+    expect(screen.getByLabelText('Status', { selector: '#activity-status-filter' })).toHaveDisplayValue('All statuses')
     fireEvent.change(screen.getByLabelText('Status', { selector: '#activity-status-filter' }), { target: { value: 'UNDER_CHECKING' } })
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
 

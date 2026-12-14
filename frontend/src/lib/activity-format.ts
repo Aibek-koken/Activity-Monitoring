@@ -7,6 +7,7 @@ export const UI_LOCALE = 'en-US'
 export const BUSINESS_TIME_ZONE = 'Asia/Almaty'
 
 export const activityStatusLabels: Record<ActivityStatus, string> = {
+  DRAFT: 'Draft',
   ASSIGNED: 'Assigned',
   IN_PROGRESS: 'In progress',
   FINISHED: 'Finished',

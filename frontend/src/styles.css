@@ -31,6 +31,25 @@
   --radius-control: 10px;
 }
 
+.attention-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.attention-badge--new { color: var(--notification-daily); background: var(--notification-daily-soft); }
+.attention-badge--urgent { color: var(--danger); background: var(--danger-soft); }
+.attention-badge--checking { color: var(--notification-weekly); background: var(--notification-weekly-soft); }
+.status-pill--draft { color: var(--muted); background: var(--surface-subtle); }
+.next-step-panel--weekly .document-step-heading { grid-template-columns: 1fr; }
+.weekly-send-form { display: grid; width: min(100%, 520px); min-width: 0; align-items: stretch; gap: 14px; }
+.weekly-send-form .field-group { min-width: 0; }
+.weekly-send-form > .button { justify-self: start; }
+
 * { box-sizing: border-box; }
 
 html {

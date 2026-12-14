@@ -72,6 +72,9 @@ public class Review {
     @Column(name = "expected_checking_hours", precision = 6, scale = 2)
     private BigDecimal expectedCheckingHours;
 
+    @Column(name = "expected_time_set_at")
+    private Instant expectedTimeSetAt;
+
     @Column(name = "correction_pages")
     private Integer correctionPages;
 
@@ -193,6 +196,8 @@ public class Review {
         return expectedCheckingHours;
     }
 
+    public Instant getExpectedTimeSetAt() { return expectedTimeSetAt; }
+
     public Integer getCorrectionPages() {
         return correctionPages;
     }
@@ -230,13 +235,16 @@ public class Review {
         chiefEditor = replacement;
     }
 
-    public void schedule(BigDecimal hours) {
+    public void schedule(BigDecimal hours, Instant now) {
         requireOpen();
         if (hours == null || hours.signum() <= 0 || hours.compareTo(new BigDecimal("1000.00")) > 0) {
             throw new IllegalArgumentException("Expected checking hours must be between 0 and 1000");
         }
         expectedCheckingHours = hours;
+        expectedTimeSetAt = now;
     }
+
+    public void schedule(BigDecimal hours) { schedule(hours, submittedAt); }
 
     public void close(ReviewResult decision, String feedback, Integer pagesToRedo,
                       Instant decisionTime, LocalDate decisionDate) {

@@ -32,6 +32,7 @@ public class ChiefEditorReviewService {
     private final ActivityRepository activityRepository;
     private final ActivityTranslatorRepository assignmentRepository;
     private final NotificationWriter notificationWriter;
+    private final NotificationHistoryService notificationHistoryService;
     private final ReviewAnnotationService annotationService;
     private final Clock businessClock;
 
@@ -40,6 +41,7 @@ public class ChiefEditorReviewService {
             ActivityRepository activityRepository,
             ActivityTranslatorRepository assignmentRepository,
             NotificationWriter notificationWriter,
+            NotificationHistoryService notificationHistoryService,
             ReviewAnnotationService annotationService,
             Clock businessClock
     ) {
@@ -47,6 +49,7 @@ public class ChiefEditorReviewService {
         this.activityRepository = activityRepository;
         this.assignmentRepository = assignmentRepository;
         this.notificationWriter = notificationWriter;
+        this.notificationHistoryService = notificationHistoryService;
         this.annotationService = annotationService;
         this.businessClock = businessClock;
     }
@@ -64,7 +67,7 @@ public class ChiefEditorReviewService {
     ) {
         Review review = lockedOwnedReview(chiefEditorId, reviewId);
         requireOpen(review);
-        review.schedule(request.expectedCheckingHours().setScale(2, RoundingMode.UNNECESSARY));
+        review.schedule(request.expectedCheckingHours().setScale(2, RoundingMode.UNNECESSARY), businessClock.instant());
         reviewRepository.saveAndFlush(review);
         return toDetail(review);
     }
@@ -102,6 +105,7 @@ public class ChiefEditorReviewService {
                 now,
                 LocalDate.now(businessClock)
         );
+        notificationHistoryService.markReviewSeen(chiefEditorId, reviewId);
         if (request.result() == ReviewResult.CORRECTION_REQUESTED) review.setCorrectionPageNumbers(pageNumbers);
         if (request.result() == ReviewResult.CORRECTION_REQUESTED) {
             ActivityTranslator responsible = assignmentRepository

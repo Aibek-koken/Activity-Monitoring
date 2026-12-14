@@ -75,6 +75,18 @@ class TranslatorProgressServiceTest {
     }
 
     @Test
+    void weeklySendSavesEstimateAndReviewTogether() {
+        Long translatorId = userRepository.findByEmailIgnoreCase("translator@easylang.local").orElseThrow().getId();
+        Long activityId = activityRepository.findByActivityNumber("EL-2026-001").orElseThrow().getId();
+        ActivityDetailResponse result = progressService.submitWeeklyVersionWithEstimate(
+                translatorId, activityId, new BigDecimal("13.00"), validPdf("week.pdf", "combined weekly"));
+        assertEquals(new BigDecimal("13.00"), result.currentWeekEstimate().remainingTextVolume());
+        Review review = reviewRepository.findTopByActivityIdOrderByCycleNumberDesc(activityId).orElseThrow();
+        assertEquals(com.easylang.activitymonitoring.model.ReviewKind.WEEKLY, review.getKind());
+        assertEquals("week.pdf", review.getDocumentOriginalName());
+    }
+
+    @Test
     void correctionResubmissionCreatesNextImmutableReviewCycle() {
         User translator = userRepository.findByEmailIgnoreCase("translator@easylang.local").orElseThrow();
         Activity activity = activityRepository.findByActivityNumber("EL-2026-002").orElseThrow();

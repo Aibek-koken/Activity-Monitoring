@@ -72,7 +72,7 @@ describe('Project Manager project flow', () => {
       responsibleTranslatorId: null, assistantTranslatorIds: [],
     }))
     expect(screen.queryByLabelText('Volume unit')).not.toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: 'Assign team' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Save team' })).toBeInTheDocument()
   })
 
   it('creates an activity together with its responsible and assisting translators', async () => {

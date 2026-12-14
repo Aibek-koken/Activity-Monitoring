@@ -53,6 +53,9 @@ export interface ReviewQueueItem {
   expectedCheckingHours: number | string | null
   hasDocument: boolean
   annotationCount: number
+  newReview?: boolean
+  urgent?: boolean
+  deadlineAt?: string | null
 }
 
 export interface ReviewQueue {

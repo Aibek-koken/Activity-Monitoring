@@ -40,12 +40,16 @@ public class ManagerEditorService {
     private final ReviewRepository reviews;
     private final ReviewTransferRepository transfers;
     private final Clock businessClock;
+    private final NotificationWriter notificationWriter;
+    private final NotificationHistoryService notificationHistoryService;
 
     public ManagerEditorService(ProjectRepository projects, ProjectChiefEditorRepository assignments,
                                 UserRepository users, ChiefEditorDashboardService dashboard,
                                 ChiefEditorAssignmentService assignmentService, EntityManager entityManager,
                                 ActivityRepository activities, ReviewRepository reviews,
-                                ReviewTransferRepository transfers, Clock businessClock) {
+                                ReviewTransferRepository transfers, Clock businessClock,
+                                NotificationWriter notificationWriter,
+                                NotificationHistoryService notificationHistoryService) {
         this.projects = projects;
         this.assignments = assignments;
         this.users = users;
@@ -56,6 +60,8 @@ public class ManagerEditorService {
         this.reviews = reviews;
         this.transfers = transfers;
         this.businessClock = businessClock;
+        this.notificationWriter = notificationWriter;
+        this.notificationHistoryService = notificationHistoryService;
     }
 
     public ManagerProjectsResponse ownedProjects(Long managerId) {
@@ -190,8 +196,11 @@ public class ManagerEditorService {
         var transferredAt = businessClock.instant();
         review.reassignChiefEditor(replacement);
         reviews.saveAndFlush(review);
-        transfers.saveAndFlush(new ReviewTransfer(reviewId, managerId, previousEditorId,
+        ReviewTransfer transfer = transfers.saveAndFlush(new ReviewTransfer(reviewId, managerId, previousEditorId,
                 replacement.getId(), transferredAt));
+        notificationHistoryService.markReviewSeen(previousEditorId, reviewId);
+        notificationWriter.insertInCurrentTransaction(com.easylang.activitymonitoring.model.Notification.reviewTransferred(
+                replacement, review.getActivity(), reviewId, transfer.getId(), transferredAt));
         return new ReviewTransferResponse(reviewId, previousEditorId, replacement.getId(), managerId, transferredAt);
     }
 

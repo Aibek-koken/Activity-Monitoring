@@ -11,6 +11,7 @@ const labels: Record<ReminderType, string> = {
   WEEKLY_SUBMISSION_REMINDER: 'Weekly version', CORRECTION_REQUESTED: 'Correction requested',
   RECORD_EDIT_REQUESTED: 'Edit request', RECORD_EDIT_APPROVED: 'Edit approved',
   RECORD_EDIT_REJECTED: 'Edit declined',
+  ACTIVITY_ASSIGNED: 'New activity', REVIEW_ASSIGNED: 'New review',
 }
 
 const details: Record<ReminderType, string> = {
@@ -21,9 +22,13 @@ const details: Record<ReminderType, string> = {
   RECORD_EDIT_REQUESTED: 'A translator has asked to edit a daily record. Open the request to review the reason and approve or decline it.',
   RECORD_EDIT_APPROVED: 'Your Project Manager approved one edit of the daily record. Open the activity and use the approved edit before it expires.',
   RECORD_EDIT_REJECTED: 'Your Project Manager declined the edit request. Open the activity to review its status and request another edit if needed.',
+  ACTIVITY_ASSIGNED: 'A Project Manager assigned this activity to you. Open it to see the work and planned dates.',
+  REVIEW_ASSIGNED: 'A version is ready for checking. Open it to inspect the document and record a decision.',
 }
 
 function target(item: Reminder, search: string): string {
+  if (item.type === 'REVIEW_ASSIGNED') return item.reviewId ? `/chief-editor/reviews/${item.reviewId}` : '/chief-editor/reviews'
+  if (item.type === 'ACTIVITY_ASSIGNED' && item.activityId) return `/translator/activities/${item.activityId}/overview`
   if (item.type === 'RECORD_EDIT_REQUESTED') return '/project-manager/requests'
   if (!item.activityId) return item.type === 'DAILY_RECORD_REMINDER'
     ? '/translator#daily-entry'
@@ -59,6 +64,17 @@ export function TranslatorNotificationCenter() {
     } catch { setError('Notifications could not be loaded.') }
   }, [])
   useEffect(() => { void load(0) }, [load])
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) void load(0) }
+    const timer = window.setInterval(refresh, 30000)
+    window.addEventListener('focus', refresh)
+    window.addEventListener('easylang:notifications-changed', refresh)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('easylang:notifications-changed', refresh)
+    }
+  }, [load])
   useEffect(() => {
     if (!isOpen) return
     const escape = (event: KeyboardEvent) => {
@@ -154,7 +170,7 @@ export function TranslatorNotificationCenter() {
         <div className="notification-dialog__actions">
           <button className="button button--ghost" onClick={() => void remove(selected.id)} type="button"><Trash2 size={16} /> Delete</button>
           <Link className="button button--primary" onClick={() => { setSelectedId(null); setIsOpen(false) }} to={target(selected, location.search)}>
-            {selected.type === 'RECORD_EDIT_REQUESTED' ? 'Open requests' : 'Open activity'}
+            {selected.type === 'RECORD_EDIT_REQUESTED' ? 'Open requests' : selected.type === 'REVIEW_ASSIGNED' ? 'Open review' : 'Open activity'}
           </Link>
         </div>
       </section>

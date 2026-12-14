@@ -1,6 +1,10 @@
 # State
 
-Last updated: 2026-12-10
+Last updated: 2026-12-14
+
+## Draft, review attention, weekly send, and notifications — 2026-12-14
+
+Implemented Draft activities with optional planned dates and a saved translator team; activation requires both dates and a responsible translator. Manager creation opens the saved activity and Draft now has a visible status. Translator and Chief Editor lists show new work first with green markers that clear only when the corresponding work is opened. Chief Editor reviews turn red at 60 minutes remaining for estimates above one hour, or 10 minutes for shorter estimates; project rows aggregate the markers. Review deadlines begin when checking time is saved and reset when changed. Added assignment and review notifications for both roles, retained notification history, and kept notification read state separate from work-viewed state. Weekly estimate and PDF/DOCX upload now use one transactional endpoint, and the translator returns to the list with a sent confirmation and a visible checking badge. Document uploads default to a 10 MiB cap. Fixed the Overview route highlight, removed duplicate Overview links, and rewrote contextual Help. Added Flyway V17 and updated API, run, and deployment documentation. Verification: backend suite and focused new tests passed (133 tests, 6 skipped); frontend 149/149 passed; lint had 0 errors and 5 existing warnings; production build passed; `git diff --check` passed. Local browser E2E was unavailable because the Docker daemon and local API/web servers were not running. Existing unrelated workspace edits were preserved.
 
 ## Final user story list — 2026-12-10
 

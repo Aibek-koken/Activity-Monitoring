@@ -32,7 +32,7 @@ public class DocumentUploadService {
 
     public DocumentUploadService(
             PrivateDocumentStorageService storage,
-            @Value("${app.document-storage.max-size-bytes:20971520}") long maxSizeBytes
+            @Value("${app.document-storage.max-size-bytes:10485760}") long maxSizeBytes
     ) {
         if (maxSizeBytes <= 0 || maxSizeBytes >= Integer.MAX_VALUE) {
             throw new IllegalArgumentException("Document upload size limit must be between 1 and 2147483646 bytes");

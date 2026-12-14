@@ -361,7 +361,7 @@ class ChiefEditorReviewControllerIntegrationTest {
         Review closed = reviewRepository.findById(review.getId()).orElseThrow();
         assertEquals(ReviewResult.CORRECTION_REQUESTED, closed.getResult());
         assertEquals(2, closed.getCorrectionPages());
-        assertEquals(1, notificationRepository.count());
+        assertEquals(2, notificationRepository.count());
 
         csrf = csrf();
         mockMvc.perform(put("/api/v1/chief-editor/reviews/{reviewId}/annotations/{annotationId}",

@@ -28,6 +28,18 @@ public class NotificationController {
     public void readAll(@AuthenticationPrincipal AuthenticatedUser user) {
         service.markAllRead(user.user().getId());
     }
+
+    @PatchMapping("/activities/{activityId}/seen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void activitySeen(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long activityId) {
+        service.markActivitySeen(user.user().getId(), activityId);
+    }
+
+    @PatchMapping("/reviews/{reviewId}/seen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reviewSeen(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long reviewId) {
+        service.markReviewSeen(user.user().getId(), reviewId);
+    }
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {

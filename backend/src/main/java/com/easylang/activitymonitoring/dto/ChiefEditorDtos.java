@@ -49,7 +49,10 @@ public final class ChiefEditorDtos {
             Instant submittedAt,
             BigDecimal expectedCheckingHours,
             boolean hasDocument,
-            long annotationCount
+            long annotationCount,
+            boolean newReview,
+            boolean urgent,
+            Instant deadlineAt
     ) {
     }
 

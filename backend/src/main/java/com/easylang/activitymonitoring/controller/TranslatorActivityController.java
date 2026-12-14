@@ -9,6 +9,9 @@ import com.easylang.activitymonitoring.security.AuthenticatedUser;
 import com.easylang.activitymonitoring.service.TranslatorActivityService;
 import com.easylang.activitymonitoring.service.TranslatorProgressService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import java.math.BigDecimal;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -103,6 +106,18 @@ public class TranslatorActivityController {
             @RequestPart("file") MultipartFile file
     ) {
         return translatorProgressService.submitWeeklyVersion(principal.user().getId(), activityId, file);
+    }
+
+    @PostMapping(value = "/{activityId}/weekly-versions/with-estimate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ActivityDetailResponse submitWeeklyVersionWithEstimate(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @PathVariable Long activityId,
+            @RequestPart("file") MultipartFile file,
+            @RequestParam("remainingPages") @DecimalMin("0.00") @Digits(integer = 12, fraction = 2)
+            BigDecimal remainingPages
+    ) {
+        return translatorProgressService.submitWeeklyVersionWithEstimate(
+                principal.user().getId(), activityId, remainingPages, file);
     }
 
     @PostMapping(value = "/{activityId}/resubmit-for-checking", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -38,7 +38,7 @@ export function ManagerActivityDetailPage() {
     || editStart !== (activity.startDate || '')
     || editDue !== (activity.dueDate || '')
   ))
-  const hasTeamDraft = Boolean(activity?.status === 'DRAFT' && (responsibleId || assistantIds.length > 0))
+  const hasTeamDraft = Boolean(activity?.status === 'DRAFT' && !activity.responsibleTranslatorId && (responsibleId || assistantIds.length > 0))
   useUnsavedChanges(hasDetailDraft || hasTeamDraft)
 
   useEffect(() => {
@@ -48,6 +48,7 @@ export function ManagerActivityDetailPage() {
     void Promise.all([projectManagerApi.activity(project, activityKey), projectManagerApi.translators()])
       .then(([item, people]) => {
         setActivity(item)
+        setResponsibleId(item.responsibleTranslatorId == null ? '' : String(item.responsibleTranslatorId))
         setTranslators(people)
         setEditNumber(item.number)
         setEditName(item.name)
@@ -70,7 +71,7 @@ export function ManagerActivityDetailPage() {
     try {
       const updated = await projectManagerApi.assignInitialTeam(project, activityKey, Number(responsibleId), assistantIds)
       setActivity(updated)
-      setMessage('Translation team assigned. The activity is now active.')
+      setMessage(updated.status === 'DRAFT' ? 'Team saved. Add both dates to activate the activity.' : 'Translation team assigned. The activity is now active.')
       notify({ message: `Team assigned · ${updated.number} · ${updated.responsibleTranslatorName ?? 'responsible translator'}`, tone: 'success' })
       flash('activity-team', 'Assigned')
       await refreshTeamOptions()
@@ -85,8 +86,8 @@ export function ManagerActivityDetailPage() {
     setError('')
     setMessage('')
     if (!editNumber.trim() || !editName.trim()) { setError('Enter the activity number and name.'); return }
-    if (Boolean(editStart) !== Boolean(editDue) || (editStart && editStart > editDue)) {
-      setError('Enter both planned dates, with the due date on or after the start date.'); return
+    if ((activity.status !== 'DRAFT' && (!editStart || !editDue)) || (editStart && editDue && editStart > editDue)) {
+      setError('Enter a due date on or after the start date. Active activities need both dates.'); return
     }
     setSaving(true)
     try {
@@ -194,7 +195,7 @@ export function ManagerActivityDetailPage() {
         {editing && <form className="profile-card manager-create manager-edit-panel" onSubmit={(event) => void saveDetails(event)}><h2>Edit activity details</h2><div className="manager-create__grid"><label>Activity number<input maxLength={40} onChange={(event) => setEditNumber(event.target.value)} value={editNumber} /></label><label>Activity name<input maxLength={220} onChange={(event) => setEditName(event.target.value)} value={editName} /></label><label>Start date<input onChange={(event) => setEditStart(event.target.value)} type="date" value={editStart} /></label><label>Due date<input min={editStart || undefined} onChange={(event) => setEditDue(event.target.value)} type="date" value={editDue} /></label></div><p className="manager-field-hint">Planned dates can include past days. They do not change daily work records. Example date: 2026-12-31 (year-month-day). Volume is always measured in pages.</p><button className="button button--primary" disabled={saving} type="submit">{saving ? 'Saving…' : 'Save activity'}</button></form>}
         <section className="profile-card manager-activity-summary" id="activity-identity"><h2>Activity details</h2><div className="manager-summary-grid"><div><span>Number</span><strong>{activity.number}</strong></div><div><span>Planned dates</span><strong><CalendarDays size={16} aria-hidden="true" />{activity.startDate && activity.dueDate ? `${formatDate(activity.startDate)} – ${formatDate(activity.dueDate)}` : 'Not set'}</strong></div><div><span>Responsible translator</span><strong>{activity.responsibleTranslatorName || 'Not assigned'}</strong></div><div><span>Volume unit</span><strong>{activity.volumeUnitLabel || activity.volumeUnit.toLowerCase()}</strong></div><div><span>Chief Editor</span><strong>{parent?.responsibleChiefEditorName || 'Not assigned'}</strong></div></div></section>
         <section className="profile-card manager-create manager-team-card" id="activity-team"><div className="manager-create__heading"><UserRoundCheck size={22} aria-hidden="true" /><div><h2>Translation team</h2><p>{activity.status === 'DRAFT' ? 'Assign one responsible translator and optional support to start work.' : 'The responsible translator owns this activity; supporting translators can also record work.'}</p></div></div>
-          {activity.status === 'DRAFT' ? <><ManagerTeamPicker assistantIds={assistantIds} onAssistantChange={setAssistantIds} onResponsibleChange={setResponsibleId} responsibleId={responsibleId} translators={translators} /><button className="button button--primary" disabled={!responsibleId || saving} onClick={() => void assignTeam()} type="button">{saving ? 'Assigning…' : 'Assign team'}</button></> : <>
+          {activity.status === 'DRAFT' && !activity.responsibleTranslatorId ? <><ManagerTeamPicker assistantIds={assistantIds} onAssistantChange={setAssistantIds} onResponsibleChange={setResponsibleId} responsibleId={responsibleId} translators={translators} /><button className="button button--primary" disabled={!responsibleId || saving} onClick={() => void assignTeam()} type="button">{saving ? 'Saving…' : 'Save team'}</button></> : activity.status === 'DRAFT' ? <p>Team saved. Add the missing dates above to activate this activity.</p> : <>
             <div className="manager-team-roster"><div><strong>Responsible</strong><span>{activity.responsibleTranslatorName || 'Not assigned'}</span></div><div><strong>Supporting translators</strong>{activity.assistantTranslators?.length ? <ul>{activity.assistantTranslators.map((assistant) => <li key={assistant.id}><span>{assistant.name}</span>{canChangeTeam && (removeCandidate === assistant.id ? <span className="manager-team-actions"><button className="button button--secondary button--compact" disabled={saving} onClick={() => void removeAssistant(assistant.id)} type="button">Confirm remove</button><button className="button button--secondary button--compact" onClick={() => setRemoveCandidate(null)} type="button">Keep</button></span> : <button className="manager-text-button" onClick={() => setRemoveCandidate(assistant.id)} type="button">Remove</button>)}</li>)}</ul> : <span>None yet</span>}</div></div>
             {canChangeTeam && <div className="manager-create__fields"><label>Find translator<span className="filter-search"><Search aria-hidden="true" size={16} /><input onChange={(event) => setAssistantQuery(event.target.value)} placeholder="Search by name" type="search" value={assistantQuery} /></span></label><label>Add supporting translator<select onChange={(event) => setNewAssistantId(event.target.value)} value={newAssistantId}><option value="">Choose a translator</option>{filteredAssistants.map((person) => <option disabled={person.activeAssistantCount >= 10} key={person.id} value={person.id}>{person.name} · {person.activeAssistantCount}/10 assisting</option>)}</select>{assistantQuery && filteredAssistants.length === 0 && <small className="field-hint">No translator matches “{assistantQuery.trim()}”.</small>}</label><button className="button button--secondary" disabled={!newAssistantId || saving} onClick={() => void addAssistant()} type="button">Add assistant</button></div>}
             {canChangeTeam && <p className="manager-field-hint">To change the responsible translator, use <Link to={`/project-manager/staffing?activity=${activityKey}`}>Staffing</Link>. An assistant with recorded work cannot be removed.</p>}

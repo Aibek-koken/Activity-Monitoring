@@ -15,6 +15,10 @@ import com.easylang.activitymonitoring.repository.ChiefEditorAvailabilityReposit
 import com.easylang.activitymonitoring.repository.ProjectChiefEditorRepository;
 import com.easylang.activitymonitoring.repository.ReviewAnnotationRepository;
 import com.easylang.activitymonitoring.repository.ReviewRepository;
+import com.easylang.activitymonitoring.repository.NotificationRepository;
+import com.easylang.activitymonitoring.model.NotificationType;
+import java.time.Instant;
+import java.util.Set;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -38,19 +42,22 @@ public class ChiefEditorDashboardService {
     private final ReviewAnnotationRepository annotationRepository;
     private final ChiefEditorAvailabilityRepository availabilityRepository;
     private final Clock businessClock;
+    private final NotificationRepository notificationRepository;
 
     public ChiefEditorDashboardService(
             ProjectChiefEditorRepository projectChiefEditorRepository,
             ReviewRepository reviewRepository,
             ReviewAnnotationRepository annotationRepository,
             ChiefEditorAvailabilityRepository availabilityRepository,
-            Clock businessClock
+            Clock businessClock,
+            NotificationRepository notificationRepository
     ) {
         this.projectChiefEditorRepository = projectChiefEditorRepository;
         this.reviewRepository = reviewRepository;
         this.annotationRepository = annotationRepository;
         this.availabilityRepository = availabilityRepository;
         this.businessClock = businessClock;
+        this.notificationRepository = notificationRepository;
     }
 
     @Transactional(readOnly = true)
@@ -96,9 +103,12 @@ public class ChiefEditorDashboardService {
         Map<Long, Long> markCounts = reviewIds.isEmpty() ? Map.of() : annotationRepository.countForReviews(reviewIds)
                 .stream().collect(Collectors.toMap(ReviewAnnotationRepository.ReviewCount::getReviewId,
                         ReviewAnnotationRepository.ReviewCount::getTotal));
+        Set<String> unreadReviewKeys = notificationRepository.findUnseenByUserAndType(chiefEditorId, NotificationType.REVIEW_ASSIGNED).stream()
+                .map(notification -> notification.getDedupeKey()).collect(Collectors.toSet());
         return new ReviewQueueResponse(
                 reviews.getContent().stream().map(review -> toQueueItem(review,
-                        markCounts.getOrDefault(review.getId(), 0L))).toList(),
+                        markCounts.getOrDefault(review.getId(), 0L), unreadReviewKeys.stream().anyMatch(key ->
+                                key.startsWith("review:" + review.getId() + ":assigned:" + chiefEditorId)))).toList(),
                 reviews.getNumber(),
                 reviews.getSize(),
                 reviews.getTotalElements(),
@@ -166,7 +176,12 @@ public class ChiefEditorDashboardService {
         );
     }
 
-    private ReviewQueueItemResponse toQueueItem(Review review, long annotationCount) {
+    private ReviewQueueItemResponse toQueueItem(Review review, long annotationCount, boolean newReview) {
+        Instant deadline = review.getExpectedCheckingHours() == null ? null
+                : (review.getExpectedTimeSetAt() == null ? review.getSubmittedAt() : review.getExpectedTimeSetAt())
+                        .plusMillis(review.getExpectedCheckingHours().multiply(new BigDecimal("3600000")).longValue());
+        boolean urgent = deadline != null && !deadline.isAfter(businessClock.instant().plusSeconds(
+                review.getExpectedCheckingHours().compareTo(BigDecimal.ONE) <= 0 ? 600 : 3600));
         return new ReviewQueueItemResponse(
                 review.getId(),
                 review.getActivity().getId(),
@@ -180,7 +195,10 @@ public class ChiefEditorDashboardService {
                 review.getSubmittedAt(),
                 review.getExpectedCheckingHours(),
                 review.hasDocument(),
-                annotationCount
+                annotationCount,
+                newReview,
+                urgent,
+                deadline
         );
     }
 }

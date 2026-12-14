@@ -37,13 +37,21 @@ public class ProjectManagerService {
     private final ProjectChiefEditorRepository editors;
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final NotificationWriter notificationWriter;
+    private final java.time.Clock businessClock;
+    private final NotificationHistoryService notificationHistoryService;
 
     public ProjectManagerService(ActivityTranslatorRepository assignments, ProjectChiefEditorRepository editors,
-                                 UserRepository users, PasswordEncoder passwordEncoder) {
+                                 UserRepository users, PasswordEncoder passwordEncoder,
+                                 NotificationWriter notificationWriter, java.time.Clock businessClock,
+                                 NotificationHistoryService notificationHistoryService) {
         this.assignments = assignments;
         this.editors = editors;
         this.users = users;
         this.passwordEncoder = passwordEncoder;
+        this.notificationWriter = notificationWriter;
+        this.businessClock = businessClock;
+        this.notificationHistoryService = notificationHistoryService;
     }
 
     @Transactional(readOnly = true)
@@ -182,6 +190,7 @@ public class ProjectManagerService {
         if (current.getTranslator().getId().equals(replacement.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a different translator");
         }
+        notificationHistoryService.markActivitySeen(current.getTranslator().getId(), activityId);
         ActivityTranslator existing = assignments.findByActivityIdAndTranslatorId(activityId, replacement.getId())
                 .orElse(null);
         // A person who already supports this activity can take it over. Other
@@ -202,7 +211,9 @@ public class ProjectManagerService {
         if (existing == null) {
             assignments.deleteAll(activityAssignments.stream().filter(ActivityTranslator::isResponsible).toList());
             assignments.flush();
-            assignments.save(new ActivityTranslator(current.getActivity(), replacement, true, LocalDate.now()));
+            ActivityTranslator assigned = assignments.saveAndFlush(new ActivityTranslator(current.getActivity(), replacement, true, LocalDate.now(businessClock)));
+            notificationWriter.insertInCurrentTransaction(com.easylang.activitymonitoring.model.Notification.assignmentChanged(
+                    replacement, current.getActivity(), assigned.getId(), businessClock.instant()));
             return;
         }
 
@@ -212,6 +223,8 @@ public class ProjectManagerService {
                 .forEach(assignments::delete);
         assignments.flush();
         existing.setResponsible(true);
+        notificationWriter.insertInCurrentTransaction(com.easylang.activitymonitoring.model.Notification.assignmentChanged(
+                replacement, current.getActivity(), existing.getId(), businessClock.instant()));
     }
 
     private boolean isOpen(ActivityStatus status) {

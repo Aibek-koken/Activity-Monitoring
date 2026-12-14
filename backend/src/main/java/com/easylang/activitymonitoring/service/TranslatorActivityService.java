@@ -21,6 +21,9 @@ import com.easylang.activitymonitoring.model.WeeklyEstimate;
 import com.easylang.activitymonitoring.repository.ActivityRepository;
 import com.easylang.activitymonitoring.repository.ActivityTranslatorRepository;
 import com.easylang.activitymonitoring.repository.ProjectChiefEditorRepository;
+import com.easylang.activitymonitoring.repository.NotificationRepository;
+import com.easylang.activitymonitoring.model.NotificationType;
+import java.time.Instant;
 import com.easylang.activitymonitoring.repository.ReviewRepository;
 import com.easylang.activitymonitoring.repository.WorkRecordRepository;
 import com.easylang.activitymonitoring.repository.WeeklyEstimateRepository;
@@ -32,6 +35,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -51,6 +55,7 @@ public class TranslatorActivityService {
     private final ReviewRepository reviewRepository;
     private final WorkRecordEditService workRecordEditService;
     private final Clock businessClock;
+    private final NotificationRepository notificationRepository;
 
     public TranslatorActivityService(
             ActivityRepository activityRepository,
@@ -60,7 +65,8 @@ public class TranslatorActivityService {
             ProjectChiefEditorRepository projectChiefEditorRepository,
             ReviewRepository reviewRepository,
             WorkRecordEditService workRecordEditService,
-            Clock businessClock
+            Clock businessClock,
+            NotificationRepository notificationRepository
     ) {
         this.activityRepository = activityRepository;
         this.activityTranslatorRepository = activityTranslatorRepository;
@@ -70,6 +76,7 @@ public class TranslatorActivityService {
         this.reviewRepository = reviewRepository;
         this.workRecordEditService = workRecordEditService;
         this.businessClock = businessClock;
+        this.notificationRepository = notificationRepository;
     }
 
     @Transactional(readOnly = true)
@@ -86,9 +93,14 @@ public class TranslatorActivityService {
         Map<Long, WorkRecordRepository.ActivityProgressRow> progressRows = workRecordRepository
                 .findProgressForActivityList(translatorId, ids).stream()
                 .collect(Collectors.toMap(WorkRecordRepository.ActivityProgressRow::getActivityId, Function.identity()));
+        Map<Long, Instant> newAssignments = notificationRepository.findUnseenByUserAndType(translatorId, NotificationType.ACTIVITY_ASSIGNED).stream()
+                .collect(Collectors.toMap(notification -> notification.getActivity().getId(),
+                        notification -> notification.getCreatedAt(), (a, b) -> a.isAfter(b) ? a : b));
+        Set<Long> openWeeklyIds = Set.copyOf(reviewRepository.findOpenWeeklyActivityIds(ids));
         List<ActivitySummaryResponse> activities = assignedActivities
                 .stream()
-                .map(activity -> toSummary(activity, assignments.get(activity.getId()), progressRows.get(activity.getId())))
+                .map(activity -> toSummary(activity, assignments.get(activity.getId()), progressRows.get(activity.getId()),
+                        newAssignments.get(activity.getId()), openWeeklyIds.contains(activity.getId())))
                 .toList();
         return new ActivityListResponse(activities);
     }
@@ -161,7 +173,8 @@ public class TranslatorActivityService {
     }
 
     private ActivitySummaryResponse toSummary(Activity activity, ActivityTranslator assignment,
-                                              WorkRecordRepository.ActivityProgressRow progressRow) {
+                                              WorkRecordRepository.ActivityProgressRow progressRow, Instant attentionAt,
+                                              boolean weeklyVersionUnderChecking) {
         ProgressResponse progress = progressRow == null
                 ? new ProgressResponse(BigDecimal.ZERO.setScale(2), 0, null)
                 : new ProgressResponse(normalizeDecimal(progressRow.getTotal()),
@@ -174,7 +187,10 @@ public class TranslatorActivityService {
                 activity.getStatus(),
                 assignment.isResponsible(),
                 assignment.getAssignedDate(),
-                progress
+                progress,
+                attentionAt != null,
+                attentionAt,
+                weeklyVersionUnderChecking
         );
     }
 

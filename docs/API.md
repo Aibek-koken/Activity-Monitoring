@@ -61,12 +61,13 @@ Every endpoint below requires the `TRANSLATOR` role and an assignment to the req
 | PUT | `/translator/activities/{activityId}/weekly-estimates/current` | Responsible translator creates/updates the current week's remaining-page estimate |
 | POST | `/translator/activities/{activityId}/finish` | Responsible translator finishes an active activity after saving zero remaining pages |
 | POST multipart | `/translator/activities/{activityId}/weekly-versions` | Responsible translator sends the current week's `file` while the activity stays active |
+| POST multipart | `/translator/activities/{activityId}/weekly-versions/with-estimate` | Atomically save `remainingPages` and send `file` (PDF/DOCX, at most 10 MiB) |
 | POST multipart | `/translator/activities/{activityId}/submit-for-checking` | Responsible translator submits a `FINISHED` activity with a required `file` as the final version |
 | GET | `/translator/activities/{activityId}/reviews` | Responsible translator reads immutable cycles newest-first, including kind, marks count, feedback, and document metadata |
 | POST multipart | `/translator/activities/{activityId}/reviews/{reviewId}/legacy-attachment` | Attach one file to an open fileless Sprint 3 Review |
 | POST multipart | `/translator/activities/{activityId}/resubmit-for-checking` | Upload a corrected `file` for the latest weekly or final correction |
 
-The list response is `{ "activities": [...] }`. Each summary contains `id`, `activityNumber`, `activityName`, `projectName`, `status`, `responsible`, `assignedDate`, and `progress`. Detail adds `createdDate`, `workRecords`, `currentWeek`, nullable `currentWeekEstimate`, `weeklyEstimates` (newest first), `rework`, and server-computed `permissions`.
+The list response is `{ "activities": [...] }`. Each summary contains `id`, `activityNumber`, `activityName`, `projectName`, `status`, `responsible`, `assignedDate`, `progress`, `newAssignment`, nullable `attentionAt`, and `weeklyVersionUnderChecking`. Drafts are hidden from translator routes until a responsible translator and both dates are saved. Detail adds `createdDate`, `workRecords`, `currentWeek`, nullable `currentWeekEstimate`, `weeklyEstimates` (newest first), `rework`, and server-computed `permissions`.
 
 `progress` contains `totalTranslatedVolume` (first-time pages recorded by the signed-in translator), `recordCount`, and nullable `lastRecordDate`. Each work record contains `id`, `recordDate`, `translatedVolume`, `reworkPages`, and nullable `workHours`.
 
@@ -147,6 +148,8 @@ Every endpoint below requires the `CHIEF_EDITOR` role. Writes also require CSRF.
 | POST | `/chief-editor/reviews/{reviewId}/decision` | Record one decision and close the version |
 | GET | `/chief-editor/workload` | Honest open-queue aggregate and availability comparison |
 | GET | `/chief-editor/availability` | Read the signed-in editor's weekly available hours |
+
+Open Review queue items include `newReview`, `urgent`, and nullable `deadlineAt`. The deadline begins when expected checking hours are saved and resets when they are replaced. Reviews above one hour become urgent with 60 minutes remaining; reviews of one hour or less become urgent with 10 minutes remaining. A decision removes the Review from the open queue.
 | PUT | `/chief-editor/availability` | Set weekly available hours (`0.50`–`168.00`) |
 
 Expected-time body: `{ "expectedCheckingHours": 1.50 }`. The value must be 0.01–1000 with at most two decimals and can change only while the review is open.
@@ -198,7 +201,12 @@ Types are `DAILY_RECORD_REMINDER`, `WEEKLY_ESTIMATE_REMINDER`, `WEEKLY_SUBMISSIO
 | GET | `/notifications?page=0&size=20` | Paginated signed-in user's notification history, including read and past items |
 | PATCH | `/notifications/{id}/read` | Mark one owned notification read |
 | PATCH | `/notifications/read-all` | Mark all owned notifications read, across all pages |
+| PATCH | `/notifications/activities/{activityId}/seen` | Mark the signed-in user's assignment and correction notices for that activity read |
+| PATCH | `/notifications/reviews/{reviewId}/seen` | Mark the signed-in editor's notice for that review read |
 | DELETE | `/notifications/{id}` | Soft-delete one owned notification |
+
+`readAt` records whether the notification was read; `seenAt` is internal state for opening the assigned activity or Review. Marking a notification read does not remove the green New marker from the work list. Opening the work marks its linked notice seen and read, while keeping it in history.
+New notice types are `ACTIVITY_ASSIGNED` and `REVIEW_ASSIGNED`; review notices include `reviewId` so the Chief Editor can open that version directly.
 | POST | `/translator/activities/{activityId}/work-records/{recordId}/edit-requests` | Request permission to edit an owned record; body: `{ "reason": "..." }` |
 | GET | `/translator/work-record-edit-requests` | Translator's requests and decisions |
 | GET | `/project-manager/work-record-edit-requests` | Requests for the signed-in manager's projects |
@@ -223,7 +231,7 @@ These endpoints require the `PROJECT_MANAGER` role. The server scopes activity d
 | DELETE | `/project-manager/users/{userId}` | Deactivate a Translator or Chief Editor account (soft deletion; historical assignments and records stay) |
 | PUT | `/project-manager/projects/{projectId}/editors` | Replace the project's editorial team with `{ "responsibleChiefEditorId": 123, "additionalChiefEditorIds": [456] }` |
 | GET | `/project-manager/projects/{projectId}` | Read one owned project with its activities and editorial team |
-| POST | `/project-manager/projects/{projectId}/activities` | Create an activity with `number`, `name`, `startDate`, `dueDate`, and optional `responsibleTranslatorId` / `assistantTranslatorIds` |
+| POST | `/project-manager/projects/{projectId}/activities` | Create an activity with required `number` and `name`, nullable `startDate` / `dueDate`, and optional `responsibleTranslatorId` / `assistantTranslatorIds`; missing team or dates retain Draft |
 | PUT | `/project-manager/projects/{projectId}/activities/{activityId}` | Edit an activity number, name, and planned dates |
 | GET | `/project-manager/projects/{projectId}/activities/{activityId}` | Read an owned activity |
 | GET | `/project-manager/translators` | List active translator choices with active responsible and assisting counts |

@@ -8,6 +8,7 @@ import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { formatCheckingTime, toNumberOrNull } from '../lib/activity-format'
 import { chiefEditorApi } from '../lib/api'
 import type { AssignedProject, ReviewWorkload } from '../types/review'
+import { reviewIsUrgent } from '../lib/review-attention'
 
 interface ProjectRow extends AssignedProject {
   openCount: number
@@ -15,6 +16,8 @@ interface ProjectRow extends AssignedProject {
   missingEstimates: number
   oldestSubmittedAt: string | null
   loadError: boolean
+  newCount: number
+  urgentCount: number
 }
 
 function projectUrgency(project: ProjectRow) {
@@ -46,18 +49,23 @@ export function ChiefEditorProjectsPage() {
       const rows = await Promise.all(projectResult.projects.map(async (project): Promise<ProjectRow> => {
         try {
           const queue = await chiefEditorApi.reviews(0, 100, project.id)
-          const knownHours = queue.reviews.reduce((total, review) => total + (toNumberOrNull(review.expectedCheckingHours) ?? 0), 0)
-          const submitted = queue.reviews.map((review) => review.submittedAt).filter(Boolean).sort()
+          const remaining = queue.totalPages > 1 ? await Promise.all(Array.from({ length: queue.totalPages - 1 }, (_, page) =>
+            chiefEditorApi.reviews(page + 1, 100, project.id))) : []
+          const reviews = [queue, ...remaining].flatMap((page) => page.reviews)
+          const knownHours = reviews.reduce((total, review) => total + (toNumberOrNull(review.expectedCheckingHours) ?? 0), 0)
+          const submitted = reviews.map((review) => review.submittedAt).filter(Boolean).sort()
           return {
             ...project,
             openCount: queue.totalElements,
             knownHours,
-            missingEstimates: queue.reviews.filter((review) => review.expectedCheckingHours == null).length,
+            missingEstimates: reviews.filter((review) => review.expectedCheckingHours == null).length,
+            newCount: reviews.filter((review) => review.newReview).length,
+            urgentCount: reviews.filter((review) => reviewIsUrgent(review)).length,
             oldestSubmittedAt: submitted[0] ?? null,
             loadError: false,
           }
         } catch {
-          return { ...project, openCount: 0, knownHours: 0, missingEstimates: 0, oldestSubmittedAt: null, loadError: true }
+          return { ...project, openCount: 0, knownHours: 0, missingEstimates: 0, oldestSubmittedAt: null, loadError: true, newCount: 0, urgentCount: 0 }
         }
       }))
       setProjects(rows)
@@ -70,6 +78,12 @@ export function ChiefEditorProjectsPage() {
   }, [])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) void load() }
+    const timer = window.setInterval(refresh, 15000)
+    window.addEventListener('focus', refresh)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, [load])
 
   const knownHours = toNumberOrNull(workload?.knownExpectedHours)
   const availableHours = toNumberOrNull(workload?.availableWeeklyHours)
@@ -95,9 +109,10 @@ export function ChiefEditorProjectsPage() {
         && (!coverageFilter || (coverageFilter === 'covered' ? hasResponsible : !hasResponsible))
     })
     .sort((a, b) => {
-      const aUrgent = a.openCount > 0 && (a.missingEstimates > 0 || projectUrgency(a).tone === 'warning')
-      const bUrgent = b.openCount > 0 && (b.missingEstimates > 0 || projectUrgency(b).tone === 'warning')
+      const aUrgent = a.urgentCount > 0
+      const bUrgent = b.urgentCount > 0
       if (aUrgent !== bUrgent) return Number(bUrgent) - Number(aUrgent)
+      if (a.newCount !== b.newCount) return b.newCount - a.newCount
       if (a.openCount !== b.openCount) return b.openCount - a.openCount
       return (a.oldestSubmittedAt ?? '').localeCompare(b.oldestSubmittedAt ?? '')
     })
@@ -181,6 +196,9 @@ export function ChiefEditorProjectsPage() {
                   <Link className="editor-project-monitor__row" key={project.id} to={`/chief-editor/queue?project=${project.id}`}>
                     <span className="editor-project-monitor__identity">
                       <strong>{project.projectName}</strong>
+                      {project.urgentCount > 0
+                        ? <span className="attention-badge attention-badge--urgent">{project.urgentCount} review due soon</span>
+                        : project.newCount > 0 && <span className="attention-badge attention-badge--new">{project.newCount} new</span>}
                       <small>{project.responsible ? 'Responsible Chief Editor' : 'Assisting Chief Editor'}</small>
                     </span>
                     <span className="editor-project-monitor__editors">

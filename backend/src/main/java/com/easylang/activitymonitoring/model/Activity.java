@@ -158,4 +158,6 @@ public class Activity {
         }
         status = ActivityStatus.ASSIGNED;
     }
+
+    public boolean hasPlannedDates() { return startDate != null && dueDate != null; }
 }

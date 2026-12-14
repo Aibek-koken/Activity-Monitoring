@@ -38,7 +38,7 @@ export function App() {
           <Route element={<ProtectedRoute allowedRole="TRANSLATOR" />}>
             <Route element={<ResettingRouteErrorBoundary />}>
               <Route path="/translator" element={<TranslatorActivitiesPage />} />
-              <Route path="/translator/activities/:activityId" element={<TranslatorActivityDetailPage section="overview" />} />
+              <Route path="/translator/activities/:activityId" element={<Navigate to="overview" replace />} />
               <Route path="/translator/activities/:activityId/overview" element={<TranslatorActivityDetailPage section="overview" />} />
               <Route path="/translator/activities/:activityId/daily" element={<TranslatorActivityDetailPage section="daily" />} />
               <Route path="/translator/activities/:activityId/estimate" element={<TranslatorActivityDetailPage section="estimate" />} />

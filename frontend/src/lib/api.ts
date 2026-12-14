@@ -216,6 +216,16 @@ export const translatorActivityApi = {
     })
   },
 
+  async submitWeeklyVersionWithEstimate(activityId: number, remainingPages: number, file: File): Promise<ActivityDetail> {
+    const token = await csrf()
+    const body = new FormData()
+    body.append('remainingPages', String(remainingPages))
+    body.append('file', file)
+    return request<ActivityDetail>(`/v1/translator/activities/${activityId}/weekly-versions/with-estimate`, {
+      method: 'POST', headers: { [token.headerName]: token.token }, body,
+    })
+  },
+
   async resubmitForChecking(activityId: number, file: File): Promise<ActivityDetail> {
     const csrfToken = await csrf()
     const body = new FormData()
@@ -268,6 +278,21 @@ export const reviewApi = {
 }
 
 export const reminderApi = {
+  async markActivitySeen(activityId: number): Promise<void> {
+    const token = await csrf()
+    await request<void>(`/v1/notifications/activities/${activityId}/seen`, {
+      method: 'PATCH', headers: { [token.headerName]: token.token },
+    })
+    window.dispatchEvent(new Event('easylang:notifications-changed'))
+  },
+
+  async markReviewSeen(reviewId: number): Promise<void> {
+    const token = await csrf()
+    await request<void>(`/v1/notifications/reviews/${reviewId}/seen`, {
+      method: 'PATCH', headers: { [token.headerName]: token.token },
+    })
+    window.dispatchEvent(new Event('easylang:notifications-changed'))
+  },
   async list(page = 0): Promise<{ reminders: Reminder[]; page?: number; totalPages?: number; totalElements?: number; unreadCount?: number }> {
     const result = await request<{ notifications: Reminder[]; page: number; totalPages: number; totalElements: number; unreadCount: number }>(`/v1/notifications?page=${page}&size=20`)
     return { ...result, reminders: result.notifications }
@@ -575,7 +600,7 @@ export const projectManagerApi = {
       method: 'PUT', headers: { [token.headerName]: token.token }, body: JSON.stringify({ name }),
     })
   },
-  async createActivity(projectId: number, payload: { number: string; name: string; startDate: string; dueDate: string; responsibleTranslatorId?: number | null; assistantTranslatorIds?: number[] }): Promise<ManagerActivity> {
+  async createActivity(projectId: number, payload: { number: string; name: string; startDate: string | null; dueDate: string | null; responsibleTranslatorId?: number | null; assistantTranslatorIds?: number[] }): Promise<ManagerActivity> {
     const token = await csrf()
     return request(`/v1/project-manager/projects/${projectId}/activities`, {
       method: 'POST', headers: { [token.headerName]: token.token }, body: JSON.stringify(payload),

@@ -9,6 +9,7 @@ import { WorkspaceLayout } from '../components/WorkspaceLayout'
 import { formatCheckingTime, formatDate, formatDateTimeInAlmaty, toNumberOrNull } from '../lib/activity-format'
 import { chiefEditorApi } from '../lib/api'
 import type { AssignedProject, ReviewQueue, ReviewQueueItem, ReviewWorkload } from '../types/review'
+import { reviewIsUrgent } from '../lib/review-attention'
 
 function versionLabel(kind: ReviewQueueItem['kind']) {
   return kind === 'WEEKLY' ? 'Weekly' : 'Final'
@@ -29,6 +30,7 @@ export function ChiefEditorDashboardPage() {
   const [page, setPage] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [attentionNow, setAttentionNow] = useState(Date.now())
   const requestSequence = useRef(0)
   const previousSearch = useRef(reviewSearch)
 
@@ -57,6 +59,12 @@ export function ChiefEditorDashboardPage() {
   }, [kindFilter, projectId, reviewSearch])
 
   useEffect(() => { void loadDashboard(0) }, [loadDashboard])
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) { setAttentionNow(Date.now()); void loadDashboard(page) } }
+    const timer = window.setInterval(refresh, 15000)
+    window.addEventListener('focus', refresh)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, [loadDashboard, page])
 
   useEffect(() => {
     setSearchDraft((current) => current === previousSearch.current ? reviewSearch : current)
@@ -211,9 +219,14 @@ export function ChiefEditorDashboardPage() {
               </div>
             ) : (
               <div>
-                {queue.reviews.map((review) => (
+                {[...queue.reviews].sort((a, b) => Number(Boolean(b.newReview)) - Number(Boolean(a.newReview))
+                  || Number(reviewIsUrgent(b, attentionNow)) - Number(reviewIsUrgent(a, attentionNow))
+                  || b.submittedAt.localeCompare(a.submittedAt)).map((review) => (
                   <Link className="editor-queue-row" key={review.id} to={`/chief-editor/reviews/${review.id}`}>
                     <span className="editor-queue-row__identity">
+                      {reviewIsUrgent(review, attentionNow)
+                        ? <span className="attention-badge attention-badge--urgent">Review time running out</span>
+                        : review.newReview && <span className="attention-badge attention-badge--new">New</span>}
                       <ActivityLabel name={review.activityName} number={review.activityNumber} project={review.projectName} />
                       <small>
                         {versionLabel(review.kind)} version · Cycle {review.cycleNumber}

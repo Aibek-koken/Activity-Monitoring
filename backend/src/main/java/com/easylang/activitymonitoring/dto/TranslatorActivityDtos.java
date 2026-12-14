@@ -25,7 +25,10 @@ public final class TranslatorActivityDtos {
             ActivityStatus status,
             boolean responsible,
             LocalDate assignedDate,
-            ProgressResponse progress
+            ProgressResponse progress,
+            boolean newAssignment,
+            Instant attentionAt,
+            boolean weeklyVersionUnderChecking
     ) {
     }
 

@@ -29,6 +29,7 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
             join fetch activity.project project
             join ActivityTranslator assignment on assignment.activity = activity
             where assignment.translator.id = :translatorId
+              and activity.status <> com.easylang.activitymonitoring.model.ActivityStatus.DRAFT
             order by activity.createdDate desc, activity.activityNumber asc
             """)
     List<Activity> findAssignedToTranslator(@Param("translatorId") Long translatorId);
@@ -39,6 +40,7 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
             join fetch activity.project project
             join ActivityTranslator assignment on assignment.activity = activity
             where assignment.translator.id = :translatorId
+              and activity.status <> com.easylang.activitymonitoring.model.ActivityStatus.DRAFT
               and (
                 lower(activity.activityNumber) like :queryPattern escape '\\'
                 or lower(activity.activityName) like :queryPattern escape '\\'
@@ -56,6 +58,7 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
             join fetch activity.project project
             join ActivityTranslator assignment on assignment.activity = activity
             where assignment.translator.id = :translatorId
+              and activity.status <> com.easylang.activitymonitoring.model.ActivityStatus.DRAFT
               and activity.id = :activityId
             """)
     Optional<Activity> findAssignedToTranslatorById(

@@ -50,6 +50,20 @@ public class NotificationHistoryService {
     }
 
     @Transactional
+    public void markActivitySeen(Long userId, Long activityId) {
+        repository.findUnseenAttention(userId, activityId, NotificationType.ACTIVITY_ASSIGNED)
+                .forEach(notification -> notification.markSeen(clock.instant()));
+        repository.findUnseenAttention(userId, activityId, NotificationType.CORRECTION_REQUESTED)
+                .forEach(notification -> notification.markSeen(clock.instant()));
+    }
+
+    @Transactional
+    public void markReviewSeen(Long userId, Long reviewId) {
+        repository.findUnseenReviewAttention(userId, "review:" + reviewId + ":assigned:" + userId + "%")
+                .forEach(notification -> notification.markSeen(clock.instant()));
+    }
+
+    @Transactional
     public void delete(Long userId, Long id) {
         Notification notification = owned(userId, id);
         notification.delete(clock.instant());
@@ -65,10 +79,12 @@ public class NotificationHistoryService {
     }
 
     private NotificationDtos.Item toItem(Notification notification) {
+        Long reviewId = notification.getType() == NotificationType.REVIEW_ASSIGNED
+                ? Long.valueOf(notification.getDedupeKey().split(":")[1]) : null;
         return new NotificationDtos.Item(notification.getId(), notification.getType(), notification.getMessage(),
                 notification.getActivity() == null ? null : notification.getActivity().getId(),
                 notification.getActivity() == null ? null : notification.getActivity().getActivityNumber(),
-                notification.getCreatedAt(), notification.getReadAt(), actionable(notification));
+                notification.getCreatedAt(), notification.getReadAt(), actionable(notification), reviewId);
     }
 
     private boolean actionable(Notification notification) {

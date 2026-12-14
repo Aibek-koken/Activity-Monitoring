@@ -3,12 +3,15 @@ package com.easylang.activitymonitoring.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.easylang.activitymonitoring.dto.ReviewDtos.ReviewDecisionRequest;
 import com.easylang.activitymonitoring.dto.ReviewDtos.UpdateExpectedTimeRequest;
 import com.easylang.activitymonitoring.model.Activity;
 import com.easylang.activitymonitoring.model.ActivityStatus;
 import com.easylang.activitymonitoring.model.NotificationType;
+import com.easylang.activitymonitoring.model.Notification;
 import com.easylang.activitymonitoring.model.ProjectChiefEditor;
 import com.easylang.activitymonitoring.model.Review;
 import com.easylang.activitymonitoring.model.ReviewResult;
@@ -45,6 +48,24 @@ class ChiefEditorReviewServiceTest {
     @Autowired private ProjectChiefEditorRepository editorRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private ChiefEditorDashboardService dashboardService;
+    @Autowired private NotificationHistoryService notificationHistoryService;
+
+    @Test
+    void openingReviewClearsNewMarkerWhileReadingNoticeAloneDoesNot() {
+        Review review = openReview("EL-2026-002");
+        Long editorId = review.getChiefEditor().getId();
+        Notification notice = notificationRepository.saveAndFlush(Notification.reviewAssigned(
+                review.getChiefEditor(), review.getActivity(), review.getId(), Instant.parse("2026-11-10T08:00:00Z")));
+        assertTrue(dashboardService.listOpenReviews(editorId, "open", 0, 20).reviews().stream()
+                .anyMatch(item -> item.id().equals(review.getId()) && item.newReview()));
+        notificationHistoryService.markRead(editorId, notice.getId());
+        assertTrue(dashboardService.listOpenReviews(editorId, "open", 0, 20).reviews().stream()
+                .anyMatch(item -> item.id().equals(review.getId()) && item.newReview()));
+        notificationHistoryService.markReviewSeen(editorId, review.getId());
+        assertFalse(dashboardService.listOpenReviews(editorId, "open", 0, 20).reviews().stream()
+                .anyMatch(item -> item.id().equals(review.getId()) && item.newReview()));
+    }
 
     @Test
     void correctionDecisionClosesReviewAndNotifiesOnlyResponsibleTranslatorOnce() {

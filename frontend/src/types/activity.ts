@@ -1,4 +1,5 @@
 export type ActivityStatus =
+  | 'DRAFT'
   | 'ASSIGNED'
   | 'IN_PROGRESS'
   | 'FINISHED'
@@ -26,6 +27,9 @@ export interface ActivitySummary {
   responsible: boolean
   assignedDate: string
   progress: ProgressSummary
+  newAssignment?: boolean
+  attentionAt?: string | null
+  weeklyVersionUnderChecking?: boolean
 }
 
 export interface WorkRecord {
