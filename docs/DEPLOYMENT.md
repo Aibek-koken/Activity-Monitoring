@@ -105,6 +105,8 @@ JWT signing secret was rotated so old sessions no longer authenticate.
 
 `e728ce2` was pushed to `main` and deployed to Railway and Vercel production. Railway applied Flyway V17 and passed its health check. The production upload limit was changed from 20 MiB to 10 MiB (`10485760` bytes). The Vercel production alias returned HTTP 200, the deployed bundle showed `All statuses` and no longer contained the old `Exclude under checking` option, and an authenticated translator login and activity-list request both returned HTTP 200.
 
+The follow-up frontend commit `7fe2dba` was deployed to the Vercel production alias. An authenticated Chrome check confirmed Overview is the active tab, the remaining-pages summary appears once, old lower navigation cards are absent, and Weekly estimate contains one estimate input, one document picker, and the combined send action. The deployed JS asset is `index-BGTSRFDY.js`.
+
 ## Production verification (2026-12-10)
 
 - Backend tests: 129 run, 0 failures, 0 errors, 6 PostgreSQL-profile skips.

@@ -10,6 +10,10 @@ Implemented Draft activities with optional planned dates and a saved translator 
 
 Moved the combined weekly estimate and PDF/DOCX submission to the Weekly estimate tab. Kept a secondary estimate-only action for finishing without a weekly file, removed the duplicate weekly form from Versions, and directed the Overview next action to the combined form. Removed the repeated three-metric block from Overview. The focused translator detail tests passed (28/28), production build passed, lint had no errors (five existing warnings), and `git diff --check` passed. Production deployment verification follows separately.
 
+## Translator weekly screen correction — 2026-12-14
+
+Moved the combined weekly estimate and PDF/DOCX submission to the Weekly estimate tab. Kept a secondary estimate-only action for finishing without a weekly file, removed the duplicate weekly form from Versions, and directed the Overview next action to the combined form. Removed the repeated three-metric block from Overview. The focused translator detail tests passed (28/28), production build passed, lint had no errors (five existing warnings), and `git diff --check` passed. Deployed `7fe2dba` to Vercel production. An authenticated Chrome check confirmed active Overview navigation, one remaining-pages summary, no old lower cards, and one combined weekly estimate/file form. The published asset is `index-BGTSRFDY.js`.
+
 ## Production release — 2026-12-14
 
 Pushed `e728ce2` to `main`, deployed Railway backend and Vercel frontend, and confirmed Flyway V17 applied. Railway health and Vercel production alias passed; an authenticated translator login and activity-list request returned HTTP 200. The published JS bundle includes `All statuses` and omits the old `Exclude under checking` choice. Railway upload limit is 10 MiB.
