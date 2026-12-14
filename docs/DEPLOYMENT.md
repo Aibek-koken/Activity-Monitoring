@@ -1,6 +1,6 @@
 # EasyLang production deployment
 
-Last verified: 2026-12-10.
+Last verified: 2026-12-14.
 
 ## Public URLs
 
@@ -100,6 +100,10 @@ and password list is held only in the ignored local credential file under
 `.agent-runs/` (mode 0600); it must never be committed. The three initial
 bootstrap password variables were cleared, bootstrapping was disabled, and the
 JWT signing secret was rotated so old sessions no longer authenticate.
+
+## Production verification (2026-12-14)
+
+`e728ce2` was pushed to `main` and deployed to Railway and Vercel production. Railway applied Flyway V17 and passed its health check. The production upload limit was changed from 20 MiB to 10 MiB (`10485760` bytes). The Vercel production alias returned HTTP 200, the deployed bundle showed `All statuses` and no longer contained the old `Exclude under checking` option, and an authenticated translator login and activity-list request both returned HTTP 200.
 
 ## Production verification (2026-12-10)
 
